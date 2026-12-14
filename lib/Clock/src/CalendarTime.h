@@ -43,4 +43,16 @@ bool parseSetCommand(const char* line, CivilTime& out);
 // "2026-12-13 21:30:05"
 void formatIso(const CivilTime& t, char* out, size_t outSize);
 
+// 12-hour clock, the way Home shows it: time "9:30" (no leading zero on the
+// hour, always two digits for minutes) and, separately, "AM" or "PM".
+// Midnight is 12:00 AM, noon is 12:00 PM.
+void formatTime12(const CivilTime& t, char* out, size_t outSize);
+const char* amPm(const CivilTime& t);
+
+// "Monday December 14" (weekday, month name, day; no year).
+void formatLongDate(const CivilTime& t, char* out, size_t outSize);
+
+const char* weekdayName(int weekday);  // 0 = Sunday; "?" if out of range
+const char* monthName(int month);      // 1 = January; "?" if out of range
+
 }  // namespace tome

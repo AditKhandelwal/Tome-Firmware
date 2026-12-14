@@ -1,25 +1,33 @@
 // Tome firmware entry point.
 //
-// Bring-up test for boot time: how long each start-up step takes, from a
-// reset and from a wake out of deep sleep.
+// Phase 2, step 1: the real app loop with the Home screen.
 //
-//   Power   sleep; Power again wakes, and the new boot is timed
+// Two tasks share the work:
 //
-// Unlike earlier tests there is no 1.5 s wait for the serial port, so the
-// numbers are what a reader would feel. Lines printed before the computer
-// reconnects are lost, so loop() repeats the BOOT table every 5 s for a minute.
+//   I/O task (priority 2, every 15 ms)
+//     The only code that talks over I2C, where the touch chip, the clock chip
+//     and the battery gauge all sit. One owner means two reads can never
+//     collide on the bus. It turns buttons and touches into InputEvents, reads
+//     the clock once a second and the battery every 30 s, and puts what it
+//     finds on one queue.
 //
-// Two clocks:
-//   esp_timer_get_time()  microseconds since our app started (after the ROM and
-//                         the bootloader), the timeline's zero
-//   esp_rtc_get_time_us() the chip's RTC counter. If it restarts at reset, its
-//                         value at app start is the ROM + bootloader time. If it
-//                         doesn't (it keeps counting through deep sleep), the
-//                         number is large and means nothing: shown as "n/a".
+//   loop() (priority 1)
+//     Takes messages off the queue: Power -> sleep, other input -> the
+//     Navigator, a new minute or battery % -> redraw. Then, if the Navigator
+//     asks, draws the current screen and refreshes the panel (full for a new
+//     screen, fast for a redraw). Events that arrive during a refresh wait in
+//     the queue, so a press during the ~1.4 s wake refresh is not lost.
 //
-// The clock test that was here before is in commit 7a75c2b.
+// Sleep: hold Power 3 s, or 5 minutes without input. Wake: hold Power 3 s.
+// Any press wakes the chip (that's hardware), so a wake first checks the
+// button: let go early and it goes straight back to sleep without touching
+// the screen; held 3 s, it boots to Home. The frontlight comes on during the
+// hold so you can tell the press registered.
+//
+// The boot time test that was here before is in commit 1620cff.
 
 #include <Arduino.h>
+#include <BatteryMonitor.h>
 #include <BoardConfig.h>
 #include <FreeInkDisplay.h>
 #include <FrontlightManager.h>
@@ -27,177 +35,304 @@
 #include <PowerManager.h>
 #include <Rtc.h>
 #include <XteinkDetect.h>
-#include <esp_rtc_time.h>
 #include <esp_sleep.h>
 #include <esp_timer.h>
+#include <freertos/queue.h>
 
 #include "Canvas.h"
-#include "Timeline.h"
-#include "fonts/NotoSerif32.h"
-// The picture is a local file, kept out of git (see .gitignore): draw it only if present.
-#if __has_include("images/TestPhoto.h")
-#include "images/TestPhoto.h"
-#define TOME_HAS_TEST_PHOTO 1
-#endif
+#include "HoldDetector.h"
+#include "HomeScreen.h"
+#include "IdleTimer.h"
+#include "InputEvent.h"
+#include "Navigator.h"
+#include "PlaceholderScreen.h"
+#include "ScreenIds.h"
+#include "SystemStatus.h"
+#include "TouchMapper.h"
+#include "Widgets.h"
+#include "art/SleepDefault.h"
+#include "fonts/NotoSans24Bold.h"
 
 namespace {
 
-freeink::FreeInkDisplay display(0, 0, 0, 0, 0, 0);  // pins come from BoardConfig::ACTIVE
+// --- Hardware ------------------------------------------------------------------------
+
+// Pins come from FreeInk's X4 Pro board profile, so these arguments are unused.
+freeink::FreeInkDisplay display(0, 0, 0, 0, 0, 0);
 InputManager input;
 FrontlightManager light;
-Rtc clockChip;
-constexpr auto kRotation = tome::Canvas::Rotation::PortraitFlipped;  // upright on the X4 Pro
-const tome::Font& kFont = tome::fonts::NotoSerif32;
+Rtc clockChip;          // BM8563 at I2C 0x51
+BatteryMonitor battery; // CW2017 gauge at I2C 0x63, charging signal on GPIO21
 
-tome::Timeline timeline;
-uint64_t rtcAtAppStartUs = 0;  // RTC counter when the app started
-bool wokeFromSleep = false;
+// PortraitFlipped is upright on the X4 Pro (checked 2026-12-13).
+constexpr auto kRotation = tome::Canvas::Rotation::PortraitFlipped;
 
-// Just for fun: the user's test picture in the bottom-right corner of every screen
-// (made on the computer by tools/imageconvert.py; SD card images are Phase 5).
-void drawPhoto(tome::Canvas& canvas) {
-#ifdef TOME_HAS_TEST_PHOTO
-  const tome::Bitmap& p = tome::images::TestPhoto;
-  canvas.drawBitmap(p, canvas.width() - p.width - 8, canvas.height() - p.height - 8);
-#else
-  (void)canvas;
-#endif
+constexpr uint32_t kIdleSleepMs = 5 * 60 * 1000;   // auto-sleep after 5 minutes
+constexpr uint32_t kPowerHoldMs = 3000;            // hold Power this long to sleep or wake
+constexpr uint32_t kClockReadMs = 1000;            // catch the minute change within 1 s
+constexpr uint32_t kBatteryReadMs = 30 * 1000;
+constexpr int kStartBrightness = 10;               // % (comfortable at night, Phase 1)
+constexpr int kStartWarmth = 50;                   // % warm; quick settings come in step 3
+
+// --- Messages from the I/O task to loop() ----------------------------------------------
+
+struct Message {
+  enum class Kind : uint8_t { Input, Status } kind;
+  tome::InputEvent event;     // Kind::Input
+  tome::SystemStatus status;  // Kind::Status: the whole new status
+};
+
+QueueHandle_t queue = nullptr;
+TaskHandle_t ioTaskHandle = nullptr;
+tome::TouchMapper* touchMapper = nullptr;
+
+void sendInput(const tome::InputEvent& event) {
+  Message m{Message::Kind::Input, event, {}};
+  xQueueSend(queue, &m, 0);  // 0 = don't wait: drop the event if the queue is ever full
 }
 
-uint64_t nowUs() { return static_cast<uint64_t>(esp_timer_get_time()); }
+// --- Reading the clock and battery (I/O task and setup only) -----------------------------
 
-// ROM + bootloader time, if the RTC counter restarted at this reset.
-bool preAppMs(unsigned long& ms) {
-  if (wokeFromSleep || rtcAtAppStartUs > 5000000) return false;  // over 5 s: not since reset
-  ms = static_cast<unsigned long>(rtcAtAppStartUs / 1000);
-  return true;
+tome::CivilTime toCivil(const Rtc::DateTime& d) {
+  tome::CivilTime t;
+  t.year = d.year;
+  t.month = d.month;
+  t.day = d.day;
+  t.hour = d.hour;
+  t.minute = d.minute;
+  t.second = d.second;
+  return t;
 }
 
-void printTable() {
-  unsigned long pre = 0;
-  const bool havePre = preAppMs(pre);
-  Serial.printf("BOOT from=%s total_app=%lu ms before_app=%s%lu ms rtc_at_app_start=%llu us\n",
-                wokeFromSleep ? "wake" : "reset", static_cast<unsigned long>(timeline.totalUs() / 1000),
-                havePre ? "" : "n/a ", havePre ? pre : 0UL, rtcAtAppStartUs);
-  char line[48];
-  for (int i = 0; i < timeline.count(); ++i) {
-    timeline.formatStep(i, line, sizeof(line));
-    Serial.printf("  %s\n", line);
+void readClock(tome::SystemStatus& s) {
+  Rtc::DateTime d;
+  s.timeValid = clockChip.present() && clockChip.now(d);  // false if the chip lost power
+  if (s.timeValid) s.now = toCivil(d);
+}
+
+void readBattery(tome::SystemStatus& s) {
+  const BatteryMonitor::Status b = battery.readStatus();
+  // Trust the gauge's own %: the voltage table assumes a 4.2 V cell (Phase 1 note).
+  if (b.percentageKnown) s.batteryPercent = b.percentage;  // keep the last good value on a failed read
+  s.charging = b.chargingKnown && b.charging;
+}
+
+// True if the screens would show something different (seconds don't count).
+bool shownDifferently(const tome::SystemStatus& a, const tome::SystemStatus& b) {
+  return a.timeValid != b.timeValid || a.now.minute != b.now.minute || a.now.hour != b.now.hour ||
+         a.now.day != b.now.day || a.batteryPercent != b.batteryPercent || a.charging != b.charging;
+}
+
+// --- I/O task ---------------------------------------------------------------------------
+
+void sendTouch(tome::InputEvent (*make)(int, int), float nx, float ny) {
+  int x, y;
+  touchMapper->toLogical(nx, ny, x, y);
+  sendInput(make(x, y));
+}
+
+void ioTask(void* startStatus) {
+  tome::SystemStatus reading = *static_cast<tome::SystemStatus*>(startStatus);
+  tome::SystemStatus sent = reading;
+  uint32_t lastClockRead = millis();
+  uint32_t lastBatteryRead = millis();
+  // On a wake, Power is still held from the hold that woke us: ignore it
+  // until it has been let go once, or the reader would fall straight back asleep.
+  bool powerReleased = false;
+  tome::HoldDetector powerHold(kPowerHoldMs);
+
+  for (;;) {
+    input.update();  // FreeInk reads the buttons and the touch chip
+
+    const bool powerDown = input.isPressed(InputManager::BTN_POWER);
+    if (!powerDown) powerReleased = true;
+    if (powerReleased && powerHold.update(millis(), powerDown))
+      sendInput(tome::InputEvent::longPress(tome::Button::Power));  // held 3 s: sleep
+    // FreeInk's X4 Pro profile reports Left as UP and Right as DOWN.
+    if (input.wasPressed(InputManager::BTN_UP) || input.wasPressed(InputManager::BTN_LEFT))
+      sendInput(tome::InputEvent::press(tome::Button::Left));
+    if (input.wasPressed(InputManager::BTN_DOWN) || input.wasPressed(InputManager::BTN_RIGHT))
+      sendInput(tome::InputEvent::press(tome::Button::Right));
+    if (input.wasHomeKeyTapped()) sendInput(tome::InputEvent::press(tome::Button::Home));
+    if (input.wasHomeKeyLongPressed()) sendInput(tome::InputEvent::longPress(tome::Button::Home));
+
+    float nx, ny, nx1, ny1;
+    if (input.wasTouchLongPress(nx, ny)) {
+      sendTouch(tome::InputEvent::longTouch, nx, ny);
+      input.suppressTouchContact();  // so the same touch doesn't also count as a tap
+    }
+    if (input.wasSwipe(nx, ny, nx1, ny1)) {  // swipes before taps (FreeInk's advice)
+      int x, y;
+      touchMapper->toLogical(nx, ny, x, y);  // where it started: the Back edge swipe needs it
+      sendInput(tome::InputEvent::swipe(touchMapper->swipeDirection(nx, ny, nx1, ny1), x, y));
+    } else if (input.wasTouchTap(nx, ny)) {
+      sendTouch(tome::InputEvent::tap, nx, ny);
+    }
+
+    const uint32_t now = millis();
+    if (now - lastClockRead >= kClockReadMs) {  // unsigned subtraction: safe when millis() wraps
+      lastClockRead = now;
+      readClock(reading);
+    }
+    if (now - lastBatteryRead >= kBatteryReadMs) {
+      lastBatteryRead = now;
+      readBattery(reading);
+    }
+    if (shownDifferently(reading, sent)) {
+      sent = reading;
+      Message m{Message::Kind::Status, {}, reading};
+      xQueueSend(queue, &m, 0);
+    }
+
+    vTaskDelay(pdMS_TO_TICKS(15));  // let loop() and others run
   }
 }
 
-// The start-up screen: what a real boot would draw first.
-void drawStartScreen() {
-  tome::Canvas canvas(display.getFrameBuffer(), display.getDisplayWidth(),
-                      display.getDisplayHeight(), kRotation);
-  canvas.clear();
-  canvas.drawText(kFont, 30, 70, "Boot time test");
-  canvas.drawText(kFont, 30, 130, wokeFromSleep ? "(woke from sleep)" : "(started from reset)");
-  drawPhoto(canvas);
+// --- Screens ------------------------------------------------------------------------------
+
+tome::SystemStatus status;  // loop()'s copy; screens read it when they draw
+
+tome::HomeScreen home(status);
+tome::PlaceholderScreen filesScreen(status, "Files", "Coming in step 5");
+tome::PlaceholderScreen libraryScreen(status, "Library", "Flyleaf comes in Phase 3");
+tome::PlaceholderScreen kiokuScreen(status, "Kioku", "Flashcards come in Phase 4");
+tome::PlaceholderScreen settingsScreen(status, "Settings", "Coming in step 4");
+tome::PlaceholderScreen appsScreen(status, "Apps", "Coming in step 2");
+
+// In ScreenIds order: screens[kFiles] is the Files screen, and so on.
+tome::Screen* const screenList[tome::screens::kCount] = {
+    &home, &filesScreen, &libraryScreen, &kiokuScreen, &settingsScreen, &appsScreen,
+};
+tome::Navigator navigator(screenList, tome::screens::kCount, tome::screens::kHome);
+
+tome::IdleTimer idle(kIdleSleepMs);
+
+tome::Canvas makeCanvas() {
+  return tome::Canvas(display.getFrameBuffer(), display.getDisplayWidth(), display.getDisplayHeight(),
+                      kRotation);
 }
 
-// After timing: the results, drawn with a fast refresh (not part of the timing).
-void showResults() {
-  tome::Canvas canvas(display.getFrameBuffer(), display.getDisplayWidth(),
-                      display.getDisplayHeight(), kRotation);
-  canvas.clear();
-  char s[64];
-  int y = 50;
-  snprintf(s, sizeof(s), "Boot from %s", wokeFromSleep ? "wake" : "reset");
-  canvas.drawText(kFont, 20, y, s);
-  y += 46;
-  unsigned long pre = 0;
-  if (preAppMs(pre)) {
-    snprintf(s, sizeof(s), "before app %5lu ms", pre);
-    canvas.drawText(kFont, 20, y, s);
-    y += 40;
-  }
-  for (int i = 0; i < timeline.count(); ++i) {
-    timeline.formatStep(i, s, sizeof(s));
-    canvas.drawText(kFont, 20, y, s);
-    y += 40;
-  }
-  snprintf(s, sizeof(s), "total app %lu ms", static_cast<unsigned long>(timeline.totalUs() / 1000));
-  canvas.drawText(kFont, 20, y + 10, s);
-  canvas.drawText(kFont, 20, 775, "Power: sleep");
-  drawPhoto(canvas);
-  display.displayBuffer(freeink::FreeInkDisplay::FAST_REFRESH);
+void refreshIfNeeded() {
+  const tome::Refresh refresh = navigator.takeRefresh();
+  if (refresh == tome::Refresh::None) return;
+  tome::Canvas canvas = makeCanvas();
+  navigator.draw(canvas);
+  const uint32_t start = millis();
+  display.displayBuffer(refresh == tome::Refresh::Full ? freeink::FreeInkDisplay::FULL_REFRESH
+                                                       : freeink::FreeInkDisplay::FAST_REFRESH);
+  Serial.printf("DRAW screen=%u %s %lu ms\n", navigator.current(),
+                refresh == tome::Refresh::Full ? "full" : "fast",
+                static_cast<unsigned long>(millis() - start));
 }
 
-[[noreturn]] void goToSleep() {
-  tome::Canvas canvas(display.getFrameBuffer(), display.getDisplayWidth(),
-                      display.getDisplayHeight(), kRotation);
-  canvas.clear();
-  canvas.drawText(kFont, 30, 70, "Sleeping");
-  canvas.drawText(kFont, 30, 130, "Press Power to wake");
-  drawPhoto(canvas);
-  display.displayBuffer(freeink::FreeInkDisplay::FULL_REFRESH);
-  Serial.println("SLEEP");
+[[noreturn]] void goToSleep(const char* why) {
+  Serial.printf("SLEEP (%s)\n", why);
   Serial.flush();
+  // Stop the I/O task first: nothing may use I2C or the panel while shutting down.
+  vTaskSuspend(ioTaskHandle);
+
+  // Sleep screen (the real one, with settings, is step 6): the default picture.
+  tome::Canvas canvas = makeCanvas();
+  canvas.clear();
+  canvas.drawBitmap(tome::images::SleepDefault, 0, 0);
+  const char* label = "Asleep - hold Power to wake";
+  const int w = tome::Canvas::textWidth(tome::fonts::NotoSans24Bold, label);
+  const int boxX = (canvas.width() - w) / 2 - 20;
+  canvas.fillRect(boxX, 696, w + 40, 56, false);  // white box behind the label
+  canvas.drawRect(boxX, 696, w + 40, 56, 2);
+  canvas.drawText(tome::fonts::NotoSans24Bold, boxX + 20, 733, label);
+  display.displayBuffer(freeink::FreeInkDisplay::FULL_REFRESH);
+
+  // Same order as the Phase 1 sleep test.
   light.prepareForDeepSleep();
   display.deepSleep();
   freeink::PowerManager::powerDownRailsForSleep();
   freeink::PowerManager::deepSleepUntilPowerButton();
 }
 
-bool powerReleasedSinceBoot = false;
+// After a wake by the Power button: true once it has been held kPowerHoldMs,
+// false as soon as it is let go before that. Reads the pin directly, because
+// nothing else (input, display) has been started yet.
+bool powerHeldLongEnough() {
+  const int8_t pin = BoardConfig::ACTIVE.input.power;
+  if (pin < 0) return true;  // no power pin on this board: nothing to check
+  const bool activeHigh = BoardConfig::ACTIVE.input.powerActiveHigh;
+  pinMode(pin, activeHigh ? INPUT_PULLDOWN : INPUT_PULLUP);
+  tome::HoldDetector hold(kPowerHoldMs);
+  hold.update(0, true);  // the press began about when this app started (millis() = 0)
+  for (;;) {
+    const bool down = digitalRead(pin) == (activeHigh ? HIGH : LOW);
+    if (hold.update(millis(), down)) return true;
+    if (!down) return false;
+    delay(10);
+  }
+}
 
 }  // namespace
 
 void setup() {
-  // Zero of the timeline = app start (esp_timer starts at 0 there).
-  rtcAtAppStartUs = esp_rtc_get_time_us() - nowUs();
-  timeline.start(0);
-  timeline.mark("app init", nowUs());  // app start -> setup(): Arduino/IDF init
-
-  wokeFromSleep = esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT1;
-
-  BoardConfig::holdPowerRails();
-  timeline.mark("power rails", nowUs());
-
-  Serial.begin(115200);
-  timeline.mark("serial", nowUs());
-
-  // A real boot reads the clock chip to set the time.
-  Rtc::DateTime now;
-  clockChip.begin();
-  clockChip.now(now);
-  timeline.mark("clock chip", nowUs());
+  BoardConfig::holdPowerRails();  // power for the screen and the rest of the board
+  Serial.begin(115200);           // no wait for the computer: boot speed matters more
 
   light.begin();
-  light.setColorTemperature(50);
-  light.setBrightness(30);
-  timeline.mark("frontlight", nowUs());
+  if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT1) {  // woken by the Power button
+    light.setColorTemperature(kStartWarmth);
+    light.setBrightness(kStartBrightness);  // "I felt that": light on while you hold
+    if (!powerHeldLongEnough()) {
+      // A short press: back to sleep. The sleep picture is still on the panel.
+      light.prepareForDeepSleep();
+      freeink::PowerManager::powerDownRailsForSleep();
+      freeink::PowerManager::deepSleepUntilPowerButton();
+    }
+  }
+  light.setColorTemperature(kStartWarmth);
+  light.setBrightness(kStartBrightness);
 
-  freeink::applyXteinkDisplayController();
-  timeline.mark("display detect", nowUs());
+  // Read the clock and battery once now, so the first Home screen has them.
+  clockChip.begin();
+  readClock(status);
+  readBattery(status);
 
+  freeink::applyXteinkDisplayController();  // detect this unit's panel controller
   display.begin();
-  timeline.mark("display.begin", nowUs());
 
   input.begin();
-  timeline.mark("input.begin", nowUs());
+  static tome::TouchMapper mapper(display.getDisplayWidth(), display.getDisplayHeight(), kRotation);
+  touchMapper = &mapper;
 
-  drawStartScreen();
-  timeline.mark("draw", nowUs());
+  queue = xQueueCreate(32, sizeof(Message));
+  static tome::SystemStatus startStatus = status;  // static: must outlive setup() for the task
+  // Priority 2 is above loop()'s 1, so input is read even while loop() is busy.
+  xTaskCreate(ioTask, "tome_io", 4096, &startStatus, 2, &ioTaskHandle);
 
-  display.displayBuffer(freeink::FreeInkDisplay::FULL_REFRESH);
-  timeline.mark("full refresh", nowUs());
-
-  printTable();
-  showResults();
+  navigator.start();  // Home, with a full refresh
+  idle.activity(millis());
+  refreshIfNeeded();
+  Serial.printf("Tome: ready in %lu ms (clock %s, battery %d%%)\n",
+                static_cast<unsigned long>(esp_timer_get_time() / 1000),
+                status.timeValid ? "ok" : "NOT SET", status.batteryPercent);
 }
 
 void loop() {
-  input.update();
-  if (!input.isPressed(InputManager::BTN_POWER)) powerReleasedSinceBoot = true;
-  if (powerReleasedSinceBoot && input.wasPressed(InputManager::BTN_POWER)) goToSleep();
-
-  // Repeat the table for the first minute, so the log catches it after USB reconnects.
-  static unsigned long lastPrint = 0;
-  if (millis() < 60000 && millis() - lastPrint >= 5000) {
-    lastPrint = millis();
-    printTable();
+  // Handle everything waiting, then draw once.
+  Message m;
+  while (xQueueReceive(queue, &m, 0) == pdTRUE) {
+    if (m.kind == Message::Kind::Status) {
+      status = m.status;
+      navigator.redrawCurrent();  // the time or battery shown has changed
+      continue;
+    }
+    idle.activity(millis());
+    if (m.event.type == tome::EventType::ButtonLongPress && m.event.button == tome::Button::Power) {
+      goToSleep("power button");
+    }
+    char text[40];
+    tome::describe(m.event, text, sizeof(text));
+    navigator.handle(m.event);
+    Serial.printf("EVENT %s -> screen %u\n", text, navigator.current());
   }
-  delay(15);
+
+  refreshIfNeeded();
+  if (idle.expired(millis())) goToSleep("idle");
+  delay(10);
 }

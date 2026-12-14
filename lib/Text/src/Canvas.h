@@ -58,6 +58,13 @@ class Canvas {
   // screen are cut off.
   void drawBitmap(const Bitmap& bitmap, int x, int y);
 
+  // Fill a w x h rectangle with its top-left corner at (x, y). Parts off the
+  // screen are cut off; a zero or negative size draws nothing.
+  void fillRect(int x, int y, int w, int h, bool black = true);
+
+  // A rectangle's outline, `thickness` pixels wide, drawn inside its w x h.
+  void drawRect(int x, int y, int w, int h, int thickness = 1);
+
  private:
   void drawGlyph(const Font& font, const Glyph& glyph, int penX, int baselineY);
 

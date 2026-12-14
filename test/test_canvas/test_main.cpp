@@ -182,6 +182,47 @@ void test_draw_bitmap_leaves_background_and_clips() {
   TEST_ASSERT_TRUE(canvas.isBlack(475, 799));
 }
 
+void test_fill_rect_covers_exactly_its_area() {
+  Canvas canvas(buffer, kPhysW, kPhysH, Canvas::Rotation::PortraitFlipped);
+  canvas.clear();
+  canvas.fillRect(10, 20, 5, 3);
+  TEST_ASSERT_TRUE(canvas.isBlack(10, 20));   // top-left
+  TEST_ASSERT_TRUE(canvas.isBlack(14, 22));   // bottom-right
+  TEST_ASSERT_FALSE(canvas.isBlack(15, 22));  // one right of it
+  TEST_ASSERT_FALSE(canvas.isBlack(14, 23));  // one below it
+  TEST_ASSERT_FALSE(canvas.isBlack(9, 20));   // one left of it
+  canvas.fillRect(11, 21, 2, 1, false);       // white fill erases
+  TEST_ASSERT_FALSE(canvas.isBlack(11, 21));
+}
+
+void test_fill_rect_clips_and_ignores_empty() {
+  Canvas canvas(buffer, kPhysW, kPhysH, Canvas::Rotation::PortraitFlipped);
+  canvas.clear();
+  canvas.fillRect(-10, -10, 15, 15);    // hangs off the top-left corner
+  TEST_ASSERT_TRUE(canvas.isBlack(0, 0));
+  TEST_ASSERT_TRUE(canvas.isBlack(4, 4));
+  TEST_ASSERT_FALSE(canvas.isBlack(5, 5));
+  canvas.fillRect(470, 790, 100, 100);  // hangs off the bottom-right corner
+  TEST_ASSERT_TRUE(canvas.isBlack(479, 799));
+  canvas.fillRect(100, 100, 0, 50);     // zero width: nothing
+  canvas.fillRect(100, 100, -5, 50);    // negative: nothing
+  TEST_ASSERT_FALSE(canvas.isBlack(100, 100));
+}
+
+void test_draw_rect_outline() {
+  Canvas canvas(buffer, kPhysW, kPhysH, Canvas::Rotation::PortraitFlipped);
+  canvas.clear();
+  canvas.drawRect(100, 100, 20, 10, 2);
+  TEST_ASSERT_TRUE(canvas.isBlack(100, 100));   // corner
+  TEST_ASSERT_TRUE(canvas.isBlack(101, 105));   // left side, 2 px thick
+  TEST_ASSERT_FALSE(canvas.isBlack(102, 105));  // inside
+  TEST_ASSERT_TRUE(canvas.isBlack(119, 109));   // bottom-right corner
+  TEST_ASSERT_FALSE(canvas.isBlack(120, 109));  // just outside
+  TEST_ASSERT_FALSE(canvas.isBlack(110, 104));  // middle stays white
+  canvas.drawRect(200, 200, 4, 4, 2);           // too thick for a hole: solid
+  TEST_ASSERT_TRUE(canvas.isBlack(201, 201));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_draw_bitmap_places_ink_pixels);
@@ -198,5 +239,8 @@ int main() {
   RUN_TEST(test_unknown_character_is_drawn_as_question_mark);
   RUN_TEST(test_text_off_the_right_edge_does_not_wrap_around);
   RUN_TEST(test_digits_only_font_skips_other_characters);
+  RUN_TEST(test_fill_rect_covers_exactly_its_area);
+  RUN_TEST(test_fill_rect_clips_and_ignores_empty);
+  RUN_TEST(test_draw_rect_outline);
   return UNITY_END();
 }

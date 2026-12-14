@@ -97,6 +97,35 @@ void test_format_iso() {
   TEST_ASSERT_EQUAL_STRING("2026-01-02 03:04:05", s);
 }
 
+void test_format_time_12_hour() {
+  char text[16];
+  tome::formatTime12(at(2026, 12, 14, 0, 5), text, sizeof(text));  // just after midnight
+  TEST_ASSERT_EQUAL_STRING("12:05", text);
+  TEST_ASSERT_EQUAL_STRING("AM", tome::amPm(at(2026, 12, 14, 0, 5)));
+  tome::formatTime12(at(2026, 12, 14, 9, 5), text, sizeof(text));   // no leading zero on the hour
+  TEST_ASSERT_EQUAL_STRING("9:05", text);
+  TEST_ASSERT_EQUAL_STRING("AM", tome::amPm(at(2026, 12, 14, 11, 59)));
+  tome::formatTime12(at(2026, 12, 14, 12, 0), text, sizeof(text));  // noon
+  TEST_ASSERT_EQUAL_STRING("12:00", text);
+  TEST_ASSERT_EQUAL_STRING("PM", tome::amPm(at(2026, 12, 14, 12, 0)));
+  tome::formatTime12(at(2026, 12, 14, 21, 30), text, sizeof(text));
+  TEST_ASSERT_EQUAL_STRING("9:30", text);
+  TEST_ASSERT_EQUAL_STRING("PM", tome::amPm(at(2026, 12, 14, 23, 59)));
+}
+
+void test_format_long_date() {
+  char text[40];
+  tome::formatLongDate(at(2026, 12, 14), text, sizeof(text));  // checked: a Monday
+  TEST_ASSERT_EQUAL_STRING("Monday December 14", text);
+  tome::formatLongDate(at(2024, 2, 29), text, sizeof(text));   // leap day, a Thursday
+  TEST_ASSERT_EQUAL_STRING("Thursday February 29", text);
+  TEST_ASSERT_EQUAL_STRING("?", tome::monthName(13));
+  TEST_ASSERT_EQUAL_STRING("?", tome::weekdayName(7));
+  char tiny[8];
+  tome::formatLongDate(at(2026, 9, 30), tiny, sizeof(tiny));  // cut short, still ends in '\0'
+  TEST_ASSERT_EQUAL_STRING("Wednesd", tiny);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_leap_years);
@@ -108,5 +137,7 @@ int main() {
   RUN_TEST(test_parse_set_command);
   RUN_TEST(test_parse_set_command_rejects_bad_input);
   RUN_TEST(test_format_iso);
+  RUN_TEST(test_format_time_12_hour);
+  RUN_TEST(test_format_long_date);
   return UNITY_END();
 }

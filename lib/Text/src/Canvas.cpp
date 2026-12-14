@@ -72,6 +72,29 @@ void Canvas::setPixel(int x, int y, bool black) {
   }
 }
 
+void Canvas::fillRect(int x, int y, int w, int h, bool black) {
+  // Cut the rectangle to the screen first, so the loops only visit real pixels.
+  int x0 = x < 0 ? 0 : x;
+  int y0 = y < 0 ? 0 : y;
+  int x1 = x + w > width_ ? width_ : x + w;  // one past the right edge
+  int y1 = y + h > height_ ? height_ : y + h;
+  for (int py = y0; py < y1; ++py) {
+    for (int px = x0; px < x1; ++px) setPixel(px, py, black);
+  }
+}
+
+void Canvas::drawRect(int x, int y, int w, int h, int thickness) {
+  if (w <= 0 || h <= 0 || thickness <= 0) return;
+  if (thickness * 2 >= w || thickness * 2 >= h) {  // too thick to have a hole: solid
+    fillRect(x, y, w, h);
+    return;
+  }
+  fillRect(x, y, w, thickness);                               // top
+  fillRect(x, y + h - thickness, w, thickness);               // bottom
+  fillRect(x, y + thickness, thickness, h - 2 * thickness);   // left
+  fillRect(x + w - thickness, y + thickness, thickness, h - 2 * thickness);  // right
+}
+
 bool Canvas::isBlack(int x, int y) const {
   int byteIndex;
   uint8_t mask;

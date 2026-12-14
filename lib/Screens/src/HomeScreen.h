@@ -1,0 +1,41 @@
+// HomeScreen: the dashboard Tome shows at boot, on wake and on the Home key.
+//
+// Layout (from the mockup, 480 x 800, top to bottom):
+//   status bar (battery only) | big clock + AM/PM | date | home picture |
+//   "continue reading" card | five shortcuts | Reading tile (left), Kioku tile (right)
+//
+// For now the book card and the tiles are placeholders: Flyleaf (Phase 3),
+// Kioku (Phase 4) and the reading widget (Phase 6) don't exist yet.
+//
+// Plain C++ only: builds and tests on the computer.
+
+#pragma once
+
+#include "Rect.h"
+#include "Screen.h"
+#include "SystemStatus.h"
+
+namespace tome {
+
+class HomeScreen : public Screen {
+ public:
+  explicit HomeScreen(const SystemStatus& status) : status_(status) {}
+
+  Response onEvent(const InputEvent& event) override;
+  void draw(Canvas& canvas) override;
+
+  // Tap areas, exposed so tests can tap their middles.
+  static constexpr int kShortcutCount = 5;
+  static Rect shortcutArea(int index);  // 0 Files, 1 Library, 2 Kioku, 3 Settings, 4 Apps
+  static Rect bookCardArea();
+  static Rect readingTileArea();
+  static Rect kiokuTileArea();
+
+  // The screen a tap at (x, y) opens, or -1 if the tap hits nothing.
+  static int targetAt(int x, int y);
+
+ private:
+  const SystemStatus& status_;  // owned by main.cpp; read when drawing
+};
+
+}  // namespace tome

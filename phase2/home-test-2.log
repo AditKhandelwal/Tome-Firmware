@@ -1,0 +1,35 @@
+[watching COM3, Ctrl+C to stop]
+uty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] begin: attached gpio=8 warm=9 ok=1
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=10 level=25 totalDuty=23 coolDuty=11 warmDuty=12 lit=1
+[2012]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full 1510 ms
+Tome: ready in 2048 ms (clock ok, battery 100%)
+[4090]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=0 fast 563 ms
+SLEEP (power button)
+[39220]   Wait complete:  8279x4_DRF (1361 ms)
+[39295]   Wait complete:  8279x4 power-down (39 ms)
+[connection dropped, waiting for it to come back]
+pply: brightness=10 level=25 totalDuty=23 coolDuty=11 warmDuty=12 lit=1
+[I][FrontlightMgr] apply: brightness=10 level=25 totalDuty=23 coolDuty=11 warmDuty=12 lit=1
+[I][FrontlightMgr] apply: brightness=10 level=25 totalDuty=23 coolDuty=11 warmDuty=12 lit=1
+[3020] [XTDET] NVS hw_calib/screenType: not set
+[3140] [XTDET] bus probe VER=00 00 02 00 00 FLG=13 -> UltraChip
+[3140] [XTDET] MTP[0x000..0x02F]: A5 A5 1F 00 25 25 3C 00 97 02 02 03 20 02 58 00 00 00 00 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 05 0A 0F 14 50 5F 64 7F
+[3141] [XTDET] promoted SSD1677 -> UC8279 800x480 (LUT_VER=02)
+[3532]   Wait complete:  8279x4_PON (41 ms)
+[4894]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full 1511 ms
+Tome: ready in 4930 ms (clock ok, battery 100%)
+[23042]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=0 fast 563 ms
+[83349]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 563 ms
+[143646]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 564 ms
+[203954]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 564 ms
+[263252]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 564 ms

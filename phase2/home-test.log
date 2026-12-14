@@ -1,0 +1,71 @@
+[watching COM3, Ctrl+C to stop]
+uty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] begin: attached gpio=8 warm=9 ok=1
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=10 level=25 totalDuty=23 coolDuty=11 warmDuty=12 lit=1
+[2012]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full 1510 ms
+Tome: ready in 2048 ms (clock ok, battery 100%)
+EVENT Tap 256,578 -> screen 3
+[10746]   Wait complete:  8279x4_DRF (1361 ms)
+DRAW screen=3 full 1470 ms
+EVENT Tap 209,794 -> screen 3
+EVENT Press Home -> screen 0
+[13370]   Wait complete:  8279x4_DRF (1361 ms)
+DRAW screen=0 full 1469 ms
+EVENT Press Home -> screen 0
+SLEEP (power button)
+[15212]   Wait complete:  8279x4_DRF (1362 ms)
+[15287]   Wait complete:  8279x4 power-down (39 ms)
+[connection dropped, waiting for it to come back]
+uty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] begin: attached gpio=8 warm=9 ok=1
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=10 level=25 totalDuty=23 coolDuty=11 warmDuty=12 lit=1
+[1911]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full 1510 ms
+Tome: ready in 1947 ms (clock ok, battery 100%)
+EVENT Tap 211,260 -> screen 0
+EVENT Tap 216,269 -> screen 0
+EVENT Tap 204,69 -> screen 0
+[21099]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=0 fast 563 ms
+[80447]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 564 ms
+EVENT Tap 70,531 -> screen 1
+[129171]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=1 full 1470 ms
+EVENT Tap 235,565 -> screen 1
+EVENT Press Home -> screen 0
+[136106]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full 1470 ms
+EVENT Tap 330,567 -> screen 4
+[137870]   Wait complete:  8279x4_DRF (1361 ms)
+DRAW screen=4 full 1471 ms
+EVENT Press Home -> screen 0
+[139375]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full 1470 ms
+[140833]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=0 fast 564 ms
+EVENT Tap 403,533 -> screen 5
+[142317]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=5 full 1470 ms
+EVENT Tap 252,794 -> screen 5
+EVENT Tap 274,794 -> screen 5
+EVENT Press Home -> screen 0
+[145322]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full 1470 ms
+EVENT Press Home -> screen 0
+EVENT Tap 232,551 -> screen 3
+[147166]   Wait complete:  8279x4_DRF (1361 ms)
+DRAW screen=3 full 1471 ms
+EVENT Press Home -> screen 0
+[149531]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full 1470 ms
+EVENT Press Home -> screen 0
+[201209]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=0 fast 564 ms
+[260567]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=0 fast 563 ms
+[320925]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 564 ms

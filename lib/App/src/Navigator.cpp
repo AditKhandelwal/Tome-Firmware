@@ -57,6 +57,8 @@ void Navigator::goHome() {
   if (current_ != home_) switchTo(home_);
 }
 
+void Navigator::redrawCurrent() { request(Refresh::Fast); }
+
 Refresh Navigator::takeRefresh() {
   const Refresh r = pending_;
   pending_ = Refresh::None;

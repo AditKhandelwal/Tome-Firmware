@@ -92,4 +92,29 @@ void formatIso(const CivilTime& t, char* out, size_t outSize) {
            t.second);
 }
 
+void formatTime12(const CivilTime& t, char* out, size_t outSize) {
+  int hour = t.hour % 12;  // 0..11
+  if (hour == 0) hour = 12;  // 00:xx and 12:xx both show as 12
+  snprintf(out, outSize, "%d:%02d", hour, t.minute);
+}
+
+const char* amPm(const CivilTime& t) { return t.hour < 12 ? "AM" : "PM"; }
+
+const char* weekdayName(int weekday) {
+  static const char* const kNames[] = {"Sunday", "Monday", "Tuesday", "Wednesday",
+                                       "Thursday", "Friday", "Saturday"};
+  return weekday >= 0 && weekday < 7 ? kNames[weekday] : "?";
+}
+
+const char* monthName(int month) {
+  static const char* const kNames[] = {"January", "February", "March",     "April",
+                                       "May",     "June",     "July",      "August",
+                                       "September", "October", "November", "December"};
+  return month >= 1 && month <= 12 ? kNames[month - 1] : "?";
+}
+
+void formatLongDate(const CivilTime& t, char* out, size_t outSize) {
+  snprintf(out, outSize, "%s %s %d", weekdayName(weekdayOf(t)), monthName(t.month), t.day);
+}
+
 }  // namespace tome

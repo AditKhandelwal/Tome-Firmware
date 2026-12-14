@@ -1,8 +1,9 @@
-// Tests for IdleTimer and formatDuration.
+// Tests for IdleTimer, formatDuration, Timeline and HoldDetector.
 // Run on the computer with: pio test -e native
 
 #include <unity.h>
 
+#include "HoldDetector.h"
 #include "IdleTimer.h"
 #include "Timeline.h"
 
@@ -83,6 +84,41 @@ void test_timeline_format() {
   TEST_ASSERT_EQUAL_STRING("display.begin      412.3 ms", s);
 }
 
+void test_hold_fires_once_at_the_hold_time() {
+  tome::HoldDetector hold(3000);
+  TEST_ASSERT_FALSE(hold.update(1000, true));  // pressed at 1.000 s
+  TEST_ASSERT_FALSE(hold.update(3999, true));  // 2.999 s held
+  TEST_ASSERT_TRUE(hold.update(4000, true));   // 3 s: fires
+  TEST_ASSERT_FALSE(hold.update(9000, true));  // still held: no second fire
+  TEST_ASSERT_TRUE(hold.down());
+}
+
+void test_hold_short_press_never_fires() {
+  tome::HoldDetector hold(3000);
+  hold.update(0, true);
+  TEST_ASSERT_FALSE(hold.update(2500, false));  // let go at 2.5 s
+  TEST_ASSERT_FALSE(hold.down());
+  TEST_ASSERT_FALSE(hold.update(3500, true));   // a new press starts the count again
+  TEST_ASSERT_FALSE(hold.update(6499, true));
+  TEST_ASSERT_TRUE(hold.update(6500, true));
+}
+
+void test_hold_can_fire_again_after_release() {
+  tome::HoldDetector hold(3000);
+  hold.update(0, true);
+  TEST_ASSERT_TRUE(hold.update(3000, true));
+  hold.update(3100, false);
+  hold.update(4000, true);
+  TEST_ASSERT_TRUE(hold.update(7000, true));
+}
+
+void test_hold_survives_millis_wrap() {
+  tome::HoldDetector hold(3000);
+  hold.update(0xFFFFFFFFu - 999u, true);       // 1 s before the counter wraps
+  TEST_ASSERT_FALSE(hold.update(1999, true));  // 2.999 s later
+  TEST_ASSERT_TRUE(hold.update(2000, true));   // 3 s later
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_timeline_steps);
@@ -92,5 +128,9 @@ int main() {
   RUN_TEST(test_activity_restarts_the_count);
   RUN_TEST(test_survives_millis_wrap);
   RUN_TEST(test_format_duration);
+  RUN_TEST(test_hold_fires_once_at_the_hold_time);
+  RUN_TEST(test_hold_short_press_never_fires);
+  RUN_TEST(test_hold_can_fire_again_after_release);
+  RUN_TEST(test_hold_survives_millis_wrap);
   return UNITY_END();
 }

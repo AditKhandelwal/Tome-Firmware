@@ -221,6 +221,15 @@ void test_other_swipes_go_to_the_screen() {
   TEST_ASSERT_EQUAL_INT(2, fakes[1].events);
 }
 
+void test_redraw_current_is_fast_unless_a_full_is_pending() {
+  Navigator nav(screens, kScreens, 0);
+  nav.start();
+  nav.redrawCurrent();  // the minute ticked while the start's full refresh is pending
+  TEST_ASSERT_EQUAL(Refresh::Full, nav.takeRefresh());
+  nav.redrawCurrent();
+  TEST_ASSERT_EQUAL(Refresh::Fast, nav.takeRefresh());
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_start_shows_home_with_full_refresh);
@@ -238,5 +247,6 @@ int main() {
   RUN_TEST(test_side_button_screen_gets_left_and_right);
   RUN_TEST(test_edge_swipe_right_is_back_everywhere);
   RUN_TEST(test_other_swipes_go_to_the_screen);
+  RUN_TEST(test_redraw_current_is_fast_unless_a_full_is_pending);
   return UNITY_END();
 }

@@ -57,6 +57,10 @@ class Navigator {
   void back();
   void goHome();
 
+  // Something outside the screen changed what it shows (the minute ticked
+  // over, the battery % moved): redraw it with a fast refresh.
+  void redrawCurrent();
+
   ScreenId current() const { return current_; }
   size_t historyDepth() const { return depth_; }
 
