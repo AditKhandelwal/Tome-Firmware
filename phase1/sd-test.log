@@ -1,0 +1,107 @@
+﻿[reset sent to COM3]
+[watching COM3, Ctrl+C to stop]
+Tome: booting (SD card test)
+SD SPEED CHECK start
+SPEED 400 kHz ---------------------------------
+  card: name=SD size=7454 MB (as the card reports it) clock=400 kHz
+  sector 0 x20: read ok 20, signature ok 0
+  sector 0 bytes: 0 x 00, 512 x FF
+  0..31   : FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  446..461: FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  496..511: FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  4 KB reads x20: ok 20 (1668 ms)
+SPEED 10000 kHz ---------------------------------
+  card: name=SD size=7454 MB (as the card reports it) clock=10000 kHz
+  sector 0 x20: read ok 20, signature ok 0
+  sector 0 bytes: 0 x 00, 512 x FF
+  0..31   : FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  446..461: FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  496..511: FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  4 KB reads x20: ok 20 (69 ms)
+SPEED 20000 kHz ---------------------------------
+  card: name=SD size=7454 MB (as the card reports it) clock=20000 kHz
+  sector 0 x20: read ok 20, signature ok 0
+  sector 0 bytes: 0 x 00, 512 x FF
+  0..31   : FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  446..461: FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  496..511: FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  4 KB reads x20: ok 20 (37 ms)
+SPEED 40000 kHz ---------------------------------
+  card: name=SD size=7454 MB (as the card reports it) clock=40000 kHz
+  sector 0 x20: read ok 20, signature ok 0
+  sector 0 bytes: 0 x 00, 512 x FF
+  0..31   : FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  446..461: FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  496..511: FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  4 KB reads x20: ok 20 (20 ms)
+SD SPEED CHECK done
+SD test: start
+E (4931) sdmmc_cmd: sdmmc_read_sectors_dma: sdmmc_send_cmd returned 0x107, status 0x900
+[4934] [SD] SDMMC volume mount failed (mbr read=1 sig=0 p1 type=0xFF lba=4294967295 read=0)
+MOUNT ok=0 ms=358 error=can't mount (format?)
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] begin: attached gpio=8 warm=9 ok=1
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=69 warmDuty=70 lit=1
+[4937] [XTDET] NVS hw_calib/screenType: not set
+[5057] [XTDET] bus probe VER=00 00 02 00 00 FLG=13 -> UltraChip
+[5057] [XTDET] MTP[0x000..0x02F]: A5 A5 1F 00 25 25 3C 00 97 02 02 03 20 02 58 00 00 00 00 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 05 0A 0F 14 50 5F 64 7F
+[5058] [XTDET] promoted SSD1677 -> UC8279 800x480 (LUT_VER=02)
+[5428]   Wait complete:  8279x4_PON (40 ms)
+[6790]   Wait complete:  8279x4_DRF (1361 ms)
+Tome: ready. Right = run again
+SD test: start
+E (487862) sdmmc_cmd: sdmmc_read_sectors_dma: sdmmc_send_cmd returned 0x107, status 0x900
+[487865] [SD] SDMMC volume mount failed (mbr read=1 sig=0 p1 type=0xFF lba=4294967295 read=0)
+MOUNT ok=0 ms=360 error=can't mount (format?)
+[489304]   Wait complete:  8279x4_DRF (1362 ms)
+[connection dropped, waiting for it to come back]
+SD test: start
+[499860] [SD] SDMMC card mounted
+MOUNT ok=1 ms=391 error=none
+SIZE total=15786606592 used=205193216 (counting used took 1539 ms)
+LIST /
+LOST.DIR/
+DCIM/
+  100LGDSC/
+    CAM00053.jpg  1.9 MB
+    CAM00054.jpg  1.8 MB
+    CAM00055.jpg  983.9 KB
+    CAM00056.jpg  1.0 MB
+    CAM00057.jpg  1001.8 KB
+    CAM00058.jpg  1.2 MB
+    CAM00059.jpg  1.2 MB
+    CAM00060.jpg  68.0 KB
+    CAM00061.jpg  1.5 MB
+    CAM00062.jpg  1.5 MB
+    CAM00063.mp4  107.1 MB
+    CAM00064.jpg  1.8 MB
+    CAM00065.jpg  2.0 MB
+    CAM00066.jpg  633.3 KB
+    CAM00067.jpg  578.6 KB
+    CAM00068.jpg  600.0 KB
+    CAM00069.jpg  606.6 KB
+    CAM00070.jpg  2.8 MB
+    CAM00071.jpg  2.8 MB
+    CAM00072.jpg  693.5 KB
+    CAM00073.jpg  650.0 KB
+    CAM00074.jpg  654.9 KB
+    CAM00075.jpg  1.1 MB
+  .thumbnails/    (hidden)
+Android/
+  data/
+    com.google.android.music/
+      files/
+        ._playmusicid  36 B  (hidden)
+System Volume Information/    (hidden)
+LONGFOLDERNAMELONGFOLDERNAMELONGFOLDERNAMELONGFOLDERNAMELONGFOLDERNAMELONGFOLDERNAMELONGFOLDERNAMELONGFOLDERNAME/
+  LONGNAMETESTLONGNAMETESTLONGNAMETESTLONGNAMETESTLONGNAMETESTLONGNAMETESTLONGNAMETESTLONGNAMETESTLONGNAMETESTLONGNAMETESTLONGNAMETESTLONGNAMETEST.png  26.5 KB
+CSE176 Textbook Lecture Pages.pdf  56.4 MB
+Lecture1.pdf  2.9 MB
+Rowling J.K.  - 1. Harry Potter and the Sorcerers Stone.epub  305.4 KB
+shadow-slave-vol1-c1-c95.epub  422.7 KB
+テスト写真.jpg  14.8 KB
+WALK folders=10 files=30 epubs=2 hidden=3 skipped=0 duplicates=0 tooDeep=0 ms=15
+READ /DCIM/100LGDSC/CAM00063.mp4: 8388608 bytes in 2386 ms
+WRITE ok=1 step=done write_ms=2051 replace_ms=10 verify_ms=337
+[509048]   Wait complete:  8279x4_DRF (1361 ms)
