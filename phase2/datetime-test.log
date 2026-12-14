@@ -1,0 +1,104 @@
+[reset sent to COM3]
+[watching COM3, Ctrl+C to stop]
+[657]   Wait complete:  8279x4_PON (41 ms)
+[2019]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full 1511 ms
+SETTINGS loaded: ok in 755 us (light on 50% 50% warm, sleep choice 2)
+Tome: ready in 2055 ms (started by USB reset, reason 11; clock ok, battery 100%)
+[40270]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 564 ms
+[100580]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 564 ms
+EVENT Tap 335,568 -> screen 4
+[106412]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=4 full 1470 ms
+EVENT Tap 411,585 -> screen 6
+[109530]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=6 full 1470 ms
+EVENT Tap 297,314 -> screen 6
+[112121]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=6 fast 565 ms
+EVENT Tap 256,666 -> screen 4
+CLOCK set to 2026-12-14 00:12: ok, reads back valid
+[114275]   Wait complete:  8279x4_DRF (1363 ms)
+DRAW screen=4 full 1471 ms
+[114861]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=4 fast 564 ms
+EVENT Tap 379,556 -> screen 6
+[117829]   Wait complete:  8279x4_DRF (1363 ms)
+DRAW screen=6 full 1472 ms
+EVENT Tap 261,360 -> screen 6
+[119700]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=6 fast 563 ms
+EVENT Tap 269,381 -> screen 6
+EVENT Tap 275,385 -> screen 6
+[120311]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=6 fast 564 ms
+EVENT Tap 282,672 -> screen 4
+CLOCK set to 2026-12-11 00:12: ok, reads back valid
+[122385]   Wait complete:  8279x4_DRF (1363 ms)
+DRAW screen=4 full 1472 ms
+[122971]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=4 fast 565 ms
+EVENT Tap 423,562 -> screen 6
+[125179]   Wait complete:  8279x4_DRF (1363 ms)
+DRAW screen=6 full 1470 ms
+EVENT Tap 397,328 -> screen 6
+[128531]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=6 fast 566 ms
+EVENT Tap 436,376 -> screen 6
+[129153]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=6 fast 564 ms
+EVENT Tap 448,388 -> screen 6
+[129764]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=6 fast 564 ms
+EVENT Tap 434,372 -> screen 6
+[130375]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=6 fast 564 ms
+EVENT Tap 277,389 -> screen 6
+[131746]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=6 fast 564 ms
+EVENT Tap 436,386 -> screen 6
+[133497]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=6 fast 564 ms
+EVENT Tap 435,385 -> screen 6
+[134108]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=6 fast 565 ms
+EVENT Tap 437,396 -> screen 6
+EVENT Tap 430,391 -> screen 6
+[134719]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=6 fast 564 ms
+EVENT Tap 290,371 -> screen 6
+[135640]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=6 fast 564 ms
+EVENT Tap 248,658 -> screen 4
+CLOCK set to 2026-12-16 12:12: ok, reads back valid
+[138084]   Wait complete:  8279x4_DRF (1363 ms)
+DRAW screen=4 full 1472 ms
+[138670]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=4 fast 564 ms
+EVENT Press Home -> screen 0
+[141538]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full 1471 ms
+EVENT Press Home -> screen 0
+EVENT Tap 419,562 -> screen 5
+[147559]   Wait complete:  8279x4_DRF (1363 ms)
+DRAW screen=5 full 1470 ms
+EVENT Tap 97,356 -> screen 4
+[149052]   Wait complete:  8279x4_DRF (1363 ms)
+DRAW screen=4 full 1471 ms
+EVENT Tap 425,567 -> screen 6
+[152370]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=6 full 1470 ms
+EVENT Tap 286,396 -> screen 6
+[154591]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=6 fast 563 ms
+EVENT Tap 269,392 -> screen 6
+[162162]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=6 fast 565 ms
+EVENT Tap 240,649 -> screen 4
+CLOCK set to 2026-12-14 12:12: ok, reads back valid
+[163996]   Wait complete:  8279x4_DRF (1363 ms)
+DRAW screen=4 full 1471 ms
+[164582]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=4 fast 564 ms

@@ -1,5 +1,8 @@
 #include "SettingsScreen.h"
 
+#include <cstdio>
+
+#include "ScreenIds.h"
 #include "Widgets.h"
 #include "fonts/NotoSans22Bold.h"
 #include "fonts/NotoSans24.h"
@@ -18,7 +21,7 @@ constexpr int kValueW = 96;   // the value between them
 
 // One line of the list, top to bottom.
 struct Item {
-  enum Kind { Header, Later, SleepAfter } kind;
+  enum Kind { Header, Later, SleepAfter, DateTime } kind;
   const char* label;
   const char* note;  // Later rows: when it comes
 };
@@ -32,7 +35,7 @@ const Item kItems[] = {
     {Item::Header, "POWER", nullptr},
     {Item::SleepAfter, "Sleep after", nullptr},
     {Item::Header, "SYSTEM", nullptr},
-    {Item::Later, "Date and time", "step 4b"},
+    {Item::DateTime, "Date and time", nullptr},
     {Item::Later, "About", "step 4c"},
 };
 constexpr int kItemCount = sizeof(kItems) / sizeof(kItems[0]);
@@ -47,12 +50,14 @@ int itemTop(int index) {
   return y;
 }
 
-int sleepRowTop() {
+int rowTopOf(Item::Kind kind) {
   for (int i = 0; i < kItemCount; ++i) {
-    if (kItems[i].kind == Item::SleepAfter) return itemTop(i);
+    if (kItems[i].kind == kind) return itemTop(i);
   }
   return 0;
 }
+
+int sleepRowTop() { return rowTopOf(Item::SleepAfter); }
 
 }  // namespace
 
@@ -65,8 +70,11 @@ Rect SettingsScreen::sleepMinusArea() {
   return {plus.x - kValueW - kKey, plus.y, kKey, kKey};
 }
 
+Rect SettingsScreen::dateTimeRowArea() { return {0, rowTopOf(Item::DateTime), 480, kRowH}; }
+
 Response SettingsScreen::onEvent(const InputEvent& event) {
   if (event.type != EventType::Tap) return Response::nothing();
+  if (dateTimeRowArea().contains(event.x, event.y)) return Response::open(screens::kDateTime);
   if (sleepMinusArea().contains(event.x, event.y) && settings_.sleepChoice > 0) {
     --settings_.sleepChoice;
     return Response::redraw();
@@ -110,6 +118,18 @@ void SettingsScreen::draw(Canvas& canvas) {
         formatSleepChoice(settings_.sleepChoice, value, sizeof(value));
         drawTextCentered(canvas, NotoSans24Bold, minus.right() + kValueW / 2, top + 41, value);
         canvas.fillRect(kMargin, bottom - 2, canvas.width() - 2 * kMargin, 2);  // solid line
+        break;
+      }
+      case Item::DateTime: {
+        canvas.drawText(NotoSans24, kMargin, top + 41, item.label);
+        char value[16] = "Not set >";
+        if (status_.timeValid) {
+          char time[8];
+          formatTime12(status_.now, time, sizeof(time));
+          snprintf(value, sizeof(value), "%s %s >", time, amPm(status_.now));
+        }
+        drawTextRight(canvas, NotoSans24Bold, right, top + 41, value);
+        canvas.fillRect(kMargin, bottom - 2, canvas.width() - 2 * kMargin, 2);
         break;
       }
     }

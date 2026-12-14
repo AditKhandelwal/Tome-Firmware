@@ -12,6 +12,7 @@
 #include <cstring>
 
 #include "AppsScreen.h"
+#include "DateTimeScreen.h"
 #include "HomeScreen.h"
 #include "PlaceholderScreen.h"
 #include "QuickSettings.h"
@@ -456,6 +457,126 @@ void test_settings_screen_draws() {
   savePreview(canvas, "settings.pbm");
 }
 
+// --- Date and time ---
+
+using tome::CivilTime;
+using tome::DateTimeScreen;
+
+CivilTime at(int y, int mo, int d, int h, int mi) {
+  CivilTime t;
+  t.year = y; t.month = mo; t.day = d; t.hour = h; t.minute = mi;
+  return t;
+}
+
+void test_datetime_steps_wrap() {
+  CivilTime t = DateTimeScreen::step(at(2026, 12, 14, 21, 59), DateTimeScreen::kMinute, true);
+  TEST_ASSERT_EQUAL(0, t.minute);
+  TEST_ASSERT_EQUAL(21, t.hour);  // minute wrap doesn't carry into the hour
+  t = DateTimeScreen::step(at(2026, 12, 14, 21, 0), DateTimeScreen::kMinute, false);
+  TEST_ASSERT_EQUAL(59, t.minute);
+  t = DateTimeScreen::step(at(2026, 12, 14, 12, 0), DateTimeScreen::kMonth, true);
+  TEST_ASSERT_EQUAL(1, t.month);  // Dec -> Jan
+  TEST_ASSERT_EQUAL(2026, t.year);
+  t = DateTimeScreen::step(at(2026, 12, 31, 12, 0), DateTimeScreen::kDay, true);
+  TEST_ASSERT_EQUAL(1, t.day);
+  t = DateTimeScreen::step(at(2026, 2, 1, 12, 0), DateTimeScreen::kDay, false);
+  TEST_ASSERT_EQUAL(28, t.day);   // wraps to the month's last day
+}
+
+void test_datetime_hour_stays_in_am_or_pm() {
+  CivilTime t = DateTimeScreen::step(at(2026, 1, 1, 11, 0), DateTimeScreen::kHour, true);
+  TEST_ASSERT_EQUAL(0, t.hour);   // 11 AM -> 12 AM, still AM
+  t = DateTimeScreen::step(at(2026, 1, 1, 12, 0), DateTimeScreen::kHour, true);
+  TEST_ASSERT_EQUAL(13, t.hour);  // 12 PM -> 1 PM
+  t = DateTimeScreen::step(at(2026, 1, 1, 12, 0), DateTimeScreen::kHour, false);
+  TEST_ASSERT_EQUAL(23, t.hour);  // 12 PM -> 11 PM
+  TEST_ASSERT_EQUAL(21, DateTimeScreen::setPm(at(2026, 1, 1, 9, 0), true).hour);
+  TEST_ASSERT_EQUAL(9, DateTimeScreen::setPm(at(2026, 1, 1, 21, 0), false).hour);
+  TEST_ASSERT_EQUAL(12, DateTimeScreen::setPm(at(2026, 1, 1, 0, 0), true).hour);  // 12 AM -> 12 PM
+}
+
+void test_datetime_day_kept_within_month() {
+  CivilTime t = DateTimeScreen::step(at(2026, 1, 31, 12, 0), DateTimeScreen::kMonth, true);
+  TEST_ASSERT_EQUAL(2, t.month);
+  TEST_ASSERT_EQUAL(28, t.day);
+  t = DateTimeScreen::step(at(2028, 2, 29, 12, 0), DateTimeScreen::kYear, true);
+  TEST_ASSERT_EQUAL(28, t.day);   // 2029 has no Feb 29
+  t = DateTimeScreen::step(at(2099, 1, 1, 12, 0), DateTimeScreen::kYear, true);
+  TEST_ASSERT_EQUAL(2099, t.year);  // the chip's limit
+  t = DateTimeScreen::step(at(2000, 1, 1, 12, 0), DateTimeScreen::kYear, false);
+  TEST_ASSERT_EQUAL(2000, t.year);
+}
+
+void test_datetime_save_asks_main_and_goes_back() {
+  SystemStatus status = monday930pm();
+  tome::ClockSetRequest request;
+  DateTimeScreen page(status, request);
+  page.onEnter();  // starts from the current time
+  TEST_ASSERT_EQUAL(21, page.draft().hour);
+  const Rect plus = DateTimeScreen::plusArea(DateTimeScreen::kMinute);
+  page.onEvent(InputEvent::tap(middleX(plus), middleY(plus)));
+  TEST_ASSERT_FALSE(request.pending);  // nothing written before Save
+  const Rect save = DateTimeScreen::saveArea();
+  const Response r = page.onEvent(InputEvent::tap(middleX(save), middleY(save)));
+  TEST_ASSERT_EQUAL(Response::Kind::Back, r.kind);
+  TEST_ASSERT_TRUE(request.pending);
+  TEST_ASSERT_EQUAL(31, request.time.minute);
+  TEST_ASSERT_EQUAL(0, request.time.second);
+}
+
+void test_datetime_starts_from_fallback_when_clock_not_set() {
+  SystemStatus status;  // time not valid
+  tome::ClockSetRequest request;
+  DateTimeScreen page(status, request);
+  page.onEnter();
+  TEST_ASSERT_EQUAL(2026, page.draft().year);
+  TEST_ASSERT_EQUAL(12, page.draft().hour);
+}
+
+void test_datetime_layout_and_draw() {
+  Rect areas[2 * DateTimeScreen::kFieldCount + 3];
+  int n = 0;
+  for (int i = 0; i < DateTimeScreen::kFieldCount; ++i) {
+    areas[n++] = DateTimeScreen::minusArea(static_cast<DateTimeScreen::Field>(i));
+    areas[n++] = DateTimeScreen::plusArea(static_cast<DateTimeScreen::Field>(i));
+  }
+  areas[n++] = DateTimeScreen::amArea();
+  areas[n++] = DateTimeScreen::pmArea();
+  areas[n++] = DateTimeScreen::saveArea();
+  for (int i = 0; i < n; ++i) {
+    TEST_ASSERT_TRUE(areas[i].x >= 0 && areas[i].right() <= 480 && areas[i].bottom() <= 800);
+    for (int j = i + 1; j < n; ++j) {
+      const bool apart = areas[i].right() <= areas[j].x || areas[j].right() <= areas[i].x ||
+                         areas[i].bottom() <= areas[j].y || areas[j].bottom() <= areas[i].y;
+      TEST_ASSERT_TRUE(apart);
+    }
+  }
+  // The longest preview line fits: "Wednesday September 30, 12:59 PM".
+  TEST_ASSERT_TRUE(Canvas::textWidth(tome::fonts::NotoSans24, "Wednesday September 30, 12:59 PM") <= 480 - 2 * tome::kMargin);
+  SystemStatus status = monday930pm();
+  tome::ClockSetRequest request;
+  DateTimeScreen page(status, request);
+  page.onEnter();
+  Canvas canvas = portrait();
+  page.draw(canvas);
+  const Rect pm = DateTimeScreen::pmArea();
+  TEST_ASSERT_TRUE(canvas.isBlack(pm.x + 6, pm.y + 6));  // PM chosen: inverted
+  savePreview(canvas, "datetime.pbm");
+}
+
+void test_settings_date_row_opens_the_page() {
+  SystemStatus status = monday930pm();
+  tome::Settings settings;
+  tome::SettingsScreen screen(status, settings);
+  const Rect row = tome::SettingsScreen::dateTimeRowArea();
+  const Response r = screen.onEvent(InputEvent::tap(middleX(row), middleY(row)));
+  TEST_ASSERT_EQUAL(Response::Kind::Open, r.kind);
+  TEST_ASSERT_EQUAL(screens::kDateTime, r.target);
+  Canvas canvas = portrait();
+  screen.draw(canvas);
+  savePreview(canvas, "settings.pbm");
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_shortcuts_open_their_screens);
@@ -483,5 +604,12 @@ int main() {
   RUN_TEST(test_settings_sanitize_fixes_bad_values);
   RUN_TEST(test_settings_screen_sleep_keys);
   RUN_TEST(test_settings_screen_draws);
+  RUN_TEST(test_datetime_steps_wrap);
+  RUN_TEST(test_datetime_hour_stays_in_am_or_pm);
+  RUN_TEST(test_datetime_day_kept_within_month);
+  RUN_TEST(test_datetime_save_asks_main_and_goes_back);
+  RUN_TEST(test_datetime_starts_from_fallback_when_clock_not_set);
+  RUN_TEST(test_datetime_layout_and_draw);
+  RUN_TEST(test_settings_date_row_opens_the_page);
   return UNITY_END();
 }

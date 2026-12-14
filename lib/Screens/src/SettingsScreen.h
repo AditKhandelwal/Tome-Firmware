@@ -4,7 +4,7 @@
 //   PICTURES  Home picture                (later: step 7)
 //             While asleep, show          (later: step 6)
 //   POWER     Sleep after        [-] 5 min [+]
-//   SYSTEM    Date and time               (later: step 4b)
+//   SYSTEM    Date and time               9:30 PM >  (opens the Date and time page)
 //             About                       (later: step 4c)
 //
 // Rows that work have a solid line under them and a bold value; rows that
@@ -33,6 +33,7 @@ class SettingsScreen : public Screen {
   // Tap areas, exposed for tests.
   static Rect sleepMinusArea();
   static Rect sleepPlusArea();
+  static Rect dateTimeRowArea();
 
  private:
   const SystemStatus& status_;

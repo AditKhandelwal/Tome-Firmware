@@ -42,6 +42,7 @@
 
 #include "AppsScreen.h"
 #include "Canvas.h"
+#include "DateTimeScreen.h"
 #include "HoldDetector.h"
 #include "HomeScreen.h"
 #include "IdleTimer.h"
@@ -126,6 +127,9 @@ struct Message {
 };
 
 QueueHandle_t queue = nullptr;
+// The other way, loop() -> I/O task: "set the clock to this time" (from the
+// Date and time page). The clock chip is on I2C, which only the I/O task uses.
+QueueHandle_t clockQueue = nullptr;
 TaskHandle_t ioTaskHandle = nullptr;
 tome::TouchMapper* touchMapper = nullptr;
 
@@ -145,6 +149,18 @@ tome::CivilTime toCivil(const Rtc::DateTime& d) {
   t.minute = d.minute;
   t.second = d.second;
   return t;
+}
+
+Rtc::DateTime toDateTime(const tome::CivilTime& t) {
+  Rtc::DateTime d;
+  d.year = static_cast<uint16_t>(t.year);
+  d.month = static_cast<uint8_t>(t.month);
+  d.day = static_cast<uint8_t>(t.day);
+  d.hour = static_cast<uint8_t>(t.hour);
+  d.minute = static_cast<uint8_t>(t.minute);
+  d.second = static_cast<uint8_t>(t.second);
+  d.weekday = static_cast<uint8_t>(tome::weekdayOf(t));  // the chip stores it too
+  return d;
 }
 
 void readClock(tome::SystemStatus& s) {
@@ -212,6 +228,16 @@ void ioTask(void* startStatus) {
       sendTouch(tome::InputEvent::tap, nx, ny);
     }
 
+    tome::CivilTime newTime;
+    if (xQueueReceive(clockQueue, &newTime, 0) == pdTRUE) {
+      const bool ok = clockChip.set(toDateTime(newTime));
+      readClock(reading);  // read it back: Home shows the new time at once
+      lastClockRead = millis();
+      Serial.printf("CLOCK set to %04d-%02d-%02d %02d:%02d: %s, reads back %s\n", newTime.year,
+                    newTime.month, newTime.day, newTime.hour, newTime.minute, ok ? "ok" : "FAILED",
+                    reading.timeValid ? "valid" : "NOT valid");
+    }
+
     const uint32_t now = millis();
     if (now - lastClockRead >= kClockReadMs) {  // unsigned subtraction: safe when millis() wraps
       lastClockRead = now;
@@ -241,11 +267,13 @@ tome::PlaceholderScreen libraryScreen(status, "Library", "Flyleaf comes in Phase
 tome::PlaceholderScreen kiokuScreen(status, "Kioku", "Flashcards come in Phase 4");
 tome::SettingsScreen settingsScreen(status, settings);
 tome::AppsScreen appsScreen(status);
+tome::ClockSetRequest clockRequest;  // filled by the Date and time page's Save
+tome::DateTimeScreen dateTimeScreen(status, clockRequest);
 tome::QuickSettings quickSettings(status, settings.light);  // the pull-down overlay
 
 // In ScreenIds order: screens[kFiles] is the Files screen, and so on.
 tome::Screen* const screenList[tome::screens::kCount] = {
-    &home, &filesScreen, &libraryScreen, &kiokuScreen, &settingsScreen, &appsScreen,
+    &home, &filesScreen, &libraryScreen, &kiokuScreen, &settingsScreen, &appsScreen, &dateTimeScreen,
 };
 tome::Navigator navigator(screenList, tome::screens::kCount, tome::screens::kHome);
 
@@ -368,6 +396,7 @@ void setup() {
   touchMapper = &mapper;
 
   queue = xQueueCreate(32, sizeof(Message));
+  clockQueue = xQueueCreate(2, sizeof(tome::CivilTime));
   static tome::SystemStatus startStatus = status;  // static: must outlive setup() for the task
   // Priority 2 is above loop()'s 1, so input is read even while loop() is busy.
   xTaskCreate(ioTask, "tome_io", 4096, &startStatus, 2, &ioTaskHandle);
@@ -411,6 +440,10 @@ void loop() {
                     settings.light.brightness, settings.light.warmth);
     }
     idle.setTimeout(settings.sleepMs());
+    if (clockRequest.pending) {
+      clockRequest.pending = false;
+      xQueueSend(clockQueue, &clockRequest.time, 0);  // the I/O task writes the chip
+    }
     // Done changing things? (Not while quick settings or the Settings screen is open.)
     if (!navigator.overlayOpen() && navigator.current() != tome::screens::kSettings) {
       saveSettingsNow("done changing");
