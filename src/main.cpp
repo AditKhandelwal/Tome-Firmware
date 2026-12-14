@@ -1,19 +1,18 @@
 // Tome firmware entry point.
 //
-// Bring-up test for the battery: is the gauge's percentage believable, does the
-// voltage match it, and does the charging signal follow the USB cable?
+// Bring-up test for deep sleep and wake.
 //
-// Every 10 s it reads FreeInk's BatteryMonitor (CW2017 gauge at I2C 0x63 for
-// % and mV, GPIO21 for charging) and logs a BATTERY line over serial. The
-// screen is redrawn when something visible changes.
+//   Power        go to sleep now
+//   (60 s idle)  go to sleep by itself
+//   Power while asleep: wake up
 //
-//   Right   redraw now
+// Deep sleep switches almost everything off; waking is a full restart, so
+// setup() runs again. Only "RTC memory" (marked RTC_DATA_ATTR) survives, and
+// the chip's low-power clock keeps counting, so the wake screen can show how
+// long it slept and how much battery that used. The e-ink screen keeps the
+// sleep screen with no power at all.
 //
-// No input task here, on purpose: the gauge shares the I2C bus with the touch
-// chip, and two tasks talking on one bus at once can garble each other's
-// messages. loop() reads the buttons and the battery one after the other.
-//
-// The SD card test that was here before is in commit 405d003.
+// The battery test that was here before is in commit 1c93082.
 
 #include <Arduino.h>
 #include <BatteryMonitor.h>
@@ -21,9 +20,13 @@
 #include <FreeInkDisplay.h>
 #include <FrontlightManager.h>
 #include <InputManager.h>
+#include <PowerManager.h>
 #include <XteinkDetect.h>
+#include <esp_sleep.h>
+#include <sys/time.h>
 
 #include "Canvas.h"
+#include "IdleTimer.h"
 #include "fonts/NotoSerif32.h"
 
 namespace {
@@ -31,107 +34,139 @@ namespace {
 freeink::FreeInkDisplay display(0, 0, 0, 0, 0, 0);  // pins come from BoardConfig::ACTIVE
 InputManager input;
 FrontlightManager light;
-BatteryMonitor battery;  // the X4 Pro profile picks the CW2017 gauge and GPIO21
+BatteryMonitor battery;
 constexpr auto kRotation = tome::Canvas::Rotation::PortraitFlipped;  // upright on the X4 Pro
 const tome::Font& kFont = tome::fonts::NotoSerif32;
 
-constexpr unsigned long kSampleMs = 10000;
+constexpr uint32_t kIdleSleepMs = 60000;
+tome::IdleTimer idle(kIdleSleepMs);
 
-// What the screen currently shows, to redraw only on a visible change.
-struct Shown {
-  bool valid = false;
-  uint16_t percent = 0;
-  uint16_t millivolts = 0;
-  bool chargingKnown = false;
-  bool charging = false;
+// --- Kept through deep sleep (RTC memory) -----------------------------------------
+
+// RTC_DATA_ATTR memory is reset to zero on every normal start (power-on,
+// reset, upload) and kept only through a deep-sleep wake. The magic number is
+// a cheap extra check that the record really was saved by this firmware.
+constexpr uint32_t kRtcMagic = 0x546F6D65;  // "Tome"
+
+struct SleepRecord {
+  uint32_t magic;
+  uint32_t boots;          // every start, including wakes
+  uint32_t sleeps;         // times Tome went to sleep
+  int64_t sleptAtSec;      // clock time when it went to sleep
+  int16_t batteryBefore;   // gauge % just before sleeping, -1 if unknown
+  uint32_t lastWakeMs;     // previous wake: restart -> screen drawn
+  bool lastSleepWasIdle;   // true = auto-sleep, false = Power button
 };
+RTC_DATA_ATTR SleepRecord rtc;
 
-BatteryMonitor::Status last;
-Shown shown;
-int samples = 0;
-int chargeChanges = 0;
-unsigned long lastSampleMs = 0;
-
-const char* chargingText(const BatteryMonitor::Status& s) {
-  if (!s.chargingKnown) return "unknown";
-  return s.charging ? "yes" : "no";
+int64_t nowSec() {
+  timeval tv;
+  gettimeofday(&tv, nullptr);
+  return tv.tv_sec;
 }
 
-void sample() {
-  const bool hadSample = samples > 0;
-  const bool wasCharging = last.charging;
-  last = battery.readStatus();
-  ++samples;
-  if (hadSample && last.chargingKnown && last.charging != wasCharging) {
-    ++chargeChanges;
-    Serial.printf("CHARGE %s at %lu s\n", last.charging ? "started" : "stopped", millis() / 1000);
+int batteryPercent() {
+  uint16_t pct = 0;
+  return battery.readPercentageChecked(pct) ? pct : -1;
+}
+
+const char* wakeName(esp_sleep_wakeup_cause_t cause) {
+  switch (cause) {
+    case ESP_SLEEP_WAKEUP_EXT1: return "Power button";
+    case ESP_SLEEP_WAKEUP_UNDEFINED: return "reset / power on";
+    default: return "other";
   }
-  Serial.printf("BATTERY t=%lu s pct=%u%s mv=%u%s fromVoltage=%u%% charging=%s gpio21=%d\n",
-                millis() / 1000, last.percentage, last.percentageKnown ? "" : "(?)",
-                last.millivolts, last.millivoltsKnown ? "" : "(?)",
-                BatteryMonitor::percentageFromMillivolts(last.millivolts), chargingText(last),
-                digitalRead(BoardConfig::ACTIVE.batteryChargeStatus));
 }
 
-bool visibleChange() {
-  if (!shown.valid) return true;
-  const int mvDelta = static_cast<int>(last.millivolts) - static_cast<int>(shown.millivolts);
-  return last.percentage != shown.percent || last.charging != shown.charging ||
-         last.chargingKnown != shown.chargingKnown || mvDelta >= 20 || mvDelta <= -20;
-}
+// --- Drawing ----------------------------------------------------------------------
 
-void show(freeink::FreeInkDisplay::RefreshMode mode) {
+void drawLines(const char* const* lines, int count) {
   tome::Canvas canvas(display.getFrameBuffer(), display.getDisplayWidth(),
                       display.getDisplayHeight(), kRotation);
   canvas.clear();
-  const int x = 30;
   int y = 70;
-  char s[64];
-  auto line = [&](const char* text) {
-    canvas.drawText(kFont, x, y, text);
-    y += kFont.lineHeight + 10;
-  };
-
-  line("Battery test");
-  y += 20;
-  if (last.percentageKnown) {
-    snprintf(s, sizeof(s), "Gauge: %u%%", last.percentage);
-  } else {
-    snprintf(s, sizeof(s), "Gauge: no reading");
+  for (int i = 0; i < count; ++i) {
+    if (lines[i][0] != '\0') canvas.drawText(kFont, 30, y, lines[i]);
+    y += kFont.lineHeight + 8;
   }
-  line(s);
-  snprintf(s, sizeof(s), "Voltage: %u mV", last.millivolts);
-  line(s);
-  snprintf(s, sizeof(s), "From voltage: %u%%", BatteryMonitor::percentageFromMillivolts(last.millivolts));
-  line(s);
-  snprintf(s, sizeof(s), "Charging: %s", chargingText(last));
-  line(s);
-  y += 20;
-  snprintf(s, sizeof(s), "Samples: %d", samples);
-  line(s);
-  snprintf(s, sizeof(s), "Charge changes: %d", chargeChanges);
-  line(s);
-  snprintf(s, sizeof(s), "Up: %lu min", millis() / 60000);
-  line(s);
-
-  canvas.drawText(kFont, x, 730, "Plug / unplug the cable");
-  canvas.drawText(kFont, x, 775, "Right: redraw");
-  display.displayBuffer(mode);
-
-  shown.valid = true;
-  shown.percent = last.percentage;
-  shown.millivolts = last.millivolts;
-  shown.charging = last.charging;
-  shown.chargingKnown = last.chargingKnown;
+  display.displayBuffer(freeink::FreeInkDisplay::FULL_REFRESH);
 }
+
+void showWakeScreen(esp_sleep_wakeup_cause_t cause, bool woke) {
+  char l[9][48];
+  snprintf(l[0], sizeof(l[0]), "Awake");
+  snprintf(l[1], sizeof(l[1]), "Woke by: %s", wakeName(cause));
+  snprintf(l[2], sizeof(l[2]), "Boot %lu, sleeps %lu", static_cast<unsigned long>(rtc.boots),
+           static_cast<unsigned long>(rtc.sleeps));
+  if (woke) {
+    char d[24];
+    tome::formatDuration(static_cast<uint32_t>(nowSec() - rtc.sleptAtSec), d, sizeof(d));
+    snprintf(l[3], sizeof(l[3]), "Slept: %s (%s)", d, rtc.lastSleepWasIdle ? "idle" : "button");
+    const int after = batteryPercent();
+    snprintf(l[4], sizeof(l[4]), "Battery: %d%% -> %d%%", rtc.batteryBefore, after);
+    snprintf(l[5], sizeof(l[5]), "Last wake: %lu ms", static_cast<unsigned long>(rtc.lastWakeMs));
+  } else {
+    snprintf(l[3], sizeof(l[3]), "Battery: %d%%", batteryPercent());
+    l[4][0] = l[5][0] = '\0';
+  }
+  l[6][0] = '\0';
+  snprintf(l[7], sizeof(l[7]), "Power: sleep");
+  snprintf(l[8], sizeof(l[8]), "Sleeps after 60 s idle");
+  const char* lines[9];
+  for (int i = 0; i < 9; ++i) lines[i] = l[i];
+  drawLines(lines, 9);
+}
+
+// --- Going to sleep -----------------------------------------------------------------
+
+[[noreturn]] void goToSleep(bool becauseIdle) {
+  rtc.sleeps++;
+  rtc.lastSleepWasIdle = becauseIdle;
+  rtc.batteryBefore = static_cast<int16_t>(batteryPercent());
+  Serial.printf("SLEEP reason=%s battery=%d%% sleeps=%lu\n", becauseIdle ? "idle" : "button",
+                rtc.batteryBefore, static_cast<unsigned long>(rtc.sleeps));
+
+  // 1. The sleep screen. E-ink keeps it with no power.
+  const char* lines[] = {"Sleeping", "", "Press Power to wake"};
+  drawLines(lines, 3);
+
+  // 2. Switch things off, in FreeInk's order: light, display controller,
+  //    then the power rails (touch, SD), then the chip itself.
+  Serial.flush();
+  light.prepareForDeepSleep();
+  display.deepSleep();
+  freeink::PowerManager::powerDownRailsForSleep();
+
+  // 3. Clock time last, right before sleeping, so "slept for" is accurate.
+  rtc.sleptAtSec = nowSec();
+
+  // Waits for the Power button to be let go (or the same press would wake it
+  // straight away), arms Power as the wake source, and sleeps. Never returns:
+  // waking is a restart.
+  freeink::PowerManager::deepSleepUntilPowerButton();
+}
+
+bool powerReleasedSinceBoot = false;
 
 }  // namespace
 
 void setup() {
+  const auto cause = esp_sleep_get_wakeup_cause();
+  const bool woke = cause == ESP_SLEEP_WAKEUP_EXT1 && rtc.magic == kRtcMagic;
+  if (rtc.magic != kRtcMagic) {
+    rtc = SleepRecord{};
+    rtc.magic = kRtcMagic;
+    rtc.batteryBefore = -1;
+  }
+  rtc.boots++;
+
   BoardConfig::holdPowerRails();
   Serial.begin(115200);
-  delay(1500);  // give the computer a moment to open the USB serial port
-  Serial.println("Tome: booting (battery test)");
+  // The 1.5 s wait for the serial port is only for a normal start, so the
+  // wake time measures what a reader would feel.
+  if (!woke) delay(1500);
+  Serial.printf("Tome: booting (sleep test) wake=%s boot=%lu\n", wakeName(cause),
+                static_cast<unsigned long>(rtc.boots));
 
   light.begin();
   light.setColorTemperature(50);
@@ -141,25 +176,27 @@ void setup() {
   display.begin();
   input.begin();
 
-  sample();
-  lastSampleMs = millis();
-  show(freeink::FreeInkDisplay::FULL_REFRESH);
-  Serial.println("Tome: ready. Plug / unplug the cable; Right = redraw");
+  showWakeScreen(cause, woke);
+  const uint32_t wakeMs = millis();
+  if (woke) rtc.lastWakeMs = wakeMs;
+  Serial.printf("AWAKE screen drawn %lu ms after start\n", static_cast<unsigned long>(wakeMs));
+
+  idle.activity(millis());
 }
 
 void loop() {
   input.update();
-  const bool redrawNow =
-      input.wasPressed(InputManager::BTN_DOWN) || input.wasPressed(InputManager::BTN_RIGHT);
+  const uint32_t now = millis();
 
-  if (millis() - lastSampleMs >= kSampleMs) {
-    lastSampleMs = millis();
-    sample();
-    if (visibleChange()) show(freeink::FreeInkDisplay::FAST_REFRESH);
+  // The press that woke the chip may still be held: only accept Power after
+  // it has been seen released once.
+  if (!input.isPressed(InputManager::BTN_POWER)) powerReleasedSinceBoot = true;
+  if (powerReleasedSinceBoot && input.wasPressed(InputManager::BTN_POWER)) goToSleep(false);
+
+  float nx, ny;
+  if (input.wasAnyPressed() || input.wasTouchTap(nx, ny) || input.wasHomeKeyTapped()) {
+    idle.activity(now);
   }
-  if (redrawNow) {
-    sample();
-    show(freeink::FreeInkDisplay::FAST_REFRESH);
-  }
+  if (idle.expired(now)) goToSleep(true);
   delay(15);
 }
