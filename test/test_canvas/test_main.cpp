@@ -1,0 +1,156 @@
+// Tests for Canvas: pixel mapping, rotation and text drawing.
+// Run on the computer with: pio test -e native
+
+#include <unity.h>
+
+#include <cstring>
+
+#include "Canvas.h"
+#include "fonts/NotoSerif32.h"
+
+using tome::Canvas;
+using tome::fonts::NotoSerif32;
+
+namespace {
+
+constexpr int kPhysW = 800;
+constexpr int kPhysH = 480;
+uint8_t buffer[kPhysW * kPhysH / 8];
+
+bool glyphBit(const tome::Glyph& g, int col, int row) {
+  const int bytesPerRow = (g.width + 7) / 8;
+  const uint8_t byte = NotoSerif32.bitmap[g.offset + row * bytesPerRow + col / 8];
+  return byte & (0x80 >> (col % 8));
+}
+
+}  // namespace
+
+void setUp() { std::memset(buffer, 0xAA, sizeof(buffer)); }  // junk, so clear() is really tested
+void tearDown() {}
+
+// --- clearing and single pixels ---------------------------------------------
+
+void test_clear_makes_every_byte_white() {
+  Canvas canvas(buffer, kPhysW, kPhysH, Canvas::Rotation::Landscape);
+  canvas.clear();
+  for (uint8_t b : buffer) TEST_ASSERT_EQUAL_HEX8(0xFF, b);
+}
+
+void test_set_pixel_clears_one_bit_landscape() {
+  Canvas canvas(buffer, kPhysW, kPhysH, Canvas::Rotation::Landscape);
+  canvas.clear();
+  canvas.setPixel(0, 0, true);
+  TEST_ASSERT_EQUAL_HEX8(0x7F, buffer[0]);  // top bit = leftmost pixel = black
+  canvas.setPixel(9, 1, true);              // row 1 starts at byte 100; x=9 is byte 1, bit 0x40
+  TEST_ASSERT_EQUAL_HEX8(0xBF, buffer[100 + 1]);
+  TEST_ASSERT_TRUE(canvas.isBlack(9, 1));
+  canvas.setPixel(9, 1, false);
+  TEST_ASSERT_FALSE(canvas.isBlack(9, 1));
+}
+
+void test_pixels_outside_screen_are_ignored() {
+  Canvas canvas(buffer, kPhysW, kPhysH, Canvas::Rotation::Portrait);
+  canvas.clear();
+  canvas.setPixel(-1, 0, true);
+  canvas.setPixel(0, -1, true);
+  canvas.setPixel(480, 0, true);
+  canvas.setPixel(0, 800, true);
+  for (uint8_t b : buffer) TEST_ASSERT_EQUAL_HEX8(0xFF, b);
+  TEST_ASSERT_FALSE(canvas.isBlack(-1, 0));
+}
+
+// --- rotation ----------------------------------------------------------------
+
+void test_portrait_swaps_width_and_height() {
+  Canvas canvas(buffer, kPhysW, kPhysH, Canvas::Rotation::Portrait);
+  TEST_ASSERT_EQUAL(480, canvas.width());
+  TEST_ASSERT_EQUAL(800, canvas.height());
+}
+
+void test_portrait_top_left_is_physical_top_right() {
+  Canvas canvas(buffer, kPhysW, kPhysH, Canvas::Rotation::Portrait);
+  canvas.clear();
+  canvas.setPixel(0, 0, true);
+  // Physical (799, 0): byte 99 of row 0, lowest bit.
+  TEST_ASSERT_EQUAL_HEX8(0xFE, buffer[99]);
+}
+
+void test_portrait_flipped_top_left_is_physical_bottom_left() {
+  Canvas canvas(buffer, kPhysW, kPhysH, Canvas::Rotation::PortraitFlipped);
+  canvas.clear();
+  canvas.setPixel(0, 0, true);
+  // Physical (0, 479): first byte of the last row, highest bit.
+  TEST_ASSERT_EQUAL_HEX8(0x7F, buffer[479 * 100]);
+}
+
+// --- text --------------------------------------------------------------------
+
+void test_draw_text_copies_glyph_pixels_exactly() {
+  Canvas canvas(buffer, kPhysW, kPhysH, Canvas::Rotation::Portrait);
+  canvas.clear();
+  const int x = 40, baseline = 100;
+  canvas.drawText(NotoSerif32, x, baseline, "g");
+
+  // Every pixel of the 'g' image must match, at the place left/top say.
+  const tome::Glyph& g = *NotoSerif32.find('g');
+  for (int row = 0; row < g.height; ++row) {
+    for (int col = 0; col < g.width; ++col) {
+      TEST_ASSERT_EQUAL_MESSAGE(glyphBit(g, col, row),
+                                canvas.isBlack(x + g.left + col, baseline - g.top + row),
+                                "pixel differs from glyph image");
+    }
+  }
+}
+
+void test_descender_goes_below_baseline() {
+  Canvas canvas(buffer, kPhysW, kPhysH, Canvas::Rotation::Portrait);
+  canvas.clear();
+  canvas.drawText(NotoSerif32, 40, 100, "g");
+  bool inkBelow = false;
+  for (int y = 101; y < 120; ++y)
+    for (int x = 40; x < 70; ++x) inkBelow |= canvas.isBlack(x, y);
+  TEST_ASSERT_TRUE(inkBelow);
+}
+
+void test_draw_text_returns_next_pen_position() {
+  Canvas canvas(buffer, kPhysW, kPhysH, Canvas::Rotation::Portrait);
+  canvas.clear();
+  const int advanceA = NotoSerif32.find('A')->advance;
+  TEST_ASSERT_EQUAL(10 + 2 * advanceA, canvas.drawText(NotoSerif32, 10, 50, "AA"));
+  TEST_ASSERT_EQUAL(2 * advanceA, Canvas::textWidth(NotoSerif32, "AA"));
+}
+
+void test_unknown_character_is_drawn_as_question_mark() {
+  TEST_ASSERT_NULL(NotoSerif32.find('\x01'));
+  TEST_ASSERT_EQUAL(Canvas::textWidth(NotoSerif32, "?"), Canvas::textWidth(NotoSerif32, "\x01"));
+}
+
+void test_text_off_the_right_edge_does_not_wrap_around() {
+  Canvas canvas(buffer, kPhysW, kPhysH, Canvas::Rotation::Portrait);
+  canvas.clear();
+  canvas.drawText(NotoSerif32, 465, 100, "WWWW");  // mostly past x = 480
+
+  bool inkOnScreen = false;
+  for (int y = 60; y < 110; ++y) inkOnScreen |= canvas.isBlack(470, y);
+  TEST_ASSERT_TRUE_MESSAGE(inkOnScreen, "the visible part of the first W should be drawn");
+
+  // A missing bounds check would spill the rest onto the left edge.
+  for (int y = 0; y < 800; ++y)
+    for (int x = 0; x < 100; ++x) TEST_ASSERT_FALSE(canvas.isBlack(x, y));
+}
+
+int main() {
+  UNITY_BEGIN();
+  RUN_TEST(test_clear_makes_every_byte_white);
+  RUN_TEST(test_set_pixel_clears_one_bit_landscape);
+  RUN_TEST(test_pixels_outside_screen_are_ignored);
+  RUN_TEST(test_portrait_swaps_width_and_height);
+  RUN_TEST(test_portrait_top_left_is_physical_top_right);
+  RUN_TEST(test_portrait_flipped_top_left_is_physical_bottom_left);
+  RUN_TEST(test_draw_text_copies_glyph_pixels_exactly);
+  RUN_TEST(test_descender_goes_below_baseline);
+  RUN_TEST(test_draw_text_returns_next_pen_position);
+  RUN_TEST(test_unknown_character_is_drawn_as_question_mark);
+  RUN_TEST(test_text_off_the_right_edge_does_not_wrap_around);
+  return UNITY_END();
+}

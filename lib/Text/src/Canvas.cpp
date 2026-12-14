@@ -1,0 +1,121 @@
+#include "Canvas.h"
+
+#include <cstring>
+
+namespace tome {
+
+namespace {
+
+const Glyph* findOrFallback(const Font& font, char c) {
+  const Glyph* glyph = font.find(c);
+  return glyph ? glyph : font.find('?');
+}
+
+}  // namespace
+
+Canvas::Canvas(uint8_t* buffer, int physicalWidth, int physicalHeight, Rotation rotation)
+    : buffer_(buffer),
+      physicalWidth_(physicalWidth),
+      physicalHeight_(physicalHeight),
+      rotation_(rotation) {
+  // Turning the picture 90 degrees swaps width and height.
+  if (rotation == Rotation::Landscape) {
+    width_ = physicalWidth;
+    height_ = physicalHeight;
+  } else {
+    width_ = physicalHeight;
+    height_ = physicalWidth;
+  }
+}
+
+void Canvas::clear(bool black) {
+  // White is all 1 bits (0xFF), black is all 0 bits.
+  std::memset(buffer_, black ? 0x00 : 0xFF, physicalWidth_ * physicalHeight_ / 8);
+}
+
+bool Canvas::locate(int x, int y, int& byteIndex, uint8_t& mask) const {
+  if (x < 0 || y < 0 || x >= width_ || y >= height_) return false;
+
+  // Map logical (x, y) to physical (px, py).
+  int px = x;
+  int py = y;
+  switch (rotation_) {
+    case Rotation::Landscape:
+      break;
+    case Rotation::Portrait:
+      // Logical top edge runs down the physical right edge.
+      px = physicalWidth_ - 1 - y;
+      py = x;
+      break;
+    case Rotation::PortraitFlipped:
+      // Logical top edge runs up the physical left edge.
+      px = y;
+      py = physicalHeight_ - 1 - x;
+      break;
+  }
+
+  const int bytesPerRow = physicalWidth_ / 8;
+  byteIndex = py * bytesPerRow + px / 8;
+  mask = static_cast<uint8_t>(0x80 >> (px % 8));
+  return true;
+}
+
+void Canvas::setPixel(int x, int y, bool black) {
+  int byteIndex;
+  uint8_t mask;
+  if (!locate(x, y, byteIndex, mask)) return;
+
+  if (black) {
+    buffer_[byteIndex] &= static_cast<uint8_t>(~mask);  // clear the bit -> black
+  } else {
+    buffer_[byteIndex] |= mask;  // set the bit -> white
+  }
+}
+
+bool Canvas::isBlack(int x, int y) const {
+  int byteIndex;
+  uint8_t mask;
+  if (!locate(x, y, byteIndex, mask)) return false;
+  return (buffer_[byteIndex] & mask) == 0;
+}
+
+void Canvas::drawGlyph(const Font& font, const Glyph& glyph, int penX, int baselineY) {
+  const int bytesPerRow = (glyph.width + 7) / 8;
+  const uint8_t* image = font.bitmap + glyph.offset;
+
+  // Top-left corner of the glyph's image on the canvas.
+  const int left = penX + glyph.left;
+  const int top = baselineY - glyph.top;
+
+  for (int row = 0; row < glyph.height; ++row) {
+    for (int col = 0; col < glyph.width; ++col) {
+      const uint8_t byte = image[row * bytesPerRow + col / 8];
+      const bool ink = byte & (0x80 >> (col % 8));
+      // Only draw ink. Paper pixels are left alone, so letters can overlap
+      // slightly (as some italic or kerned pairs do) without erasing each other.
+      if (ink) setPixel(left + col, top + row, true);
+    }
+  }
+}
+
+int Canvas::drawText(const Font& font, int x, int baselineY, const char* text) {
+  int penX = x;
+  for (const char* p = text; *p != '\0'; ++p) {
+    const Glyph* glyph = findOrFallback(font, *p);
+    if (glyph == nullptr) continue;  // font has no '?' either
+    drawGlyph(font, *glyph, penX, baselineY);
+    penX += glyph->advance;
+  }
+  return penX;
+}
+
+int Canvas::textWidth(const Font& font, const char* text) {
+  int width = 0;
+  for (const char* p = text; *p != '\0'; ++p) {
+    const Glyph* glyph = findOrFallback(font, *p);
+    if (glyph != nullptr) width += glyph->advance;
+  }
+  return width;
+}
+
+}  // namespace tome

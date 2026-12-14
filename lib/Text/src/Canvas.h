@@ -1,0 +1,69 @@
+// Canvas: draws pixels and text into a 1-bit framebuffer.
+//
+// The framebuffer is just bytes: 1 bit per pixel, 8 pixels per byte, rows
+// left to right from the highest bit (0x80). A 0 bit is black and a 1 bit is
+// white, matching what FreeInk sends to the panel.
+//
+// The X4 Pro panel is physically 800 x 480 (landscape). Tome is held in
+// portrait, so callers draw in *logical* coordinates (480 x 800, origin at the
+// top-left as you hold it) and the Canvas maps them onto the physical panel.
+//
+// Plain C++ only: no Arduino or FreeInk includes, so this builds and tests on
+// the computer too.
+
+#pragma once
+
+#include <cstdint>
+
+#include "Font.h"
+
+namespace tome {
+
+class Canvas {
+ public:
+  // How the logical picture sits on the physical panel.
+  enum class Rotation {
+    Landscape,        // no rotation: logical = physical
+    Portrait,         // logical picture turned 90 degrees one way
+    PortraitFlipped,  // ...or the other way (which one is upright is checked on the device)
+  };
+
+  // buffer must hold physicalWidth * physicalHeight / 8 bytes, and
+  // physicalWidth must be a multiple of 8. The Canvas doesn't own the buffer.
+  Canvas(uint8_t* buffer, int physicalWidth, int physicalHeight, Rotation rotation);
+
+  // Size in logical coordinates (480 x 800 in portrait).
+  int width() const { return width_; }
+  int height() const { return height_; }
+
+  // Fill the whole screen white (or black).
+  void clear(bool black = false);
+
+  // Set one pixel. Positions outside the screen are ignored, so text that runs
+  // off the edge is cut off instead of writing past the end of the buffer.
+  void setPixel(int x, int y, bool black);
+  bool isBlack(int x, int y) const;  // false outside the screen
+
+  // Draw text with its baseline at y, starting at x. Characters the font
+  // doesn't have are drawn as '?'. Returns the x where the next character
+  // would go.
+  int drawText(const Font& font, int x, int baselineY, const char* text);
+
+  // Width in pixels that drawText would use for this text.
+  static int textWidth(const Font& font, const char* text);
+
+ private:
+  void drawGlyph(const Font& font, const Glyph& glyph, int penX, int baselineY);
+
+  // Logical (x, y) -> index of the byte and the bit within it.
+  bool locate(int x, int y, int& byteIndex, uint8_t& mask) const;
+
+  uint8_t* buffer_;
+  int physicalWidth_;
+  int physicalHeight_;
+  Rotation rotation_;
+  int width_;
+  int height_;
+};
+
+}  // namespace tome
