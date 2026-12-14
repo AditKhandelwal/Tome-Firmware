@@ -1,8 +1,8 @@
 // Tome firmware entry point.
 //
-// Bring-up test: start the display, draw "Hello from Tome" with Tome's own
-// Canvas and font, and refresh the screen once. Then print a heartbeat over
-// USB serial so we can see the program is still running.
+// Bring-up test: start the display, draw an info screen (chip, memory,
+// display controller) with Tome's own Canvas and font, and refresh once.
+// Then print a heartbeat over USB serial so we can see it's still running.
 
 #include <Arduino.h>
 #include <BoardConfig.h>
@@ -40,6 +40,51 @@ void drawCentered(tome::Canvas& canvas, int baselineY, const char* text) {
   canvas.drawText(tome::fonts::NotoSerif32, x, baselineY, text);
 }
 
+// A full-width horizontal line, 2 pixels thick, at y.
+void drawRule(tome::Canvas& canvas, int y, int margin) {
+  for (int x = margin; x < canvas.width() - margin; ++x) {
+    canvas.setPixel(x, y, true);
+    canvas.setPixel(x, y + 1, true);
+  }
+}
+
+// Early "About" page: what Tome is running on.
+void drawInfoScreen(tome::Canvas& canvas) {
+  const tome::Font& font = tome::fonts::NotoSerif32;
+  constexpr int kMargin = 30;
+
+  drawCentered(canvas, 80, "Tome");
+  drawRule(canvas, 110, kMargin);
+
+  // snprintf works like a Python f-string, but writes into a fixed-size buffer
+  // and never past its end (it cuts the text off instead).
+  char line[64];
+  int y = 170;
+  auto drawLine = [&](const char* text) {
+    canvas.drawText(font, kMargin, y, text);
+    y += font.lineHeight;
+  };
+
+  snprintf(line, sizeof(line), "Chip: %s rev %u", ESP.getChipModel(), ESP.getChipRevision());
+  drawLine(line);
+  snprintf(line, sizeof(line), "%u cores at %u MHz", ESP.getChipCores(), ESP.getCpuFreqMHz());
+  drawLine(line);
+  snprintf(line, sizeof(line), "Flash: %u MB", ESP.getFlashChipSize() / (1024 * 1024));
+  drawLine(line);
+  snprintf(line, sizeof(line), "PSRAM: %u MB", ESP.getPsramSize() / (1024 * 1024));
+  drawLine(line);
+  snprintf(line, sizeof(line), "Free RAM: %u KB", ESP.getFreeHeap() / 1024);
+  drawLine(line);
+  snprintf(line, sizeof(line), "Free PSRAM: %u KB", ESP.getFreePsram() / 1024);
+  drawLine(line);
+  const char* controller = display.getControllerName();
+  snprintf(line, sizeof(line), "Display: %s", controller ? controller : "unknown");
+  drawLine(line);
+  // getSdkVersion() is long ("v5.5.2-729-g87912cd291"); snprintf's %.6s keeps the first 6 chars.
+  snprintf(line, sizeof(line), "ESP-IDF: %.6s", ESP.getSdkVersion());
+  drawLine(line);
+}
+
 }  // namespace
 
 void setup() {
@@ -62,12 +107,7 @@ void setup() {
   tome::Canvas canvas(display.getFrameBuffer(), display.getDisplayWidth(),
                       display.getDisplayHeight(), kRotation);
   canvas.clear();
-  drawCentered(canvas, 340, "Tome is alive!");
-  drawCentered(canvas, 400, "Phase 1: the display works");
-  drawCentered(canvas, 460, "Next up: buttons & touch");
-
-  // A small mark in the logical top-left corner, to check rotation.
-  canvas.drawText(tome::fonts::NotoSerif32, 10, 40, "^ top");
+  drawInfoScreen(canvas);
 
   // 4. Send the framebuffer to the panel. A full refresh flashes black and
   //    white a few times but leaves no ghosting.
