@@ -1,32 +1,39 @@
 // Tome firmware entry point.
 //
-// Bring-up test for deep sleep and wake.
+// Bring-up test for the clock chip (BM8563 at I2C 0x51, through FreeInk's Rtc).
 //
-//   Power        go to sleep now
-//   (60 s idle)  go to sleep by itself
-//   Power while asleep: wake up
+//   Screen       the clock chip's time, redrawn each minute
+//   Power        sleep; Power again wakes, and the wake screen compares how
+//                long the clock chip and the ESP32's own clock say it slept
 //
-// Deep sleep switches almost everything off; waking is a full restart, so
-// setup() runs again. Only "RTC memory" (marked RTC_DATA_ATTR) survives, and
-// the chip's low-power clock keeps counting, so the wake screen can show how
-// long it slept and how much battery that used. The e-ink screen keeps the
-// sleep screen with no power at all.
+// Serial commands (sent by tools/clock.py, one per line):
+//   SET 2026-12-13 21:30:05   set the clock chip; replies "OK SET ..." or "ERR ..."
+//   GET                       waits for the chip's next whole second, then
+//                             replies "RTC 2026-12-13 21:30:06" at that moment,
+//                             so the computer can measure the offset to ~ms
 //
-// The battery test that was here before is in commit 1c93082.
+// No input task: the clock chip, touch and battery gauge share one I2C bus, so
+// loop() talks to them one at a time. No auto-sleep, so clock.py can always
+// reach the reader. The ESP32 clock is NOT set from the chip here, on purpose:
+// the sleep comparison needs the two to run independently.
+//
+// The sleep test that was here before is in commit 39ba3d8.
 
 #include <Arduino.h>
-#include <BatteryMonitor.h>
 #include <BoardConfig.h>
 #include <FreeInkDisplay.h>
 #include <FrontlightManager.h>
 #include <InputManager.h>
 #include <PowerManager.h>
+#include <Rtc.h>
 #include <XteinkDetect.h>
 #include <esp_sleep.h>
 #include <sys/time.h>
 
+#include <cstring>
+
+#include "CalendarTime.h"
 #include "Canvas.h"
-#include "IdleTimer.h"
 #include "fonts/NotoSerif32.h"
 
 namespace {
@@ -34,115 +41,187 @@ namespace {
 freeink::FreeInkDisplay display(0, 0, 0, 0, 0, 0);  // pins come from BoardConfig::ACTIVE
 InputManager input;
 FrontlightManager light;
-BatteryMonitor battery;
+Rtc clockChip;
 constexpr auto kRotation = tome::Canvas::Rotation::PortraitFlipped;  // upright on the X4 Pro
 const tome::Font& kFont = tome::fonts::NotoSerif32;
 
-constexpr uint32_t kIdleSleepMs = 60000;
-tome::IdleTimer idle(kIdleSleepMs);
+// --- Kept through deep sleep -------------------------------------------------------
 
-// --- Kept through deep sleep (RTC memory) -----------------------------------------
-
-// RTC_DATA_ATTR memory is reset to zero on every normal start (power-on,
-// reset, upload) and kept only through a deep-sleep wake. The magic number is
-// a cheap extra check that the record really was saved by this firmware.
 constexpr uint32_t kRtcMagic = 0x546F6D65;  // "Tome"
-
 struct SleepRecord {
   uint32_t magic;
-  uint32_t boots;          // every start, including wakes
-  uint32_t sleeps;         // times Tome went to sleep
-  int64_t sleptAtSec;      // clock time when it went to sleep
-  int16_t batteryBefore;   // gauge % just before sleeping, -1 if unknown
-  uint32_t lastWakeMs;     // previous wake: restart -> screen drawn
-  bool lastSleepWasIdle;   // true = auto-sleep, false = Power button
+  uint32_t sleeps;
+  int64_t chipSecAtSleep;  // clock chip, seconds since 1970, at a whole-second tick
+  int64_t espUsAtSleep;    // ESP32 clock, microseconds, at that same moment
 };
-RTC_DATA_ATTR SleepRecord rtc;
+RTC_DATA_ATTR SleepRecord saved;
 
-int64_t nowSec() {
+// --- Clock helpers ------------------------------------------------------------------
+
+tome::CivilTime toCivil(const Rtc::DateTime& d) {
+  tome::CivilTime t;
+  t.year = d.year;
+  t.month = d.month;
+  t.day = d.day;
+  t.hour = d.hour;
+  t.minute = d.minute;
+  t.second = d.second;
+  return t;
+}
+
+Rtc::DateTime toDateTime(const tome::CivilTime& t) {
+  Rtc::DateTime d;
+  d.year = static_cast<uint16_t>(t.year);
+  d.month = static_cast<uint8_t>(t.month);
+  d.day = static_cast<uint8_t>(t.day);
+  d.hour = static_cast<uint8_t>(t.hour);
+  d.minute = static_cast<uint8_t>(t.minute);
+  d.second = static_cast<uint8_t>(t.second);
+  d.weekday = static_cast<uint8_t>(tome::weekdayOf(t));
+  return d;
+}
+
+int64_t espMicros() {
   timeval tv;
   gettimeofday(&tv, nullptr);
-  return tv.tv_sec;
+  return static_cast<int64_t>(tv.tv_sec) * 1000000 + tv.tv_usec;
 }
 
-int batteryPercent() {
-  uint16_t pct = 0;
-  return battery.readPercentageChecked(pct) ? pct : -1;
-}
-
-const char* wakeName(esp_sleep_wakeup_cause_t cause) {
-  switch (cause) {
-    case ESP_SLEEP_WAKEUP_EXT1: return "Power button";
-    case ESP_SLEEP_WAKEUP_UNDEFINED: return "reset / power on";
-    default: return "other";
+// Read the chip, then poll it every 2 ms until the seconds digit changes, and
+// return the time right at that tick. The chip only counts whole seconds; the
+// tick is the one moment we know its time to within a few milliseconds.
+bool readOnTick(tome::CivilTime& out) {
+  Rtc::DateTime first;
+  if (!clockChip.now(first)) return false;
+  const unsigned long start = millis();
+  Rtc::DateTime d;
+  while (millis() - start < 1100) {
+    if (!clockChip.now(d)) return false;
+    if (d.second != first.second) {
+      out = toCivil(d);
+      return true;
+    }
+    delay(2);
   }
+  return false;  // no tick within 1.1 s: the chip is not counting
 }
 
-// --- Drawing ----------------------------------------------------------------------
+// --- Screen ---------------------------------------------------------------------------
 
-void drawLines(const char* const* lines, int count) {
+const char* const kWeekdays[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+
+bool woke = false;
+double wakeChipSec = 0, wakeEspSec = 0;  // how long each clock says the sleep was
+int shownMinute = -1;
+
+void show(freeink::FreeInkDisplay::RefreshMode mode) {
   tome::Canvas canvas(display.getFrameBuffer(), display.getDisplayWidth(),
                       display.getDisplayHeight(), kRotation);
   canvas.clear();
-  int y = 70;
-  for (int i = 0; i < count; ++i) {
-    if (lines[i][0] != '\0') canvas.drawText(kFont, 30, y, lines[i]);
-    y += kFont.lineHeight + 8;
-  }
-  display.displayBuffer(freeink::FreeInkDisplay::FULL_REFRESH);
-}
+  const int x = 30;
+  char s[64];
 
-void showWakeScreen(esp_sleep_wakeup_cause_t cause, bool woke) {
-  char l[9][48];
-  snprintf(l[0], sizeof(l[0]), "Awake");
-  snprintf(l[1], sizeof(l[1]), "Woke by: %s", wakeName(cause));
-  snprintf(l[2], sizeof(l[2]), "Boot %lu, sleeps %lu", static_cast<unsigned long>(rtc.boots),
-           static_cast<unsigned long>(rtc.sleeps));
-  if (woke) {
-    char d[24];
-    tome::formatDuration(static_cast<uint32_t>(nowSec() - rtc.sleptAtSec), d, sizeof(d));
-    snprintf(l[3], sizeof(l[3]), "Slept: %s (%s)", d, rtc.lastSleepWasIdle ? "idle" : "button");
-    const int after = batteryPercent();
-    snprintf(l[4], sizeof(l[4]), "Battery: %d%% -> %d%%", rtc.batteryBefore, after);
-    snprintf(l[5], sizeof(l[5]), "Last wake: %lu ms", static_cast<unsigned long>(rtc.lastWakeMs));
+  canvas.drawText(kFont, x, 70, "Clock test");
+  Rtc::DateTime d;
+  if (!clockChip.present()) {
+    canvas.drawText(kFont, x, 170, "Clock chip not found");
+  } else if (!clockChip.now(d)) {
+    canvas.drawText(kFont, x, 170, "Clock not set");
+    canvas.drawText(kFont, x, 220, "(run tools/clock.py set)");
   } else {
-    snprintf(l[3], sizeof(l[3]), "Battery: %d%%", batteryPercent());
-    l[4][0] = l[5][0] = '\0';
+    const tome::CivilTime t = toCivil(d);
+    snprintf(s, sizeof(s), "%02d:%02d", t.hour, t.minute);
+    canvas.drawText(kFont, x, 170, s);
+    snprintf(s, sizeof(s), "%s %04d-%02d-%02d", kWeekdays[tome::weekdayOf(t)], t.year, t.month, t.day);
+    canvas.drawText(kFont, x, 220, s);
+    shownMinute = t.minute;
   }
-  l[6][0] = '\0';
-  snprintf(l[7], sizeof(l[7]), "Power: sleep");
-  snprintf(l[8], sizeof(l[8]), "Sleeps after 60 s idle");
-  const char* lines[9];
-  for (int i = 0; i < 9; ++i) lines[i] = l[i];
-  drawLines(lines, 9);
+
+  if (woke) {
+    canvas.drawText(kFont, x, 340, "Last sleep:");
+    snprintf(s, sizeof(s), "Clock chip: %.1f s", wakeChipSec);
+    canvas.drawText(kFont, x, 390, s);
+    snprintf(s, sizeof(s), "ESP32: %.1f s", wakeEspSec);
+    canvas.drawText(kFont, x, 440, s);
+    if (wakeChipSec > 0) {
+      snprintf(s, sizeof(s), "ESP32 off by %+.2f%%", (wakeEspSec - wakeChipSec) * 100.0 / wakeChipSec);
+      canvas.drawText(kFont, x, 490, s);
+    }
+  }
+  canvas.drawText(kFont, x, 775, "Power: sleep");
+  display.displayBuffer(mode);
 }
 
-// --- Going to sleep -----------------------------------------------------------------
+// --- Serial commands ------------------------------------------------------------------
 
-[[noreturn]] void goToSleep(bool becauseIdle) {
-  rtc.sleeps++;
-  rtc.lastSleepWasIdle = becauseIdle;
-  rtc.batteryBefore = static_cast<int16_t>(batteryPercent());
-  Serial.printf("SLEEP reason=%s battery=%d%% sleeps=%lu\n", becauseIdle ? "idle" : "button",
-                rtc.batteryBefore, static_cast<unsigned long>(rtc.sleeps));
+char lineBuf[64];
+size_t lineLen = 0;
 
-  // 1. The sleep screen. E-ink keeps it with no power.
-  const char* lines[] = {"Sleeping", "", "Press Power to wake"};
-  drawLines(lines, 3);
+void handleLine(const char* line) {
+  tome::CivilTime t;
+  char iso[24];
+  if (strncmp(line, "SET ", 4) == 0) {
+    if (!tome::parseSetCommand(line, t)) {
+      Serial.println("ERR bad SET (want: SET YYYY-MM-DD HH:MM:SS)");
+    } else if (!clockChip.set(toDateTime(t))) {
+      Serial.println("ERR clock chip write failed");
+    } else {
+      tome::formatIso(t, iso, sizeof(iso));
+      Serial.printf("OK SET %s\n", iso);
+      show(freeink::FreeInkDisplay::FAST_REFRESH);
+    }
+  } else if (strcmp(line, "GET") == 0) {
+    if (readOnTick(t)) {
+      tome::formatIso(t, iso, sizeof(iso));
+      Serial.printf("RTC %s\n", iso);
+    } else {
+      Serial.println("RTC NOTSET");
+    }
+  } else if (line[0] != '\0') {
+    Serial.printf("ERR unknown command: %s\n", line);
+  }
+}
 
-  // 2. Switch things off, in FreeInk's order: light, display controller,
-  //    then the power rails (touch, SD), then the chip itself.
+void readSerial() {
+  while (Serial.available()) {
+    const char c = static_cast<char>(Serial.read());
+    if (c == '\r') continue;
+    if (c == '\n') {
+      lineBuf[lineLen] = '\0';
+      handleLine(lineBuf);
+      lineLen = 0;
+    } else if (lineLen < sizeof(lineBuf) - 1) {
+      lineBuf[lineLen++] = c;
+    }
+  }
+}
+
+// --- Sleep ----------------------------------------------------------------------------
+
+[[noreturn]] void goToSleep() {
+  const char* lines[] = {"Sleeping", "Press Power to wake"};
+  tome::Canvas canvas(display.getFrameBuffer(), display.getDisplayWidth(),
+                      display.getDisplayHeight(), kRotation);
+  canvas.clear();
+  canvas.drawText(kFont, 30, 70, lines[0]);
+  canvas.drawText(kFont, 30, 130, lines[1]);
+  display.displayBuffer(freeink::FreeInkDisplay::FULL_REFRESH);
+
+  // Note both clocks at the same instant: a whole-second tick of the chip.
+  tome::CivilTime t;
+  if (readOnTick(t)) {
+    saved.chipSecAtSleep = tome::toEpochSeconds(t);
+    saved.espUsAtSleep = espMicros();
+  } else {
+    saved.chipSecAtSleep = 0;
+  }
+  saved.sleeps++;
+  Serial.printf("SLEEP sleeps=%lu\n", static_cast<unsigned long>(saved.sleeps));
   Serial.flush();
+
   light.prepareForDeepSleep();
   display.deepSleep();
   freeink::PowerManager::powerDownRailsForSleep();
-
-  // 3. Clock time last, right before sleeping, so "slept for" is accurate.
-  rtc.sleptAtSec = nowSec();
-
-  // Waits for the Power button to be let go (or the same press would wake it
-  // straight away), arms Power as the wake source, and sleeps. Never returns:
-  // waking is a restart.
   freeink::PowerManager::deepSleepUntilPowerButton();
 }
 
@@ -151,22 +230,31 @@ bool powerReleasedSinceBoot = false;
 }  // namespace
 
 void setup() {
-  const auto cause = esp_sleep_get_wakeup_cause();
-  const bool woke = cause == ESP_SLEEP_WAKEUP_EXT1 && rtc.magic == kRtcMagic;
-  if (rtc.magic != kRtcMagic) {
-    rtc = SleepRecord{};
-    rtc.magic = kRtcMagic;
-    rtc.batteryBefore = -1;
+  const bool wokeByButton = esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT1;
+  if (saved.magic != kRtcMagic) {
+    saved = SleepRecord{};
+    saved.magic = kRtcMagic;
   }
-  rtc.boots++;
 
   BoardConfig::holdPowerRails();
   Serial.begin(115200);
-  // The 1.5 s wait for the serial port is only for a normal start, so the
-  // wake time measures what a reader would feel.
-  if (!woke) delay(1500);
-  Serial.printf("Tome: booting (sleep test) wake=%s boot=%lu\n", wakeName(cause),
-                static_cast<unsigned long>(rtc.boots));
+  if (!wokeByButton) delay(1500);  // give the computer a moment to open the serial port
+  Serial.println("Tome: booting (clock test)");
+
+  const bool chipFound = clockChip.begin();
+  Rtc::DateTime d;
+  const bool running = chipFound && clockChip.now(d);
+  Serial.printf("CLOCK found=%d running=%d\n", chipFound ? 1 : 0, running ? 1 : 0);
+
+  // Compare the two clocks across the sleep we just woke from.
+  tome::CivilTime t;
+  if (wokeByButton && saved.chipSecAtSleep != 0 && readOnTick(t)) {
+    const int64_t espUs = espMicros();
+    woke = true;
+    wakeChipSec = static_cast<double>(tome::toEpochSeconds(t) - saved.chipSecAtSleep);
+    wakeEspSec = static_cast<double>(espUs - saved.espUsAtSleep) / 1e6;
+    Serial.printf("WAKE chip=%.3f s esp=%.3f s\n", wakeChipSec, wakeEspSec);
+  }
 
   light.begin();
   light.setColorTemperature(50);
@@ -175,28 +263,23 @@ void setup() {
   freeink::applyXteinkDisplayController();
   display.begin();
   input.begin();
-
-  showWakeScreen(cause, woke);
-  const uint32_t wakeMs = millis();
-  if (woke) rtc.lastWakeMs = wakeMs;
-  Serial.printf("AWAKE screen drawn %lu ms after start\n", static_cast<unsigned long>(wakeMs));
-
-  idle.activity(millis());
+  show(freeink::FreeInkDisplay::FULL_REFRESH);
+  Serial.println("Tome: ready. Commands: SET YYYY-MM-DD HH:MM:SS, GET");
 }
 
 void loop() {
   input.update();
-  const uint32_t now = millis();
-
-  // The press that woke the chip may still be held: only accept Power after
-  // it has been seen released once.
   if (!input.isPressed(InputManager::BTN_POWER)) powerReleasedSinceBoot = true;
-  if (powerReleasedSinceBoot && input.wasPressed(InputManager::BTN_POWER)) goToSleep(false);
+  if (powerReleasedSinceBoot && input.wasPressed(InputManager::BTN_POWER)) goToSleep();
 
-  float nx, ny;
-  if (input.wasAnyPressed() || input.wasTouchTap(nx, ny) || input.wasHomeKeyTapped()) {
-    idle.activity(now);
+  readSerial();
+
+  // Redraw when the minute changes (checked once a second).
+  static unsigned long lastCheck = 0;
+  if (millis() - lastCheck >= 1000) {
+    lastCheck = millis();
+    Rtc::DateTime d;
+    if (clockChip.now(d) && d.minute != shownMinute) show(freeink::FreeInkDisplay::FAST_REFRESH);
   }
-  if (idle.expired(now)) goToSleep(true);
   delay(15);
 }

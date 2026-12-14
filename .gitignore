@@ -33,3 +33,6 @@ desktop.ini
 CLAUDE.md
 ROADMAP.md
 DESIGN.md
+
+# Python
+__pycache__/

@@ -1,0 +1,16 @@
+﻿[reset sent to COM3]
+[watching COM3, Ctrl+C to stop]
+Tome: booting (clock test)
+CLOCK found=1 running=1
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] begin: attached gpio=8 warm=9 ok=1
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=69 warmDuty=70 lit=1
+[1524] [XTDET] NVS hw_calib/screenType: not set
+[1645] [XTDET] bus probe VER=00 00 02 00 00 FLG=13 -> UltraChip
+[1645] [XTDET] MTP[0x000..0x02F]: A5 A5 1F 00 25 25 3C 00 97 02 02 03 20 02 58 00 00 00 00 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 05 0A 0F 14 50 5F 64 7F
+[1646] [XTDET] promoted SSD1677 -> UC8279 800x480 (LUT_VER=02)
+[2014]   Wait complete:  8279x4_PON (40 ms)
+[3375]   Wait complete:  8279x4_DRF (1360 ms)
+Tome: ready. Commands: SET YYYY-MM-DD HH:MM:SS, GET
+[11990]   Wait complete:  8279x4_DRF (487 ms)
