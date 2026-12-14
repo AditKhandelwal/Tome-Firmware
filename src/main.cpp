@@ -169,6 +169,55 @@ void readClock(tome::SystemStatus& s) {
   if (s.timeValid) s.now = toCivil(d);
 }
 
+// Read the chip, then poll it every 2 ms until the seconds digit changes, and
+// return the time right at that tick. The chip only counts whole seconds; the
+// tick is the one moment we know its time to within a few milliseconds.
+// Blocks the I/O task for up to 1.1 s: only for GET, a tool from the computer.
+bool readOnTick(tome::CivilTime& out) {
+  Rtc::DateTime first;
+  if (!clockChip.now(first)) return false;
+  const uint32_t start = millis();
+  Rtc::DateTime d;
+  while (millis() - start < 1100) {
+    if (!clockChip.now(d)) return false;
+    if (d.second != first.second) {
+      out = toCivil(d);
+      return true;
+    }
+    delay(2);
+  }
+  return false;  // no tick within 1.1 s: the chip isn't counting
+}
+
+// Commands from tools/clock.py over USB serial (I/O task only: they use the
+// clock chip):
+//   SET YYYY-MM-DD HH:MM:SS -> sets the chip, replies "OK SET <time>" or "ERR ..."
+//   GET                     -> replies "RTC <time>" at a tick, or "RTC NOTSET"
+void handleSerialLine(const char* line, tome::SystemStatus& reading) {
+  tome::CivilTime t;
+  char iso[24];
+  if (strncmp(line, "SET ", 4) == 0) {
+    if (!tome::parseSetCommand(line, t)) {
+      Serial.println("ERR bad SET (want: SET YYYY-MM-DD HH:MM:SS)");
+    } else if (!clockChip.set(toDateTime(t))) {
+      Serial.println("ERR clock chip write failed");
+    } else {
+      tome::formatIso(t, iso, sizeof(iso));
+      Serial.printf("OK SET %s\n", iso);
+      readClock(reading);  // screens show the new time at once
+    }
+  } else if (strcmp(line, "GET") == 0) {
+    if (readOnTick(t)) {
+      tome::formatIso(t, iso, sizeof(iso));
+      Serial.printf("RTC %s\n", iso);
+    } else {
+      Serial.println("RTC NOTSET");
+    }
+  } else if (line[0] != '\0') {
+    Serial.printf("ERR unknown command: %s\n", line);
+  }
+}
+
 void readBattery(tome::SystemStatus& s) {
   const BatteryMonitor::Status b = battery.readStatus();
   // Trust the gauge's own %: the voltage table assumes a 4.2 V cell (Phase 1 note).
@@ -226,6 +275,22 @@ void ioTask(void* startStatus) {
       sendInput(tome::InputEvent::swipe(touchMapper->swipeDirection(nx, ny, nx1, ny1), x, y));
     } else if (input.wasTouchTap(nx, ny)) {
       sendTouch(tome::InputEvent::tap, nx, ny);
+    }
+
+    // Serial commands from the computer (tools/clock.py), one line at a time.
+    static char lineBuf[48];
+    static size_t lineLen = 0;
+    while (Serial.available()) {
+      const char c = static_cast<char>(Serial.read());
+      if (c == '\r') continue;
+      if (c == '\n') {
+        lineBuf[lineLen] = '\0';
+        handleSerialLine(lineBuf, reading);
+        lineLen = 0;
+        lastClockRead = millis();
+      } else if (lineLen < sizeof(lineBuf) - 1) {
+        lineBuf[lineLen++] = c;
+      }
     }
 
     tome::CivilTime newTime;

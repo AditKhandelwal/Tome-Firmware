@@ -1,3 +1,6 @@
 CHECK 2026-12-13 22:52:40.630034 reader=2026-12-14 01:53:06 offset_ms=10825370
 SET 2026-12-13 22:52:45
 CHECK 2026-12-13 22:52:46.018777 reader=2026-12-13 22:52:46 offset_ms=-17
+# 2026-12-14 12:19: a CHECK here was removed: the clock had been set by hand on the Date and time page while testing, so its offset (-61.8 s) was not drift
+SET 2026-12-14 12:19:08
+CHECK 2026-12-14 12:19:09.016517 reader=2026-12-14 12:19:09 offset_ms=-15
