@@ -40,6 +40,7 @@ class DateTimeScreen : public Screen {
 
   void onEnter() override;
   Response onEvent(const InputEvent& event) override;
+  bool hasBackButton() const override { return true; }
   void draw(Canvas& canvas) override;
 
   // The rows with -/+ keys, top to bottom.

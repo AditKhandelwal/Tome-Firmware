@@ -1,0 +1,60 @@
+[watching COM3, Ctrl+C to stop]
+[270423]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 563 ms
+[329723]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 563 ms
+[390023]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 564 ms
+[450323]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 564 ms
+[510622]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=0 fast 564 ms
+[569922]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 564 ms
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+SLEEP (idle)
+[602068]   Wait complete:  8279x4_DRF (1364 ms)
+[602143]   Wait complete:  8279x4 power-down (39 ms)
+[connection dropped, waiting for it to come back]
+ightness=50 level=127 totalDuty=325 coolDuty=162 warmDuty=163 lit=1
+[I][FrontlightMgr] apply: brightness=50 level=127 totalDuty=325 coolDuty=162 warmDuty=163 lit=1
+[722] [XTDET] NVS hw_calib/screenType: not set
+[842] [XTDET] bus probe VER=00 00 02 00 00 FLG=13 -> UltraChip
+[842] [XTDET] MTP[0x000..0x02F]: A5 A5 1F 00 25 25 3C 00 97 02 02 03 20 02 58 00 00 00 00 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 05 0A 0F 14 50 5F 64 7F
+[843] [XTDET] promoted SSD1677 -> UC8279 800x480 (LUT_VER=02)
+[1235]   Wait complete:  8279x4_PON (41 ms)
+[2598]   Wait complete:  8279x4_DRF (1363 ms)
+DRAW screen=0 full 1511 ms
+SETTINGS loaded: ok in 766 us (light on 50% 50% warm, sleep choice 3)
+Tome: ready in 2634 ms (started by deep-sleep wake, reason 8; clock ok, battery 100%)
+EVENT Tap 438,584 -> screen 5
+[4268]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=5 full 1470 ms
+[5043] [SD] SDMMC card mounted
+SD mount ok in 368 ms (error 0)
+SD list /: 6 entries (0 not shown) in 2 ms
+EVENT Tap 392,188 -> screen 1
+[6494]   Wait complete:  8279x4_DRF (1363 ms)
+DRAW screen=1 full 1471 ms
+EVENT Tap 157,271 -> screen 1
+EVENT Tap 134,336 -> screen 1
+EVENT Tap 148,346 -> screen 1
+EVENT Tap 147,489 -> screen 1
+[20782]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=1 fast 564 ms
+SD list /LONGFOLDERNAMELONGFOLDERNAMELONGFOLDERNAMELONGFOLDERNAMELONGFOLDERNAMELONGFOLDERNAMELONGFOLDERNAMELONGFOLDERNAME: 1 entries (0 not shown) in 1 ms
+EVENT Tap 128,204 -> screen 1
+[23708]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=1 fast 565 ms
+EVENT Tap 65,188 -> screen 1
+EVENT Tap 4,298 -> screen 1
+SD list /: 6 entries (0 not shown) in 2 ms
+EVENT Swipe right -> screen 1
+[26719]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=1 fast 564 ms
+[81157]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=1 fast 564 ms
+[141525]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=1 fast 564 ms
+[200883]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=1 fast 564 ms

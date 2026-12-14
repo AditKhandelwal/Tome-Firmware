@@ -44,6 +44,7 @@ class AboutScreen : public Screen {
   AboutScreen(const SystemStatus& status, const AboutInfo& info) : status_(status), info_(info) {}
 
   Response onEvent(const InputEvent&) override { return Response::nothing(); }
+  bool hasBackButton() const override { return true; }
   void draw(Canvas& canvas) override;
 
   // The value text of each row, in order (for tests and drawing).

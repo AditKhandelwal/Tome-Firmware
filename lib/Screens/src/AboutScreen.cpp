@@ -11,7 +11,6 @@
 namespace tome {
 
 namespace {
-constexpr int kTitleBaseline = kStatusBarHeight + 56;
 constexpr int kListTop = 124;
 constexpr int kRowH = 56;
 const char* const kLabels[AboutScreen::kRows] = {"Tome",        "Battery",   "Display",
@@ -60,7 +59,7 @@ void AboutScreen::draw(Canvas& canvas) {
   using namespace fonts;
   canvas.clear();
   drawStatusBar(canvas, status_, /*withTime=*/true, /*withLine=*/true);
-  canvas.drawText(NotoSerif32, kMargin, kTitleBaseline, "About");
+  drawTitle(canvas, "About", true);
   char text[48];
   for (int row = 0; row < kRows; ++row) {
     const int top = kListTop + row * kRowH;

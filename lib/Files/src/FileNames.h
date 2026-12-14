@@ -31,4 +31,8 @@ uint32_t nameHash(const char* name);
 // leaves the path unchanged if the result would not fit.
 bool appendPath(char* path, size_t cap, size_t& len, const char* name);
 
+// Remove the last part of the path in place ("/Books/Novels" -> "/Books",
+// "/Books" -> "/"), updating `len`. Returns false if it is already the root.
+bool parentPath(char* path, size_t& len);
+
 }  // namespace tome

@@ -14,6 +14,7 @@
 #include "AboutScreen.h"
 #include "AppsScreen.h"
 #include "DateTimeScreen.h"
+#include "FilesScreen.h"
 #include "HomeScreen.h"
 #include "PlaceholderScreen.h"
 #include "QuickSettings.h"
@@ -648,6 +649,172 @@ void test_settings_about_row_opens_the_page() {
   TEST_ASSERT_EQUAL(screens::kAbout, r.target);
 }
 
+void test_fit_text() {
+  char out[64];
+  tome::fitText(tome::fonts::NotoSans24, "notes.txt", 400, out, sizeof(out));
+  TEST_ASSERT_EQUAL_STRING("notes.txt", out);  // fits: unchanged
+  tome::fitText(tome::fonts::NotoSans24, "\xe3\x83\x86\xe3\x82\xb9\xe3\x83\x88.jpg", 400, out, sizeof(out));
+  TEST_ASSERT_EQUAL_STRING("???.jpg", out);  // three Japanese characters -> three '?'
+  tome::fitText(tome::fonts::NotoSans24, "A very long file name that cannot possibly fit.epub", 200, out, sizeof(out));
+  TEST_ASSERT_TRUE(Canvas::textWidth(tome::fonts::NotoSans24, out) <= 200);
+  TEST_ASSERT_EQUAL_STRING("...", out + strlen(out) - 3);
+  tome::fitText(tome::fonts::NotoSans24, "abc", 400, out, 3);  // tiny buffer: still ends in '\0'
+  TEST_ASSERT_EQUAL_STRING("ab", out);
+}
+
+// --- Files ---
+
+// A made-up card: "/" has 2 folders and 9 files (2 pages); "/Books" has
+// "Novels" and a book; "/Books/Novels" is empty.
+class FakeCard : public tome::FileSource {
+ public:
+  Status status = Status::Ok;
+  int lists = 0;
+  Status list(const char* path, tome::DirListing& out) override {
+    ++lists;
+    out.clear();
+    if (status != Status::Ok) return status;
+    if (strcmp(path, "/") == 0) {
+      for (int i = 9; i >= 1; --i) {
+        char name[32];
+        snprintf(name, sizeof(name), "file%d.txt", i);
+        out.add(name, false, 1000u * i);
+      }
+      out.add("Books", true, 0);
+      out.add("Art", true, 0);
+    } else if (strcmp(path, "/Books") == 0) {
+      out.add("Shadow Slave.epub", false, 2200000);
+      out.add("Novels", true, 0);
+    } else if (strcmp(path, "/Books/Novels") == 0) {
+      // empty
+    } else {
+      return Status::NotFound;
+    }
+    out.sort();
+    return Status::Ok;
+  }
+};
+
+tome::DirEntry fileStorage[64];
+
+Response tapRow(tome::FilesScreen& files, int slot) {
+  const tome::ListLayout l = tome::FilesScreen::layout(1);
+  return files.onEvent(InputEvent::tap(240, l.rowTop(slot) + 30));
+}
+
+void test_files_lists_sorted_and_pages() {
+  SystemStatus status = monday930pm();
+  FakeCard card;
+  tome::DirListing listing(fileStorage, 64);
+  tome::FilesScreen files(status, card, listing);
+  files.onEnter();
+  TEST_ASSERT_EQUAL(11, listing.count());
+  TEST_ASSERT_EQUAL_STRING("Art", listing.at(0).name);  // folders first, A-Z
+  TEST_ASSERT_EQUAL_STRING("Books", listing.at(1).name);
+  TEST_ASSERT_EQUAL_STRING("file1.txt", listing.at(2).name);
+  TEST_ASSERT_EQUAL(8, tome::FilesScreen::layout(11).rowsPerPage);
+  TEST_ASSERT_EQUAL(Response::Kind::Redraw, files.onEvent(InputEvent::swipe(tome::SwipeDirection::Up, 240, 500)).kind);
+  TEST_ASSERT_EQUAL(1, files.page());
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing, files.onEvent(InputEvent::swipe(tome::SwipeDirection::Up, 240, 500)).kind);
+  files.onEvent(InputEvent::swipe(tome::SwipeDirection::Down, 240, 500));
+  TEST_ASSERT_EQUAL(0, files.page());
+}
+
+void test_files_opens_folders_and_back_goes_up() {
+  SystemStatus status = monday930pm();
+  FakeCard card;
+  tome::DirListing listing(fileStorage, 64);
+  tome::FilesScreen files(status, card, listing);
+  files.onEnter();
+  TEST_ASSERT_EQUAL(Response::Kind::Redraw, tapRow(files, 1).kind);  // "Books"
+  TEST_ASSERT_EQUAL_STRING("/Books", files.path());
+  tapRow(files, 0);  // "Novels"
+  TEST_ASSERT_EQUAL_STRING("/Books/Novels", files.path());
+  TEST_ASSERT_EQUAL(0, listing.count());  // empty folder
+  TEST_ASSERT_TRUE(files.handleBack());
+  TEST_ASSERT_EQUAL_STRING("/Books", files.path());
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing, tapRow(files, 1).kind);  // a book: nothing yet
+  TEST_ASSERT_TRUE(files.handleBack());
+  TEST_ASSERT_EQUAL_STRING("/", files.path());
+  TEST_ASSERT_FALSE(files.handleBack());  // at the top: Back leaves Files
+}
+
+void test_files_back_returns_to_the_folders_page() {
+  // A root with 20 folders: "Folder20" is on page 2 (sorted: Folder01..Folder20).
+  class ManyFolders : public tome::FileSource {
+   public:
+    Status list(const char* path, tome::DirListing& out) override {
+      out.clear();
+      if (strcmp(path, "/") == 0) {
+        for (int i = 1; i <= 20; ++i) {
+          char name[16];
+          snprintf(name, sizeof(name), "Folder%02d", i);
+          out.add(name, true, 0);
+        }
+      }
+      out.sort();
+      return Status::Ok;
+    }
+  } card;
+  SystemStatus status = monday930pm();
+  tome::DirListing listing(fileStorage, 64);
+  tome::FilesScreen files(status, card, listing);
+  files.onEnter();
+  files.onEvent(InputEvent::swipe(tome::SwipeDirection::Up, 240, 500));
+  files.onEvent(InputEvent::swipe(tome::SwipeDirection::Up, 240, 500));
+  TEST_ASSERT_EQUAL(2, files.page());  // Folder17..Folder20
+  tapRow(files, 3);                    // Folder20
+  TEST_ASSERT_EQUAL_STRING("/Folder20", files.path());
+  files.handleBack();
+  TEST_ASSERT_EQUAL(2, files.page());  // back where we were
+}
+
+void test_files_card_problems() {
+  SystemStatus status = monday930pm();
+  FakeCard card;
+  card.status = tome::FileSource::Status::NoCard;
+  tome::DirListing listing(fileStorage, 64);
+  tome::FilesScreen files(status, card, listing);
+  files.onEnter();
+  TEST_ASSERT_EQUAL(tome::FileSource::Status::NoCard, files.lastStatus());
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing, tapRow(files, 0).kind);
+  Canvas canvas = portrait();
+  files.draw(canvas);
+  savePreview(canvas, "files-no-card.pbm");
+  card.status = tome::FileSource::Status::Ok;  // card put in: opening Files again retries
+  files.onEnter();
+  TEST_ASSERT_EQUAL(11, listing.count());
+  TEST_ASSERT_TRUE(Canvas::textWidth(tome::fonts::NotoSans24, "Put one in, then open Files again.") <= 432);
+  TEST_ASSERT_TRUE(Canvas::textWidth(tome::fonts::NotoSans24, "Try another card (FAT32 or exFAT).") <= 432);
+}
+
+void test_files_display_path() {
+  char out[128];
+  tome::FilesScreen::displayPath("/", 432, out, sizeof(out));
+  TEST_ASSERT_EQUAL_STRING("SD card", out);
+  tome::FilesScreen::displayPath("/Books/Novels", 432, out, sizeof(out));
+  TEST_ASSERT_EQUAL_STRING("SD card / Books / Novels", out);
+  tome::FilesScreen::displayPath("/Books/Light novels/Shadow Slave/Volume 1", 300, out, sizeof(out));
+  TEST_ASSERT_TRUE(Canvas::textWidth(tome::fonts::NotoSans24, out) <= 300);
+  TEST_ASSERT_EQUAL(0, strncmp(out, "SD card / ...", 13));  // the start was dropped
+  TEST_ASSERT_NOT_NULL(strstr(out, "Volume 1"));            // the current folder stays
+}
+
+void test_files_draws() {
+  SystemStatus status = monday930pm();
+  FakeCard card;
+  tome::DirListing listing(fileStorage, 64);
+  tome::FilesScreen files(status, card, listing);
+  files.onEnter();
+  Canvas canvas = portrait();
+  files.draw(canvas);
+  TEST_ASSERT_TRUE(anyBlack(canvas, {0, 736, 480, 64}));  // footer
+  savePreview(canvas, "files.pbm");
+  tapRow(files, 1);  // Books
+  files.draw(canvas);
+  savePreview(canvas, "files-books.pbm");
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_shortcuts_open_their_screens);
@@ -685,5 +852,12 @@ int main() {
   RUN_TEST(test_about_values);
   RUN_TEST(test_about_rows_fit);
   RUN_TEST(test_settings_about_row_opens_the_page);
+  RUN_TEST(test_fit_text);
+  RUN_TEST(test_files_lists_sorted_and_pages);
+  RUN_TEST(test_files_opens_folders_and_back_goes_up);
+  RUN_TEST(test_files_back_returns_to_the_folders_page);
+  RUN_TEST(test_files_card_problems);
+  RUN_TEST(test_files_display_path);
+  RUN_TEST(test_files_draws);
   return UNITY_END();
 }

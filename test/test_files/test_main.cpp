@@ -5,6 +5,7 @@
 
 #include <cstring>
 
+#include "DirListing.h"
 #include "FileNames.h"
 
 void setUp() {}
@@ -75,6 +76,54 @@ void test_append_path_too_long() {
   TEST_ASSERT_EQUAL_STRING("/abc/defg", path);
 }
 
+void test_parent_path() {
+  char path[64] = "/Books/Novels";
+  size_t len = strlen(path);
+  TEST_ASSERT_TRUE(tome::parentPath(path, len));
+  TEST_ASSERT_EQUAL_STRING("/Books", path);
+  TEST_ASSERT_EQUAL(6, len);
+  TEST_ASSERT_TRUE(tome::parentPath(path, len));
+  TEST_ASSERT_EQUAL_STRING("/", path);
+  TEST_ASSERT_EQUAL(1, len);
+  TEST_ASSERT_FALSE(tome::parentPath(path, len));  // already the root
+  TEST_ASSERT_EQUAL_STRING("/", path);
+}
+
+tome::DirEntry storage[4];
+
+void test_listing_sorts_folders_first_then_a_to_z() {
+  tome::DirListing list(storage, 4);
+  list.add("notes.txt", false, 4096);
+  list.add("Japanese", true, 0);
+  list.add("apple.epub", false, 100);
+  list.add("Books", true, 0);
+  list.sort();
+  TEST_ASSERT_EQUAL_STRING("Books", list.at(0).name);
+  TEST_ASSERT_EQUAL_STRING("Japanese", list.at(1).name);
+  TEST_ASSERT_EQUAL_STRING("apple.epub", list.at(2).name);  // case ignored: a < n
+  TEST_ASSERT_EQUAL_STRING("notes.txt", list.at(3).name);
+  TEST_ASSERT_EQUAL(4096u, list.at(3).size);
+}
+
+void test_listing_full_counts_skipped() {
+  tome::DirListing list(storage, 4);
+  for (int i = 0; i < 6; ++i) list.add("x", false, 1);
+  TEST_ASSERT_EQUAL(4, list.count());
+  TEST_ASSERT_EQUAL(2, list.skipped());
+  list.clear();
+  TEST_ASSERT_EQUAL(0, list.count());
+  TEST_ASSERT_EQUAL(0, list.skipped());
+}
+
+void test_listing_cuts_long_names() {
+  tome::DirListing list(storage, 4);
+  char longName[300];
+  memset(longName, 'a', sizeof(longName) - 1);
+  longName[sizeof(longName) - 1] = '\0';
+  list.add(longName, false, 1);
+  TEST_ASSERT_EQUAL(tome::DirEntry::kNameMax - 1, strlen(list.at(0).name));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_extension_ignores_case);
@@ -85,5 +134,9 @@ int main() {
   RUN_TEST(test_name_hash);
   RUN_TEST(test_append_path);
   RUN_TEST(test_append_path_too_long);
+  RUN_TEST(test_parent_path);
+  RUN_TEST(test_listing_sorts_folders_first_then_a_to_z);
+  RUN_TEST(test_listing_full_counts_skipped);
+  RUN_TEST(test_listing_cuts_long_names);
   return UNITY_END();
 }

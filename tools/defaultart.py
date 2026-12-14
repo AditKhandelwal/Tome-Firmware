@@ -144,6 +144,20 @@ def moon(d, s, w):
     d.ellipse([s(9), s(0), s(25), s(16)], fill=WHITE)
 
 
+def folder_filled(d, s, w):
+    d.polygon([(s(3), s(6)), (s(10), s(6)), (s(12), s(8)), (s(21), s(8)), (s(21), s(19)), (s(3), s(19))], fill=BLACK)
+
+
+def document(d, s, w):
+    closed(d, s, [(6, 3), (15, 3), (19, 7), (19, 21), (6, 21)], w)
+
+
+def book_file(d, s, w):
+    document(d, s, w)
+    for y in (12, 16):
+        d.line([(s(9), s(y)), (s(16), s(y))], fill=BLACK, width=w)
+
+
 def save_and_convert(img, name):
     ART_DIR.mkdir(exist_ok=True)
     png = ART_DIR / f"{name}.png"
@@ -167,6 +181,10 @@ def main():
     for name, fn in [("QsLight", sun), ("QsClean", refresh), ("QsSleep", moon),
                      ("QsSettings", sliders)]:
         save_and_convert(icon(fn, size=36), name)
+    # Files list, 32 px: folder, book (.epub), deck, any other file.
+    for name, fn in [("FileFolder", folder_filled), ("FileBook", book_file), ("FileDeck", cards),
+                     ("FileOther", document)]:
+        save_and_convert(icon(fn, size=32), name)
 
 
 if __name__ == "__main__":

@@ -34,6 +34,14 @@ class FakeScreen : public Screen {
   }
   void draw(Canvas&) override { ++draws; }
   bool isMenu() const override { return menu; }
+  bool backButton = false;  // draws the "<" beside its title
+  bool hasBackButton() const override { return backButton; }
+  int backsHandled = 0;  // how many Back gestures it keeps for itself (like Files in a subfolder)
+  bool handleBack() override {
+    if (backsHandled == 0) return false;
+    --backsHandled;
+    return true;
+  }
 };
 
 constexpr size_t kScreens = 12;
@@ -249,6 +257,49 @@ void test_current_is_menu_follows_the_screen() {
   TEST_ASSERT_FALSE(nav.currentIsMenu());
 }
 
+void test_screen_can_keep_back_for_itself() {
+  Navigator nav(screens, kScreens, 0);
+  nav.start();
+  nav.open(1);
+  nav.takeRefresh();
+  fakes[1].backsHandled = 2;  // two folders deep
+  nav.handle(InputEvent::press(Button::Left));
+  TEST_ASSERT_EQUAL_UINT8(1, nav.current());  // still Files, one folder up
+  TEST_ASSERT_EQUAL(Refresh::Fast, nav.takeRefresh());
+  nav.handle(InputEvent::swipe(SwipeDirection::Right, 10, 400));
+  TEST_ASSERT_EQUAL_UINT8(1, nav.current());
+  nav.handle(InputEvent::press(Button::Left));  // at the top: now Back leaves
+  TEST_ASSERT_EQUAL_UINT8(0, nav.current());
+}
+
+void test_back_button_tap_is_back() {
+  Navigator nav(screens, kScreens, 0);
+  nav.start();
+  nav.open(1);
+  nav.open(2);
+  fakes[2].backButton = true;
+  fakes[2].events = 0;
+  nav.handle(InputEvent::tap(tome::kBackButtonX + tome::kBackButtonW, tome::kBackButtonY + 10));  // just right of it
+  TEST_ASSERT_EQUAL_UINT8(2, nav.current());
+  TEST_ASSERT_EQUAL(1, fakes[2].events);  // an ordinary tap for the screen
+  nav.handle(InputEvent::tap(30, 80));    // on the arrow
+  TEST_ASSERT_EQUAL_UINT8(1, nav.current());
+  TEST_ASSERT_EQUAL(1, fakes[2].events);  // the screen never saw it
+
+  // Files in a subfolder keeps it, like the gestures.
+  fakes[1].backButton = true;
+  fakes[1].backsHandled = 1;
+  nav.handle(InputEvent::tap(30, 80));
+  TEST_ASSERT_EQUAL_UINT8(1, nav.current());
+
+  // No arrow (Home, the reading page): the tap goes to the screen.
+  fakes[1].backButton = false;
+  fakes[1].events = 0;
+  nav.handle(InputEvent::tap(30, 80));
+  TEST_ASSERT_EQUAL_UINT8(1, nav.current());
+  TEST_ASSERT_EQUAL(1, fakes[1].events);
+}
+
 // --- Overlay (quick settings) ---
 // fakes[11] plays the overlay; screens 0..10 are ordinary screens.
 
@@ -411,6 +462,8 @@ int main() {
   RUN_TEST(test_other_swipes_go_to_the_screen);
   RUN_TEST(test_current_is_menu_follows_the_screen);
   RUN_TEST(test_redraw_current_is_fast_unless_a_full_is_pending);
+  RUN_TEST(test_screen_can_keep_back_for_itself);
+  RUN_TEST(test_back_button_tap_is_back);
   RUN_TEST(test_swipe_down_from_top_opens_overlay);
   RUN_TEST(test_no_overlay_set_means_swipe_down_goes_to_screen);
   RUN_TEST(test_overlay_opens_on_app_screens_too);

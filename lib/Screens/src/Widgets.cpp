@@ -3,6 +3,7 @@
 #include <cstdio>
 
 #include "fonts/NotoSans22Bold.h"
+#include "fonts/NotoSerif32.h"
 
 namespace tome {
 
@@ -10,6 +11,23 @@ int drawTextCentered(Canvas& canvas, const Font& font, int centerX, int baseline
   const int width = Canvas::textWidth(font, text);
   canvas.drawText(font, centerX - width / 2, baselineY, text);
   return width;
+}
+
+void drawTitle(Canvas& canvas, const char* title, bool withBack) {
+  int x = kMargin;
+  if (withBack) {
+    // A "<" of two 4 px thick strokes, 26 px tall, as high as the title's
+    // capitals; drawn in code because the fonts have no arrow.
+    constexpr int kHalf = 13;
+    const int tipY = kTitleBaseline - kHalf;
+    for (int i = 0; i <= kHalf; ++i) {
+      const int sx = x + 2 + i * 12 / kHalf;  // 12 px from the tip to the open end
+      canvas.fillRect(sx, tipY - i - 1, 4, 3);  // upper stroke
+      canvas.fillRect(sx, tipY + i - 1, 4, 3);  // lower stroke
+    }
+    x += 34;
+  }
+  canvas.drawText(fonts::NotoSerif32, x, kTitleBaseline, title);
 }
 
 int drawTextRight(Canvas& canvas, const Font& font, int rightX, int baselineY, const char* text) {
@@ -89,6 +107,35 @@ void drawStatusBar(Canvas& canvas, const SystemStatus& status, bool withTime, bo
   }
 
   if (withLine) canvas.fillRect(0, kStatusBarHeight - 2, canvas.width(), 2);
+}
+
+void fitText(const Font& font, const char* text, int maxWidth, char* out, unsigned size) {
+  if (size == 0) return;
+  // 1. ASCII only: one '?' per UTF-8 character. A lead byte (11xxxxxx) starts
+  //    a character; continuation bytes (10xxxxxx) are dropped.
+  unsigned n = 0;
+  for (const unsigned char* p = reinterpret_cast<const unsigned char*>(text); *p && n + 1 < size; ++p) {
+    if (*p < 0x80) {
+      out[n++] = static_cast<char>(*p);
+    } else if ((*p & 0xC0) != 0x80) {
+      out[n++] = '?';
+    }
+  }
+  out[n] = '\0';
+  if (Canvas::textWidth(font, out) <= maxWidth) return;
+  // 2. Too wide: drop characters from the end until it fits with "...".
+  const int dotsW = Canvas::textWidth(font, "...");
+  while (n > 0) {
+    out[--n] = '\0';
+    if (Canvas::textWidth(font, out) + dotsW <= maxWidth) break;
+  }
+  while (n > 0 && out[n - 1] == ' ') out[--n] = '\0';  // no "name ..." with a gap
+  if (n + 3 < size) {
+    out[n++] = '.';
+    out[n++] = '.';
+    out[n++] = '.';
+    out[n] = '\0';
+  }
 }
 
 }  // namespace tome

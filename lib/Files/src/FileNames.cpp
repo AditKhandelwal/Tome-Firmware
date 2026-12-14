@@ -61,4 +61,13 @@ bool appendPath(char* path, size_t cap, size_t& len, const char* name) {
   return true;
 }
 
+bool parentPath(char* path, size_t& len) {
+  if (len <= 1) return false;  // "/" (or empty): nowhere to go
+  size_t cut = len - 1;
+  while (cut > 0 && path[cut] != '/') --cut;
+  len = cut == 0 ? 1 : cut;  // "/Books" -> "/" keeps the root slash
+  path[len] = '\0';
+  return true;
+}
+
 }  // namespace tome

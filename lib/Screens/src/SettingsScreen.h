@@ -28,6 +28,7 @@ class SettingsScreen : public Screen {
   SettingsScreen(const SystemStatus& status, Settings& settings) : status_(status), settings_(settings) {}
 
   Response onEvent(const InputEvent& event) override;
+  bool hasBackButton() const override { return true; }
   void draw(Canvas& canvas) override;
 
   // Tap areas, exposed for tests.

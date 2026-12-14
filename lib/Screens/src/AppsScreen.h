@@ -21,6 +21,7 @@ class AppsScreen : public Screen {
   explicit AppsScreen(const SystemStatus& status) : status_(status) {}
 
   Response onEvent(const InputEvent& event) override;
+  bool hasBackButton() const override { return true; }
   void draw(Canvas& canvas) override;
 
   // Tiles in reading order (left to right, then the next row).

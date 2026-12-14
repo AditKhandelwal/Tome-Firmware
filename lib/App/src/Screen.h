@@ -23,6 +23,14 @@ namespace tome {
 // A screen's number: its position in the list given to the Navigator.
 using ScreenId = uint8_t;
 
+// The back arrow's tap area, beside the title under the status bar (status
+// bar 0-44, titles at baseline 100, the first rows from y 116). Larger than
+// the arrow itself, so a finger (~20 px accuracy) can't miss it.
+constexpr int kBackButtonX = 0;
+constexpr int kBackButtonY = 44;
+constexpr int kBackButtonW = 150;
+constexpr int kBackButtonH = 68;
+
 // What a screen wants after handling an input event.
 struct Response {
   enum class Kind : uint8_t {
@@ -71,6 +79,17 @@ class Screen {
   // page turn or a card grade never leaves the screen by accident. The Home
   // key works on every screen either way.
   virtual bool isMenu() const { return true; }
+
+  // A Back gesture on a menu is offered to the screen first: return true if
+  // it handled it itself (Files goes up one folder) and the screen should be
+  // redrawn; false (the default) and the Navigator goes back a screen.
+  virtual bool handleBack() { return false; }
+
+  // Menus that draw the "<" back arrow beside their title (every menu but
+  // Home) return true; a tap in the kBackButton area then counts as Back,
+  // exactly like the gestures above. Drawing it is the screen's job
+  // (Widgets: drawTitle).
+  virtual bool hasBackButton() const { return false; }
 
   // Draw the whole screen. The Navigator calls this after onEnter and after
   // a Redraw response; the caller then refreshes the panel.

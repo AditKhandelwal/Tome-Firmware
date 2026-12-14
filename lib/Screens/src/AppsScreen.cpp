@@ -14,7 +14,6 @@ namespace tome {
 
 namespace {
 
-constexpr int kTitleBaseline = kStatusBarHeight + 56;  // same place as other screens' titles
 constexpr int kGridTop = 128;
 constexpr int kColumns = 3;
 constexpr int kGap = 16;
@@ -65,7 +64,7 @@ void AppsScreen::draw(Canvas& canvas) {
   using namespace fonts;
   canvas.clear();
   drawStatusBar(canvas, status_, /*withTime=*/true, /*withLine=*/true);
-  canvas.drawText(NotoSerif32, kMargin, kTitleBaseline, "Apps");
+  drawTitle(canvas, "Apps", true);
 
   for (int i = 0; i < kTileCount; ++i) {
     const Rect a = tileArea(i);

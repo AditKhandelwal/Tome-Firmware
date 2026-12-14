@@ -13,7 +13,6 @@ namespace tome {
 
 namespace {
 
-constexpr int kTitleBaseline = kStatusBarHeight + 56;
 constexpr int kHeaderH = 40;  // section header ("POWER")
 constexpr int kRowH = 64;
 constexpr int kKey = 52;      // -/+ squares
@@ -92,7 +91,7 @@ void SettingsScreen::draw(Canvas& canvas) {
   using namespace fonts;
   canvas.clear();
   drawStatusBar(canvas, status_, /*withTime=*/true, /*withLine=*/true);
-  canvas.drawText(NotoSerif32, kMargin, kTitleBaseline, "Settings");
+  drawTitle(canvas, "Settings", true);
 
   const int right = canvas.width() - kMargin;
   for (int i = 0; i < kItemCount; ++i) {

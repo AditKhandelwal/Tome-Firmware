@@ -12,7 +12,6 @@ namespace tome {
 
 namespace {
 
-constexpr int kTitleBaseline = kStatusBarHeight + 56;
 constexpr int kRowH = 72;
 constexpr int kKey = 52;
 constexpr int kValueW = 96;
@@ -156,7 +155,7 @@ void DateTimeScreen::draw(Canvas& canvas) {
   using namespace fonts;
   canvas.clear();
   drawStatusBar(canvas, status_, /*withTime=*/true, /*withLine=*/true);
-  canvas.drawText(NotoSerif32, kMargin, kTitleBaseline, "Date and time");
+  drawTitle(canvas, "Date and time", true);
 
   char value[24];
   for (int i = 0; i < kFieldCount; ++i) {

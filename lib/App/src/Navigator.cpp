@@ -24,6 +24,9 @@ void Navigator::handle(const InputEvent& event) {
   }
   const bool edgeSwipe = swipe && event.direction == SwipeDirection::Right && event.x < kBackEdgeWidth;
   const bool leftButton = press && event.button == Button::Left;
+  const bool backTap = event.type == EventType::Tap && screen->hasBackButton() && event.x >= kBackButtonX &&
+                       event.x < kBackButtonX + kBackButtonW && event.y >= kBackButtonY &&
+                       event.y < kBackButtonY + kBackButtonH;
 
   if (overlayOpen_) {
     // Back closes the overlay (and does nothing else); the rest goes to it.
@@ -40,8 +43,12 @@ void Navigator::handle(const InputEvent& event) {
     return;
   }
   // Back gestures only count in menus; elsewhere the screen gets them.
-  if (screen->isMenu() && (edgeSwipe || leftButton)) {
-    back();
+  if (screen->isMenu() && (edgeSwipe || leftButton || backTap)) {
+    if (screen->handleBack()) {
+      request(Refresh::Fast);  // e.g. Files went up a folder
+    } else {
+      back();
+    }
     return;
   }
   apply(screen->onEvent(event));

@@ -21,10 +21,23 @@ constexpr int kMargin = 24;
 // the 2 px line under it that other screens have and Home doesn't.
 void drawStatusBar(Canvas& canvas, const SystemStatus& status, bool withTime, bool withLine);
 
+// A screen's title (NotoSerif32) in the place every screen uses: baseline
+// kTitleBaseline, under the status bar. `withBack` draws the "<" back arrow
+// in front of it (its tap area is kBackButton* in Screen.h; the Navigator
+// handles the tap) and moves the title right to make room.
+constexpr int kTitleBaseline = kStatusBarHeight + 56;
+void drawTitle(Canvas& canvas, const char* title, bool withBack);
+
 // Text with its middle at centerX / its right end at rightX. Returns the
 // width drawn.
 int drawTextCentered(Canvas& canvas, const Font& font, int centerX, int baselineY, const char* text);
 int drawTextRight(Canvas& canvas, const Font& font, int rightX, int baselineY, const char* text);
+
+// Copy `text` into `out` so that it fits in maxWidth pixels in `font`:
+// each non-ASCII character (a UTF-8 sequence; the fonts are ASCII only for
+// now) becomes one '?', and if it's still too wide it is cut and ends in
+// "...". `out` always ends in '\0'.
+void fitText(const Font& font, const char* text, int maxWidth, char* out, unsigned size);
 
 // Battery icon size: a 30 x 18 body plus a 3 px tip on the right.
 constexpr int kBatteryIconWidth = 33;

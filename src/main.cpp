@@ -35,6 +35,7 @@
 #include <PowerManager.h>
 #include <Rtc.h>
 #include <XteinkDetect.h>
+#include <esp_heap_caps.h>
 #include <esp_sleep.h>
 #include <esp_system.h>
 #include <esp_timer.h>
@@ -44,6 +45,7 @@
 #include "AppsScreen.h"
 #include "Canvas.h"
 #include "DateTimeScreen.h"
+#include "FilesScreen.h"
 #include "HoldDetector.h"
 #include "HomeScreen.h"
 #include "IdleTimer.h"
@@ -52,6 +54,7 @@
 #include "LightSettings.h"
 #include "PlaceholderScreen.h"
 #include "QuickSettings.h"
+#include "SdFileSource.h"
 #include "Settings.h"
 #include "SettingsScreen.h"
 #include "SettingsStore.h"
@@ -332,7 +335,12 @@ void ioTask(void* startStatus) {
 tome::SystemStatus status;  // loop()'s copy; screens read it when they draw
 
 tome::HomeScreen home(status);
-tome::PlaceholderScreen filesScreen(status, "Files", "Coming in step 5");
+// Files: one folder's entries at a time. The room for them (1000 x ~144 bytes)
+// is taken from PSRAM in setup(); until then the listing holds nothing.
+constexpr int kMaxListed = 1000;
+tome::DirListing fileListing(nullptr, 0);
+tome::SdFileSource sdFiles;
+tome::FilesScreen filesScreen(status, sdFiles, fileListing);
 tome::PlaceholderScreen libraryScreen(status, "Library", "Flyleaf comes in Phase 3");
 tome::PlaceholderScreen kiokuScreen(status, "Kioku", "Flashcards come in Phase 4");
 tome::SettingsScreen settingsScreen(status, settings);
@@ -392,6 +400,7 @@ void refreshIfNeeded() {
   Serial.flush();
   // Stop the I/O task first: nothing may use I2C or the panel while shutting down.
   vTaskSuspend(ioTaskHandle);
+  sdFiles.unmount();  // the card's bus pins would otherwise feed it power while asleep
 
   // Sleep screen (the real one, with settings, is step 6): just the picture,
   // no text (user's choice, 2026-12-14).
@@ -455,6 +464,13 @@ void setup() {
   const uint32_t loadUs = micros() - loadStart;
   settingsSaved = settings;
   idle.setTimeout(settings.sleepMs());
+
+  if (auto* room = static_cast<tome::DirEntry*>(
+          heap_caps_malloc(kMaxListed * sizeof(tome::DirEntry), MALLOC_CAP_SPIRAM))) {
+    fileListing = tome::DirListing(room, kMaxListed);
+  } else {
+    Serial.println("Files: no PSRAM for the listing");  // Files then shows every folder as empty
+  }
 
   light.begin();
   if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT1) {  // woken by the Power button

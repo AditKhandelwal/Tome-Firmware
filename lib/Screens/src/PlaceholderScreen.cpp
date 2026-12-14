@@ -9,7 +9,7 @@ namespace tome {
 void PlaceholderScreen::draw(Canvas& canvas) {
   canvas.clear();
   drawStatusBar(canvas, status_, /*withTime=*/true, /*withLine=*/true);
-  canvas.drawText(fonts::NotoSerif32, kMargin, kStatusBarHeight + 56, title_);
+  drawTitle(canvas, title_, true);
   canvas.drawText(fonts::NotoSans24, kMargin, kStatusBarHeight + 104, note_);
 }
 

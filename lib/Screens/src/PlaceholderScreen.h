@@ -19,6 +19,7 @@ class PlaceholderScreen : public Screen {
       : status_(status), title_(title), note_(note) {}
 
   Response onEvent(const InputEvent&) override { return Response::nothing(); }
+  bool hasBackButton() const override { return true; }
   void draw(Canvas& canvas) override;
 
  private:
