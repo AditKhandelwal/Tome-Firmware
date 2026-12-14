@@ -11,6 +11,7 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "AboutScreen.h"
 #include "AppsScreen.h"
 #include "DateTimeScreen.h"
 #include "HomeScreen.h"
@@ -577,6 +578,76 @@ void test_settings_date_row_opens_the_page() {
   savePreview(canvas, "settings.pbm");
 }
 
+// --- About ---
+
+tome::AboutInfo sampleAbout() {
+  tome::AboutInfo info;
+  info.version = "0.2";
+  info.commit = "2698395-dirty";
+  info.display = "UC8279";
+  info.chipModel = "ESP32-S3";
+  info.chipRevision = 2;
+  info.cpuMhz = 240;
+  info.flashMb = 16;
+  info.freeInternalKb = 335;
+  info.freePsramKb = 8189;
+  info.awakeSeconds = 12 * 60 + 3;
+  info.startedBy = "deep-sleep wake";
+  return info;
+}
+
+void test_about_values() {
+  SystemStatus status = charging();  // 64%, charging
+  status.batteryMillivolts = 4120;
+  const tome::AboutInfo info = sampleAbout();
+  char text[48];
+  tome::AboutScreen::value(0, info, status, text, sizeof(text));
+  TEST_ASSERT_EQUAL_STRING("0.2 (2698395-dirty)", text);
+  tome::AboutScreen::value(1, info, status, text, sizeof(text));
+  TEST_ASSERT_EQUAL_STRING("64%, 4.12 V, charging", text);
+  tome::AboutScreen::value(3, info, status, text, sizeof(text));
+  TEST_ASSERT_EQUAL_STRING("ESP32-S3 v0.2, 240 MHz", text);
+  tome::AboutScreen::value(6, info, status, text, sizeof(text));
+  TEST_ASSERT_EQUAL_STRING("12 min 03 s", text);
+  SystemStatus unknown;  // battery not read
+  tome::AboutScreen::value(1, info, unknown, text, sizeof(text));
+  TEST_ASSERT_EQUAL_STRING("unknown", text);
+  status.batteryMillivolts = 4005;
+  status.charging = false;
+  tome::AboutScreen::value(1, info, status, text, sizeof(text));
+  TEST_ASSERT_EQUAL_STRING("64%, 4.00 V", text);
+}
+
+void test_about_rows_fit() {
+  SystemStatus status = charging();
+  status.batteryMillivolts = 4120;
+  tome::AboutInfo info = sampleAbout();
+  info.freeInternalKb = 512;  // the most this chip can have: 512 KB internal, 8 MB PSRAM
+  info.freePsramKb = 8192;
+  char text[48];
+  for (int row = 0; row < tome::AboutScreen::kRows; ++row) {
+    tome::AboutScreen::value(row, info, status, text, sizeof(text));
+    const int w = Canvas::textWidth(tome::fonts::NotoSans24, tome::AboutScreen::label(row)) +
+                  Canvas::textWidth(tome::fonts::NotoSans24Bold, text);
+    TEST_ASSERT_TRUE_MESSAGE(w <= 480 - 2 * tome::kMargin - 16, tome::AboutScreen::label(row));
+  }
+  tome::AboutScreen about(status, info);
+  Canvas canvas = portrait();
+  about.draw(canvas);
+  TEST_ASSERT_FALSE(anyBlack(canvas, {0, 700, 480, 100}));  // fits above the bottom
+  savePreview(canvas, "about.pbm");
+}
+
+void test_settings_about_row_opens_the_page() {
+  SystemStatus status = monday930pm();
+  tome::Settings settings;
+  tome::SettingsScreen screen(status, settings);
+  const Rect row = tome::SettingsScreen::aboutRowArea();
+  const Response r = screen.onEvent(InputEvent::tap(middleX(row), middleY(row)));
+  TEST_ASSERT_EQUAL(Response::Kind::Open, r.kind);
+  TEST_ASSERT_EQUAL(screens::kAbout, r.target);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_shortcuts_open_their_screens);
@@ -611,5 +682,8 @@ int main() {
   RUN_TEST(test_datetime_starts_from_fallback_when_clock_not_set);
   RUN_TEST(test_datetime_layout_and_draw);
   RUN_TEST(test_settings_date_row_opens_the_page);
+  RUN_TEST(test_about_values);
+  RUN_TEST(test_about_rows_fit);
+  RUN_TEST(test_settings_about_row_opens_the_page);
   return UNITY_END();
 }

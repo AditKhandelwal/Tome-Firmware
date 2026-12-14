@@ -40,6 +40,7 @@
 #include <esp_timer.h>
 #include <freertos/queue.h>
 
+#include "AboutScreen.h"
 #include "AppsScreen.h"
 #include "Canvas.h"
 #include "DateTimeScreen.h"
@@ -223,9 +224,13 @@ void readBattery(tome::SystemStatus& s) {
   // Trust the gauge's own %: the voltage table assumes a 4.2 V cell (Phase 1 note).
   if (b.percentageKnown) s.batteryPercent = b.percentage;  // keep the last good value on a failed read
   s.charging = b.chargingKnown && b.charging;
+  if (b.millivoltsKnown) s.batteryMillivolts = b.millivolts;
 }
 
 // True if the screens would show something different (seconds don't count).
+// The voltage is left out on purpose: it wobbles by a few mV at every reading,
+// and redrawing Home for that every 30 s would waste battery. The About page
+// picks up the latest voltage at its next redraw (at least once a minute).
 bool shownDifferently(const tome::SystemStatus& a, const tome::SystemStatus& b) {
   return a.timeValid != b.timeValid || a.now.minute != b.now.minute || a.now.hour != b.now.hour ||
          a.now.day != b.now.day || a.batteryPercent != b.batteryPercent || a.charging != b.charging;
@@ -334,11 +339,21 @@ tome::SettingsScreen settingsScreen(status, settings);
 tome::AppsScreen appsScreen(status);
 tome::ClockSetRequest clockRequest;  // filled by the Date and time page's Save
 tome::DateTimeScreen dateTimeScreen(status, clockRequest);
+tome::AboutInfo aboutInfo;  // filled in setup() and before each About redraw
+tome::AboutScreen aboutScreen(status, aboutInfo);
+
+// Tome's version, set by hand (0.2 = Phase 2); the git commit comes from
+// tools/version.py at build time.
+constexpr char kVersion[] = "0.2";
+#ifndef TOME_COMMIT
+#define TOME_COMMIT "unknown"
+#endif
 tome::QuickSettings quickSettings(status, settings.light);  // the pull-down overlay
 
 // In ScreenIds order: screens[kFiles] is the Files screen, and so on.
 tome::Screen* const screenList[tome::screens::kCount] = {
     &home, &filesScreen, &libraryScreen, &kiokuScreen, &settingsScreen, &appsScreen, &dateTimeScreen,
+    &aboutScreen,
 };
 tome::Navigator navigator(screenList, tome::screens::kCount, tome::screens::kHome);
 
@@ -349,8 +364,16 @@ tome::Canvas makeCanvas() {
                       kRotation);
 }
 
+// The About page's changing numbers (not I2C: plain chip calls, fine in loop()).
+void updateAboutInfo() {
+  aboutInfo.freeInternalKb = ESP.getFreeHeap() / 1024;
+  aboutInfo.freePsramKb = ESP.getFreePsram() / 1024;
+  aboutInfo.awakeSeconds = static_cast<uint32_t>(esp_timer_get_time() / 1000000);
+}
+
 void refreshIfNeeded() {
   const tome::Refresh refresh = navigator.takeRefresh();
+  if (refresh != tome::Refresh::None && navigator.current() == tome::screens::kAbout) updateAboutInfo();
   if (refresh == tome::Refresh::None) return;
   tome::Canvas canvas = makeCanvas();
   navigator.draw(canvas);
@@ -455,6 +478,16 @@ void setup() {
 
   freeink::applyXteinkDisplayController();  // detect this unit's panel controller
   display.begin();
+
+  // The About page's fixed facts.
+  aboutInfo.version = kVersion;
+  aboutInfo.commit = TOME_COMMIT;
+  aboutInfo.display = display.getControllerName();
+  aboutInfo.chipModel = ESP.getChipModel();
+  aboutInfo.chipRevision = ESP.getChipRevision();
+  aboutInfo.cpuMhz = static_cast<int>(ESP.getCpuFreqMHz());
+  aboutInfo.flashMb = static_cast<int>(ESP.getFlashChipSize() / (1024 * 1024));
+  aboutInfo.startedBy = resetReasonName();
 
   input.begin();
   static tome::TouchMapper mapper(display.getDisplayWidth(), display.getDisplayHeight(), kRotation);

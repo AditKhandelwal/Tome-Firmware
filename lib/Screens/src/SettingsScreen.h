@@ -5,7 +5,7 @@
 //             While asleep, show          (later: step 6)
 //   POWER     Sleep after        [-] 5 min [+]
 //   SYSTEM    Date and time               9:30 PM >  (opens the Date and time page)
-//             About                       (later: step 4c)
+//             About                               >  (opens the About page)
 //
 // Rows that work have a solid line under them and a bold value; rows that
 // come later have a dashed line and say when, so the whole layout is there
@@ -34,6 +34,7 @@ class SettingsScreen : public Screen {
   static Rect sleepMinusArea();
   static Rect sleepPlusArea();
   static Rect dateTimeRowArea();
+  static Rect aboutRowArea();
 
  private:
   const SystemStatus& status_;

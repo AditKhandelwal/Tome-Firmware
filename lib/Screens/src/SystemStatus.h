@@ -17,6 +17,8 @@ struct SystemStatus {
   CivilTime now;            // local time from the clock chip
   int batteryPercent = -1;  // 0..100, or -1 if the gauge couldn't be read
   bool charging = false;    // cable plugged in (GPIO21; may stay on when full)
+  int batteryMillivolts = -1;  // cell voltage, or -1 if unknown (About page only: a change in
+                               // it alone doesn't redraw the screen, see main.cpp)
 };
 
 }  // namespace tome

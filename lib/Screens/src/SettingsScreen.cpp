@@ -21,7 +21,7 @@ constexpr int kValueW = 96;   // the value between them
 
 // One line of the list, top to bottom.
 struct Item {
-  enum Kind { Header, Later, SleepAfter, DateTime } kind;
+  enum Kind { Header, Later, SleepAfter, DateTime, About } kind;
   const char* label;
   const char* note;  // Later rows: when it comes
 };
@@ -36,7 +36,7 @@ const Item kItems[] = {
     {Item::SleepAfter, "Sleep after", nullptr},
     {Item::Header, "SYSTEM", nullptr},
     {Item::DateTime, "Date and time", nullptr},
-    {Item::Later, "About", "step 4c"},
+    {Item::About, "About", nullptr},
 };
 constexpr int kItemCount = sizeof(kItems) / sizeof(kItems[0]);
 constexpr int kListTop = 116;
@@ -71,10 +71,12 @@ Rect SettingsScreen::sleepMinusArea() {
 }
 
 Rect SettingsScreen::dateTimeRowArea() { return {0, rowTopOf(Item::DateTime), 480, kRowH}; }
+Rect SettingsScreen::aboutRowArea() { return {0, rowTopOf(Item::About), 480, kRowH}; }
 
 Response SettingsScreen::onEvent(const InputEvent& event) {
   if (event.type != EventType::Tap) return Response::nothing();
   if (dateTimeRowArea().contains(event.x, event.y)) return Response::open(screens::kDateTime);
+  if (aboutRowArea().contains(event.x, event.y)) return Response::open(screens::kAbout);
   if (sleepMinusArea().contains(event.x, event.y) && settings_.sleepChoice > 0) {
     --settings_.sleepChoice;
     return Response::redraw();
@@ -132,6 +134,11 @@ void SettingsScreen::draw(Canvas& canvas) {
         canvas.fillRect(kMargin, bottom - 2, canvas.width() - 2 * kMargin, 2);
         break;
       }
+      case Item::About:
+        canvas.drawText(NotoSans24, kMargin, top + 41, item.label);
+        drawTextRight(canvas, NotoSans24Bold, right, top + 41, ">");
+        canvas.fillRect(kMargin, bottom - 2, canvas.width() - 2 * kMargin, 2);
+        break;
     }
   }
 }

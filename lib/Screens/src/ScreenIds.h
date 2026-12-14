@@ -15,6 +15,7 @@ enum : ScreenId {
   kSettings,
   kApps,
   kDateTime,  // Settings > Date and time
+  kAbout,     // Settings > About
   kCount,  // keep last: how many screens there are
 };
 
