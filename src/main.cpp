@@ -1,28 +1,34 @@
 // Tome firmware entry point.
 //
-// Bring-up test for e-ink refresh modes: how fast FAST / HALF / FULL refreshes
-// are, and how many page turns it takes before ghosting gets annoying.
+// Bring-up test for the frontlight: two touch sliders, Brightness and Warmth.
 //
-//   Right       next page, using the current refresh mode
-//   Left        switch mode: FAST -> HALF -> FULL -> FAST
-//   Home tap    one full refresh (wipes ghosting)
-//   Home hold   "ghosting is annoying now": logs the count since the last full
+//   Tap a bar     set that bar to where you tapped (and select it)
+//   Right / Left  one step up / down on the selected bar
+//                 (steps of 1 below 10%, so the dim end can be set exactly)
+//   Home tap      select the other bar
+//   Home hold     light off / on
 //
-// Pages A and B alternate like page turns. A black box moves every page: it is
-// the worst case for ghosting. Each refresh is timed and logged over serial.
+// The light changes first and the screen refreshes after, so the light
+// responds at once even though the e-ink redraw takes ~0.56 s.
+// Every change is logged over serial.
 //
-// Input comes from Tome's own background task (see the input test, commit
-// 88a7b4f): it turns FreeInk's reports into Tome InputEvents in a queue.
+// FreeInk's FrontlightManager drives the two LED strings with PWM. Its notes
+// say cool = GPIO8 and warm = GPIO9 on the X4 Pro; this test checks that.
+//
+// The refresh test that was here before is in commit 5b75ee8.
 
 #include <Arduino.h>
 #include <BoardConfig.h>
 #include <FreeInkDisplay.h>
+#include <FrontlightManager.h>
 #include <InputManager.h>
 #include <XteinkDetect.h>
 #include <freertos/queue.h>
 
 #include "Canvas.h"
 #include "InputEvent.h"
+#include "Slider.h"
+#include "TouchMapper.h"
 #include "fonts/NotoSerif32.h"
 
 namespace {
@@ -31,12 +37,14 @@ using Mode = freeink::FreeInkDisplay::RefreshMode;
 
 freeink::FreeInkDisplay display(0, 0, 0, 0, 0, 0);  // pins come from BoardConfig::ACTIVE
 InputManager input;
+FrontlightManager light;
 constexpr auto kRotation = tome::Canvas::Rotation::PortraitFlipped;  // upright on the X4 Pro
 const tome::Font& kFont = tome::fonts::NotoSerif32;
 
-// --- Producer: input task (buttons and home key only for this test) ---------------
+// --- Producer: input task (side buttons, home key and taps) -----------------------
 
 QueueHandle_t eventQueue = nullptr;
+tome::TouchMapper* touchMapper = nullptr;
 
 void send(const tome::InputEvent& e) { xQueueSend(eventQueue, &e, 0); }
 
@@ -49,105 +57,114 @@ void inputTask(void*) {
       send(tome::InputEvent::press(tome::Button::Right));
     if (input.wasHomeKeyTapped()) send(tome::InputEvent::press(tome::Button::Home));
     if (input.wasHomeKeyLongPressed()) send(tome::InputEvent::longPress(tome::Button::Home));
+
+    // Taps only. A drag along the bar arrives as a swipe, which this test
+    // ignores (FreeInk's advice: check swipes first, so they don't count as taps).
+    float nx, ny, nx1, ny1;
+    if (input.wasSwipe(nx, ny, nx1, ny1)) {
+      // ignored
+    } else if (input.wasTouchTap(nx, ny)) {
+      int x, y;
+      touchMapper->toLogical(nx, ny, x, y);
+      send(tome::InputEvent::tap(x, y));
+    }
     vTaskDelay(pdMS_TO_TICKS(15));
-  }
-}
-
-// --- Test pages --------------------------------------------------------------------
-
-const char* const kPageA[] = {
-    "The lighthouse keeper",  "climbed the narrow stairs",
-    "each night at dusk. He",  "counted every step, and",
-    "the count never changed:", "one hundred and twelve.",
-    "Ships passed in the dark", "without knowing his name,",
-    "but they knew his light,", "and that was enough.",
-};
-const char* const kPageB[] = {
-    "In the morning the sea",  "was flat and grey, and",
-    "gulls argued over the",   "harbor wall. He made tea",
-    "in a dented kettle and",  "wrote one line in the",
-    "logbook: All quiet. Then", "he slept until noon,",
-    "dreaming of stairs that", "went on forever.",
-};
-constexpr int kLines = sizeof(kPageA) / sizeof(kPageA[0]);
-
-const char* modeName(Mode m) {
-  switch (m) {
-    case freeink::FreeInkDisplay::FAST_REFRESH: return "FAST";
-    case freeink::FreeInkDisplay::HALF_REFRESH: return "HALF";
-    case freeink::FreeInkDisplay::FULL_REFRESH: return "FULL";
-  }
-  return "?";
-}
-
-Mode nextMode(Mode m) {
-  switch (m) {
-    case freeink::FreeInkDisplay::FAST_REFRESH: return freeink::FreeInkDisplay::HALF_REFRESH;
-    case freeink::FreeInkDisplay::HALF_REFRESH: return freeink::FreeInkDisplay::FULL_REFRESH;
-    default: return freeink::FreeInkDisplay::FAST_REFRESH;
   }
 }
 
 // --- Test state --------------------------------------------------------------------
 
-Mode mode = freeink::FreeInkDisplay::FAST_REFRESH;
-int pageNumber = 0;        // even = page A, odd = page B
-int sinceFull = 0;         // refreshes since the last FULL
-unsigned long lastMs = 0;  // how long the last refresh took
+enum Bar { BrightnessBar = 0, WarmthBar = 1 };
+
+const tome::Slider kBars[2] = {
+    {40, 200, 400, 60},  // Brightness
+    {40, 410, 400, 60},  // Warmth (0 = cool, 100 = warm)
+};
+constexpr int kTapSlack = 30;  // fingers land ~20 px off on this screen
+
+int values[2] = {30, 50};  // brightness %, warmth %
+Bar selected = BrightnessBar;
+bool lightOn = true;
+
+// Send the current values to the LEDs.
+void applyLight(const char* via) {
+  light.setColorTemperature(static_cast<uint8_t>(values[WarmthBar]));
+  light.setBrightness(static_cast<uint8_t>(lightOn ? values[BrightnessBar] : 0));
+  Serial.printf("LIGHT brightness=%d warmth=%d on=%d via=%s\n", values[BrightnessBar],
+                values[WarmthBar], lightOn ? 1 : 0, via);
+}
+
+// --- Drawing -----------------------------------------------------------------------
 
 void fillRect(tome::Canvas& canvas, int x, int y, int w, int h) {
   for (int yy = y; yy < y + h; ++yy)
     for (int xx = x; xx < x + w; ++xx) canvas.setPixel(xx, yy, true);
 }
 
-void drawPage(tome::Canvas& canvas) {
-  const char* const* page = (pageNumber % 2 == 0) ? kPageA : kPageB;
-  int y = 60;
-  for (int i = 0; i < kLines; ++i) {
-    canvas.drawText(kFont, 30, y, page[i]);
-    y += kFont.lineHeight;
-  }
-  // The moving black box: a new spot every page, so old spots can ghost.
-  const int boxX = 30 + (pageNumber * 97) % 300;
-  const int boxY = 520 + (pageNumber * 53) % 140;
-  fillRect(canvas, boxX, boxY, 120, 60);
-
-  char footer[48];
-  snprintf(footer, sizeof(footer), "%s  %lu ms  #%d  p%d", modeName(mode), lastMs, sinceFull,
-           pageNumber + 1);
-  for (int x = 30; x < canvas.width() - 30; ++x) canvas.setPixel(x, 730, true);
-  canvas.drawText(kFont, 30, 775, footer);
+// A bar: a 3 px outline, filled from the left up to the value.
+void drawBar(tome::Canvas& canvas, const tome::Slider& s, int value) {
+  constexpr int t = 3;
+  fillRect(canvas, s.x, s.y, s.width, t);                 // top
+  fillRect(canvas, s.x, s.y + s.height - t, s.width, t);  // bottom
+  fillRect(canvas, s.x, s.y, t, s.height);                // left
+  fillRect(canvas, s.x + s.width - t, s.y, t, s.height);  // right
+  fillRect(canvas, s.x, s.y, s.fillWidth(value), s.height);
 }
 
-// Draw the page and refresh with `refreshMode`, timing how long it takes.
-void show(Mode refreshMode) {
+void show(Mode mode = freeink::FreeInkDisplay::FAST_REFRESH) {
   tome::Canvas canvas(display.getFrameBuffer(), display.getDisplayWidth(),
                       display.getDisplayHeight(), kRotation);
   canvas.clear();
-  drawPage(canvas);
-  const unsigned long start = millis();
-  display.displayBuffer(refreshMode);
-  lastMs = millis() - start;
-  sinceFull = (refreshMode == freeink::FreeInkDisplay::FULL_REFRESH) ? 0 : sinceFull + 1;
-  Serial.printf("REFRESH mode=%s ms=%lu sinceFull=%d page=%d\n", modeName(refreshMode), lastMs,
-                sinceFull, pageNumber + 1);
-  // The footer shows the time of the previous refresh; this one is in the log.
+  canvas.drawText(kFont, 40, 70, "Frontlight test");
+
+  char label[40];
+  snprintf(label, sizeof(label), "%sBrightness %d%%", selected == BrightnessBar ? "> " : "",
+           values[BrightnessBar]);
+  canvas.drawText(kFont, 40, 180, label);
+  drawBar(canvas, kBars[BrightnessBar], values[BrightnessBar]);
+
+  snprintf(label, sizeof(label), "%sWarmth %d%%", selected == WarmthBar ? "> " : "",
+           values[WarmthBar]);
+  canvas.drawText(kFont, 40, 390, label);
+  drawBar(canvas, kBars[WarmthBar], values[WarmthBar]);
+  canvas.drawText(kFont, 40, 510, "cool");
+  canvas.drawText(kFont, 440 - tome::Canvas::textWidth(kFont, "warm"), 510, "warm");
+
+  canvas.drawText(kFont, 40, 600, lightOn ? "Light: on" : "Light: off");
+  canvas.drawText(kFont, 40, 700, "Tap a bar, or Left/Right");
+  canvas.drawText(kFont, 40, 750, "Home: switch  Hold: off");
+
+  display.displayBuffer(mode);
 }
 
+// --- Consumer ----------------------------------------------------------------------
+
 void handle(const tome::InputEvent& e) {
-  if (e.type == tome::EventType::ButtonPress && e.button == tome::Button::Right) {
-    ++pageNumber;
-    show(mode);
-  } else if (e.type == tome::EventType::ButtonPress && e.button == tome::Button::Left) {
-    mode = nextMode(mode);
-    Serial.printf("MODE %s\n", modeName(mode));
-    show(mode);
+  if (e.type == tome::EventType::Tap) {
+    for (int b = 0; b < 2; ++b) {
+      if (!kBars[b].contains(e.x, e.y, kTapSlack)) continue;
+      selected = static_cast<Bar>(b);
+      values[b] = kBars[b].valueAt(e.x);
+      if (b == BrightnessBar) lightOn = true;  // touching brightness turns the light on
+      Serial.printf("TAP x=%d y=%d -> bar=%d value=%d\n", e.x, e.y, b, values[b]);
+      applyLight("tap");
+      show();
+      return;
+    }
+    Serial.printf("TAP x=%d y=%d (not on a bar)\n", e.x, e.y);
+  } else if (e.type == tome::EventType::ButtonPress &&
+             (e.button == tome::Button::Right || e.button == tome::Button::Left)) {
+    values[selected] = tome::stepPercent(values[selected], e.button == tome::Button::Right);
+    if (selected == BrightnessBar) lightOn = true;
+    applyLight("button");
+    show();
   } else if (e.type == tome::EventType::ButtonPress && e.button == tome::Button::Home) {
-    Serial.println("CLEAN full refresh");
-    show(freeink::FreeInkDisplay::FULL_REFRESH);
+    selected = (selected == BrightnessBar) ? WarmthBar : BrightnessBar;
+    show();
   } else if (e.type == tome::EventType::ButtonLongPress && e.button == tome::Button::Home) {
-    Serial.printf("GHOST annoying: mode=%s after %d refreshes since full\n", modeName(mode),
-                  sinceFull);
+    lightOn = !lightOn;
+    applyLight("hold");
+    show();
   }
 }
 
@@ -157,24 +174,28 @@ void setup() {
   BoardConfig::holdPowerRails();
   Serial.begin(115200);
   delay(1500);  // give the computer a moment to open the USB serial port
-  Serial.println("Tome: booting (refresh test)");
+  Serial.println("Tome: booting (frontlight test)");
 
   freeink::applyXteinkDisplayController();
   display.begin();
-  Serial.printf("Tome: display controller %s\n",
-                display.getControllerName() ? display.getControllerName() : "unknown");
 
   input.begin();
+  static tome::TouchMapper mapper(display.getDisplayWidth(), display.getDisplayHeight(), kRotation);
+  touchMapper = &mapper;
   eventQueue = xQueueCreate(32, sizeof(tome::InputEvent));
   xTaskCreate(inputTask, "tome_input", 4096, nullptr, 2, nullptr);
 
-  show(freeink::FreeInkDisplay::FULL_REFRESH);
-  Serial.println("Tome: ready. Right = next page, Left = mode, Home = clean, hold Home = ghosting annoying");
+  light.begin();
+  Serial.printf("Tome: frontlight present=%d warm/cool=%d\n", light.present() ? 1 : 0,
+                light.hasColorTemperature() ? 1 : 0);
+  applyLight("boot");
+
+  show(freeink::FreeInkDisplay::FULL_REFRESH);  // start from a clean screen
+  Serial.println("Tome: ready");
 }
 
 void loop() {
   tome::InputEvent e;
-  // Handle one event at a time: each page turn is its own timed refresh.
   if (xQueueReceive(eventQueue, &e, 0) == pdTRUE) handle(e);
   delay(10);
 }

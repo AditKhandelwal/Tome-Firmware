@@ -1,0 +1,596 @@
+﻿[reset sent to COM3]
+[watching COM3, Ctrl+C to stop]
+Tome: booting (frontlight test)
+[1522] [XTDET] NVS hw_calib/screenType: not set
+[1642] [XTDET] bus probe VER=00 00 02 00 00 FLG=13 -> UltraChip
+[1642] [XTDET] MTP[0x000..0x02F]: A5 A5 1F 00 25 25 3C 00 97 02 02 03 20 02 58 00 00 00 00 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 05 0A 0F 14 50 5F 64 7F
+[1643] [XTDET] promoted SSD1677 -> UC8279 800x480 (LUT_VER=02)
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] begin: attached gpio=8 warm=9 ok=1
+Tome: frontlight present=1 warm/cool=1
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=69 warmDuty=70 lit=1
+LIGHT brightness=30 warmth=50 on=1 via=boot
+[2028]   Wait complete:  8279x4_PON (40 ms)
+[3390]   Wait complete:  8279x4_DRF (1361 ms)
+Tome: ready
+TAP x=53 y=455 -> bar=1 value=3
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=135 warmDuty=4 lit=1
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=135 warmDuty=4 lit=1
+LIGHT brightness=30 warmth=3 on=1 via=tap
+[21467]   Wait complete:  8279x4_DRF (488 ms)
+[connection dropped, waiting for it to come back]
+TAP x=130 y=461 -> bar=1 value=23
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=107 warmDuty=32 lit=1
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=107 warmDuty=32 lit=1
+LIGHT brightness=30 warmth=23 on=1 via=tap
+[43058]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=322 y=453 -> bar=1 value=71
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=40 warmDuty=99 lit=1
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=40 warmDuty=99 lit=1
+LIGHT brightness=30 warmth=71 on=1 via=tap
+[43653]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=430 y=438 -> bar=1 value=98
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=3 warmDuty=136 lit=1
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=3 warmDuty=136 lit=1
+LIGHT brightness=30 warmth=98 on=1 via=tap
+[44261]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=448 y=428 -> bar=1 value=100
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=0 warmDuty=139 lit=1
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=0 warmDuty=139 lit=1
+LIGHT brightness=30 warmth=100 on=1 via=tap
+[44929]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=136 y=441 -> bar=1 value=24
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=106 warmDuty=33 lit=1
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=106 warmDuty=33 lit=1
+LIGHT brightness=30 warmth=24 on=1 via=tap
+[46509]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=83 y=427 -> bar=1 value=11
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=124 warmDuty=15 lit=1
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=124 warmDuty=15 lit=1
+LIGHT brightness=30 warmth=11 on=1 via=tap
+[47099]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=67 y=441 -> bar=1 value=7
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=129 warmDuty=10 lit=1
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=129 warmDuty=10 lit=1
+LIGHT brightness=30 warmth=7 on=1 via=tap
+[47687]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=144 y=461 -> bar=1 value=26
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=103 warmDuty=36 lit=1
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=103 warmDuty=36 lit=1
+LIGHT brightness=30 warmth=26 on=1 via=tap
+[48277]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=252 y=438 -> bar=1 value=53
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=65 warmDuty=74 lit=1
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=65 warmDuty=74 lit=1
+LIGHT brightness=30 warmth=53 on=1 via=tap
+[48869]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=337 y=438 -> bar=1 value=74
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=36 warmDuty=103 lit=1
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=36 warmDuty=103 lit=1
+LIGHT brightness=30 warmth=74 on=1 via=tap
+[49463]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=419 y=429 -> bar=1 value=95
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=7 warmDuty=132 lit=1
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=7 warmDuty=132 lit=1
+LIGHT brightness=30 warmth=95 on=1 via=tap
+[50059]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=112 y=578 (not on a bar)
+TAP x=157 y=587 (not on a bar)
+TAP x=82 y=429 -> bar=1 value=11
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=124 warmDuty=15 lit=1
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=124 warmDuty=15 lit=1
+LIGHT brightness=30 warmth=11 on=1 via=tap
+[52127]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=40 y=448 -> bar=1 value=0
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=139 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=139 warmDuty=0 lit=1
+LIGHT brightness=30 warmth=0 on=1 via=tap
+[52715]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=270 y=238 -> bar=0 value=58
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=139 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=58 level=147 totalDuty=415 coolDuty=415 warmDuty=0 lit=1
+LIGHT brightness=58 warmth=0 on=1 via=tap
+[57005]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=446 y=239 -> bar=0 value=100
+[I][FrontlightMgr] apply: brightness=58 level=147 totalDuty=415 coolDuty=415 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=100 level=255 totalDuty=1023 coolDuty=1023 warmDuty=0 lit=1
+LIGHT brightness=100 warmth=0 on=1 via=tap
+[57599]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=103 y=236 -> bar=0 value=16
+[I][FrontlightMgr] apply: brightness=100 level=255 totalDuty=1023 coolDuty=1023 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=16 level=40 totalDuty=49 coolDuty=49 warmDuty=0 lit=1
+LIGHT brightness=16 warmth=0 on=1 via=tap
+[58555]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=76 y=240 -> bar=0 value=9
+[I][FrontlightMgr] apply: brightness=16 level=40 totalDuty=49 coolDuty=49 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=9 level=22 totalDuty=19 coolDuty=19 warmDuty=0 lit=1
+LIGHT brightness=9 warmth=0 on=1 via=tap
+[59141]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=67 y=236 -> bar=0 value=7
+[I][FrontlightMgr] apply: brightness=9 level=22 totalDuty=19 coolDuty=19 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=7 level=17 totalDuty=13 coolDuty=13 warmDuty=0 lit=1
+LIGHT brightness=7 warmth=0 on=1 via=tap
+[59726]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=49 y=247 -> bar=0 value=2
+[I][FrontlightMgr] apply: brightness=7 level=17 totalDuty=13 coolDuty=13 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=2 level=5 totalDuty=2 coolDuty=2 warmDuty=0 lit=1
+LIGHT brightness=2 warmth=0 on=1 via=tap
+[60331]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=43 y=233 -> bar=0 value=1
+[I][FrontlightMgr] apply: brightness=2 level=5 totalDuty=2 coolDuty=2 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=1 level=2 totalDuty=1 coolDuty=1 warmDuty=0 lit=1
+LIGHT brightness=1 warmth=0 on=1 via=tap
+[63026]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=98 y=220 -> bar=0 value=15
+[I][FrontlightMgr] apply: brightness=1 level=2 totalDuty=1 coolDuty=1 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=15 level=38 totalDuty=44 coolDuty=44 warmDuty=0 lit=1
+LIGHT brightness=15 warmth=0 on=1 via=tap
+[63612]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=73 y=244 -> bar=0 value=8
+[I][FrontlightMgr] apply: brightness=15 level=38 totalDuty=44 coolDuty=44 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=8 level=20 totalDuty=16 coolDuty=16 warmDuty=0 lit=1
+LIGHT brightness=8 warmth=0 on=1 via=tap
+[64327]   Wait complete:  8279x4_DRF (487 ms)
+TAP x=49 y=239 -> bar=0 value=2
+[I][FrontlightMgr] apply: brightness=8 level=20 totalDuty=16 coolDuty=16 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=2 level=5 totalDuty=2 coolDuty=2 warmDuty=0 lit=1
+LIGHT brightness=2 warmth=0 on=1 via=tap
+[65832]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=55 y=238 -> bar=0 value=4
+[I][FrontlightMgr] apply: brightness=2 level=5 totalDuty=2 coolDuty=2 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=4 level=10 totalDuty=5 coolDuty=5 warmDuty=0 lit=1
+LIGHT brightness=4 warmth=0 on=1 via=tap
+[66887]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=92 y=238 -> bar=0 value=13
+[I][FrontlightMgr] apply: brightness=4 level=10 totalDuty=5 coolDuty=5 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=13 level=33 totalDuty=35 coolDuty=35 warmDuty=0 lit=1
+LIGHT brightness=13 warmth=0 on=1 via=tap
+[67473]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=75 y=234 -> bar=0 value=9
+[I][FrontlightMgr] apply: brightness=13 level=33 totalDuty=35 coolDuty=35 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=9 level=22 totalDuty=19 coolDuty=19 warmDuty=0 lit=1
+LIGHT brightness=9 warmth=0 on=1 via=tap
+[70899]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=46 y=231 -> bar=0 value=2
+[I][FrontlightMgr] apply: brightness=9 level=22 totalDuty=19 coolDuty=19 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=2 level=5 totalDuty=2 coolDuty=2 warmDuty=0 lit=1
+LIGHT brightness=2 warmth=0 on=1 via=tap
+[75974]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=27 y=217 -> bar=0 value=0
+[I][FrontlightMgr] apply: brightness=2 level=5 totalDuty=2 coolDuty=2 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+LIGHT brightness=0 warmth=0 on=1 via=tap
+[76859]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=40 y=223 -> bar=0 value=0
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+LIGHT brightness=0 warmth=0 on=1 via=tap
+[79824]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=52 y=233 -> bar=0 value=3
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=3 level=7 totalDuty=3 coolDuty=3 warmDuty=0 lit=1
+LIGHT brightness=3 warmth=0 on=1 via=tap
+[80409]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=29 y=222 -> bar=0 value=0
+[I][FrontlightMgr] apply: brightness=3 level=7 totalDuty=3 coolDuty=3 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+LIGHT brightness=0 warmth=0 on=1 via=tap
+[82414]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=40 y=243 -> bar=0 value=0
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+LIGHT brightness=0 warmth=0 on=1 via=tap
+[82999]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=24 y=232 -> bar=0 value=0
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+LIGHT brightness=0 warmth=0 on=1 via=tap
+[83583]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=36 y=236 -> bar=0 value=0
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+LIGHT brightness=0 warmth=0 on=1 via=tap
+[84168]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=38 y=231 -> bar=0 value=0
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+LIGHT brightness=0 warmth=0 on=1 via=tap
+[84753]   Wait complete:  8279x4_DRF (489 ms)
+TAP x=42 y=230 -> bar=0 value=1
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=1 level=2 totalDuty=1 coolDuty=1 warmDuty=0 lit=1
+LIGHT brightness=1 warmth=0 on=1 via=tap
+[85338]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=52 y=235 -> bar=0 value=3
+[I][FrontlightMgr] apply: brightness=1 level=2 totalDuty=1 coolDuty=1 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=3 level=7 totalDuty=3 coolDuty=3 warmDuty=0 lit=1
+LIGHT brightness=3 warmth=0 on=1 via=tap
+[85923]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=78 y=224 -> bar=0 value=10
+[I][FrontlightMgr] apply: brightness=3 level=7 totalDuty=3 coolDuty=3 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=10 level=25 totalDuty=23 coolDuty=23 warmDuty=0 lit=1
+LIGHT brightness=10 warmth=0 on=1 via=tap
+[87669]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=118 y=233 -> bar=0 value=20
+[I][FrontlightMgr] apply: brightness=10 level=25 totalDuty=23 coolDuty=23 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=20 level=51 totalDuty=71 coolDuty=71 warmDuty=0 lit=1
+LIGHT brightness=20 warmth=0 on=1 via=tap
+[103247]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=161 y=242 -> bar=0 value=30
+[I][FrontlightMgr] apply: brightness=20 level=51 totalDuty=71 coolDuty=71 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=139 warmDuty=0 lit=1
+LIGHT brightness=30 warmth=0 on=1 via=tap
+[103835]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=200 y=242 -> bar=0 value=40
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=139 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=40 level=102 totalDuty=224 coolDuty=224 warmDuty=0 lit=1
+LIGHT brightness=40 warmth=0 on=1 via=tap
+[104464]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=225 y=236 -> bar=0 value=46
+[I][FrontlightMgr] apply: brightness=40 level=102 totalDuty=224 coolDuty=224 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=46 level=117 totalDuty=283 coolDuty=283 warmDuty=0 lit=1
+LIGHT brightness=46 warmth=0 on=1 via=tap
+[105053]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=239 y=235 -> bar=0 value=50
+[I][FrontlightMgr] apply: brightness=46 level=117 totalDuty=283 coolDuty=283 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=50 level=127 totalDuty=325 coolDuty=325 warmDuty=0 lit=1
+LIGHT brightness=50 warmth=0 on=1 via=tap
+[105884]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=337 y=229 -> bar=0 value=74
+[I][FrontlightMgr] apply: brightness=50 level=127 totalDuty=325 coolDuty=325 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=74 level=188 totalDuty=621 coolDuty=621 warmDuty=0 lit=1
+LIGHT brightness=74 warmth=0 on=1 via=tap
+[107405]   Wait complete:  8279x4_DRF (487 ms)
+TAP x=435 y=235 -> bar=0 value=99
+[I][FrontlightMgr] apply: brightness=74 level=188 totalDuty=621 coolDuty=621 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=99 level=252 totalDuty=1006 coolDuty=1006 warmDuty=0 lit=1
+LIGHT brightness=99 warmth=0 on=1 via=tap
+[108429]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=241 y=228 -> bar=0 value=50
+[I][FrontlightMgr] apply: brightness=99 level=252 totalDuty=1006 coolDuty=1006 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=50 level=127 totalDuty=325 coolDuty=325 warmDuty=0 lit=1
+LIGHT brightness=50 warmth=0 on=1 via=tap
+[109458]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=131 y=227 -> bar=0 value=23
+[I][FrontlightMgr] apply: brightness=50 level=127 totalDuty=325 coolDuty=325 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=23 level=58 totalDuty=90 coolDuty=90 warmDuty=0 lit=1
+LIGHT brightness=23 warmth=0 on=1 via=tap
+[110045]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=6 y=202 (not on a bar)
+TAP x=182 y=233 -> bar=0 value=36
+[I][FrontlightMgr] apply: brightness=23 level=58 totalDuty=90 coolDuty=90 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=36 level=91 totalDuty=189 coolDuty=189 warmDuty=0 lit=1
+LIGHT brightness=36 warmth=0 on=1 via=tap
+[111973]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=229 y=243 -> bar=0 value=47
+[I][FrontlightMgr] apply: brightness=36 level=91 totalDuty=189 coolDuty=189 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=47 level=119 totalDuty=293 coolDuty=293 warmDuty=0 lit=1
+LIGHT brightness=47 warmth=0 on=1 via=tap
+[112562]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=262 y=245 -> bar=0 value=56
+[I][FrontlightMgr] apply: brightness=47 level=119 totalDuty=293 coolDuty=293 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=56 level=142 totalDuty=392 coolDuty=392 warmDuty=0 lit=1
+LIGHT brightness=56 warmth=0 on=1 via=tap
+[113152]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=312 y=241 -> bar=0 value=68
+[I][FrontlightMgr] apply: brightness=56 level=142 totalDuty=392 coolDuty=392 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=68 level=173 totalDuty=540 coolDuty=540 warmDuty=0 lit=1
+LIGHT brightness=68 warmth=0 on=1 via=tap
+[114533]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=367 y=243 -> bar=0 value=82
+[I][FrontlightMgr] apply: brightness=68 level=173 totalDuty=540 coolDuty=540 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=82 level=209 totalDuty=737 coolDuty=737 warmDuty=0 lit=1
+LIGHT brightness=82 warmth=0 on=1 via=tap
+[115125]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=404 y=249 -> bar=0 value=91
+[I][FrontlightMgr] apply: brightness=82 level=209 totalDuty=737 coolDuty=737 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=91 level=232 totalDuty=875 coolDuty=875 warmDuty=0 lit=1
+LIGHT brightness=91 warmth=0 on=1 via=tap
+[115718]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=1
+46 y=244 -> bar=0 value=27
+[I][FrontlightMgr] apply: brightness=91 level=232 totalDuty=875 coolDuty=875 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=27 level=68 totalDuty=117 coolDuty=117 warmDuty=0 lit=1
+LIGHT brightness=27 warmth=0 on=1 via=tap
+[116305]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=246 y=227 -> bar=0 value=52
+[I][FrontlightMgr] apply: brightness=27 level=68 totalDuty=117 coolDuty=117 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=52 level=132 totalDuty=347 coolDuty=347 warmDuty=0 lit=1
+LIGHT brightness=52 warmth=0 on=1 via=tap
+[169835]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=119 y=235 -> bar=0 value=20
+[I][FrontlightMgr] apply: brightness=52 level=132 totalDuty=347 coolDuty=347 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=20 level=51 totalDuty=71 coolDuty=71 warmDuty=0 lit=1
+LIGHT brightness=20 warmth=0 on=1 via=tap
+[171882]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=301 y=459 -> bar=1 value=65
+[I][FrontlightMgr] apply: brightness=20 level=51 totalDuty=71 coolDuty=25 warmDuty=46 lit=1
+[I][FrontlightMgr] apply: brightness=20 level=51 totalDuty=71 coolDuty=25 warmDuty=46 lit=1
+LIGHT brightness=20 warmth=65 on=1 via=tap
+[186264]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=396 y=447 -> bar=1 value=89
+[I][FrontlightMgr] apply: brightness=20 level=51 totalDuty=71 coolDuty=8 warmDuty=63 lit=1
+[I][FrontlightMgr] apply: brightness=20 level=51 totalDuty=71 coolDuty=8 warmDuty=63 lit=1
+LIGHT brightness=20 warmth=89 on=1 via=tap
+[186858]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=438 y=450 -> bar=1 value=100
+[I][FrontlightMgr] apply: brightness=20 level=51 totalDuty=71 coolDuty=0 warmDuty=71 lit=1
+[I][FrontlightMgr] apply: brightness=20 level=51 totalDuty=71 coolDuty=0 warmDuty=71 lit=1
+LIGHT brightness=20 warmth=100 on=1 via=tap
+[187453]   Wait complete:  8279x4_DRF (487 ms)
+TAP x=82 y=243 -> bar=0 value=11
+[I][FrontlightMgr] apply: brightness=20 level=51 totalDuty=71 coolDuty=0 warmDuty=71 lit=1
+[I][FrontlightMgr] apply: brightness=11 level=28 totalDuty=26 coolDuty=0 warmDuty=26 lit=1
+LIGHT brightness=11 warmth=100 on=1 via=tap
+[188439]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=35 y=222 -> bar=0 value=0
+[I][FrontlightMgr] apply: brightness=11 level=28 totalDuty=26 coolDuty=0 warmDuty=26 lit=1
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+LIGHT brightness=0 warmth=100 on=1 via=tap
+[189032]   Wait complete:  8279x4_DRF (487 ms)
+TAP x=45 y=234 -> bar=0 value=1
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=1 level=2 totalDuty=1 coolDuty=0 warmDuty=1 lit=1
+LIGHT brightness=1 warmth=100 on=1 via=tap
+[190286]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=126 y=433 -> bar=1 value=22
+[I][FrontlightMgr] apply: brightness=1 level=2 totalDuty=1 coolDuty=1 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=1 level=2 totalDuty=1 coolDuty=1 warmDuty=0 lit=1
+LIGHT brightness=1 warmth=22 on=1 via=tap
+[191563]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=76 y=450 -> bar=1 value=9
+[I][FrontlightMgr] apply: brightness=1 level=2 totalDuty=1 coolDuty=1 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=1 level=2 totalDuty=1 coolDuty=1 warmDuty=0 lit=1
+LIGHT brightness=1 warmth=9 on=1 via=tap
+[192178]   Wait complete:  8279x4_DRF (487 ms)
+TAP x=288 y=435 -> bar=1 value=62
+[I][FrontlightMgr] apply: brightness=1 level=2 totalDuty=1 coolDuty=0 warmDuty=1 lit=1
+[I][FrontlightMgr] apply: brightness=1 level=2 totalDuty=1 coolDuty=0 warmDuty=1 lit=1
+LIGHT brightness=1 warmth=62 on=1 via=tap
+[193658]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=379 y=432 -> bar=1 value=85
+[I][FrontlightMgr] apply: brightness=1 level=2 totalDuty=1 coolDuty=0 warmDuty=1 lit=1
+[I][FrontlightMgr] apply: brightness=1 level=2 totalDuty=1 coolDuty=0 warmDuty=1 lit=1
+LIGHT brightness=1 warmth=85 on=1 via=tap
+[194250]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=157 y=431 -> bar=1 value=29
+[I][FrontlightMgr] apply: brightness=1 level=2 totalDuty=1 coolDuty=1 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=1 level=2 totalDuty=1 coolDuty=1 warmDuty=0 lit=1
+LIGHT brightness=1 warmth=29 on=1 via=tap
+[194837]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=342 y=245 -> bar=0 value=76
+[I][FrontlightMgr] apply: brightness=1 level=2 totalDuty=1 coolDuty=1 warmDuty=0 lit=1
+[I][FrontlightMgr] apply: brightness=76 level=193 totalDuty=650 coolDuty=461 warmDuty=189 lit=1
+LIGHT brightness=76 warmth=29 on=1 via=tap
+[195551]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=411 y=236 -> bar=0 value=93
+[I][FrontlightMgr] apply: brightness=76 level=193 totalDuty=650 coolDuty=461 warmDuty=189 lit=1
+[I][FrontlightMgr] apply: brightness=93 level=237 totalDuty=907 coolDuty=644 warmDuty=263 lit=1
+LIGHT brightness=93 warmth=29 on=1 via=tap
+[196147]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=431 y=234 -> bar=0 value=98
+[I][FrontlightMgr] apply: brightness=93 level=237 totalDuty=907 coolDuty=644 warmDuty=263 lit=1
+[I][FrontlightMgr] apply: brightness=98 level=249 totalDuty=989 coolDuty=702 warmDuty=287 lit=1
+LIGHT brightness=98 warmth=29 on=1 via=tap
+[196973]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=384 y=451 -> bar=1 value=86
+[I][FrontlightMgr] apply: brightness=98 level=249 totalDuty=989 coolDuty=138 warmDuty=851 lit=1
+[I][FrontlightMgr] apply: brightness=98 level=249 totalDuty=989 coolDuty=138 warmDuty=851 lit=1
+LIGHT brightness=98 warmth=86 on=1 via=tap
+[197734]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=438 y=450 -> bar=1 value=100
+[I][FrontlightMgr] apply: brightness=98 level=249 totalDuty=989 coolDuty=0 warmDuty=989 lit=1
+[I][FrontlightMgr] apply: brightness=98 level=249 totalDuty=989 coolDuty=0 warmDuty=989 lit=1
+LIGHT brightness=98 warmth=100 on=1 via=tap
+[198336]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=446 y=249 -> bar=0 value=100
+[I][FrontlightMgr] apply: brightness=98 level=249 totalDuty=989 coolDuty=0 warmDuty=989 lit=1
+[I][FrontlightMgr] apply: brightness=100 level=255 totalDuty=1023 coolDuty=0 warmDuty=1023 lit=1
+LIGHT brightness=100 warmth=100 on=1 via=tap
+[200209]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=235 y=238 -> bar=0 value=49
+[I][FrontlightMgr] apply: brightness=100 level=255 totalDuty=1023 coolDuty=0 warmDuty=1023 lit=1
+[I][FrontlightMgr] apply: brightness=49 level=124 totalDuty=314 coolDuty=0 warmDuty=314 lit=1
+LIGHT brightness=49 warmth=100 on=1 via=tap
+[201367]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=109 y=230 -> bar=0 value=17
+[I][FrontlightMgr] apply: brightness=49 level=124 totalDuty=314 coolDuty=0 warmDuty=314 lit=1
+[I][FrontlightMgr] apply: brightness=17 level=43 totalDuty=54 coolDuty=0 warmDuty=54 lit=1
+LIGHT brightness=17 warmth=100 on=1 via=tap
+[202092]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=137 y=456 -> bar=1 value=24
+[I][FrontlightMgr] apply: brightness=17 level=43 totalDuty=54 coolDuty=41 warmDuty=13 lit=1
+[I][FrontlightMgr] apply: brightness=17 level=43 totalDuty=54 coolDuty=41 warmDuty=13 lit=1
+LIGHT brightness=17 warmth=24 on=1 via=tap
+[202700]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=202 y=240 -> bar=0 value=41
+[I][FrontlightMgr] apply: brightness=17 level=43 totalDuty=54 coolDuty=41 warmDuty=13 lit=1
+[I][FrontlightMgr] apply: brightness=41 level=104 totalDuty=234 coolDuty=178 warmDuty=56 lit=1
+LIGHT brightness=41 warmth=24 on=1 via=tap
+[203671]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=281 y=250 -> bar=0 value=60
+[I][FrontlightMgr] apply: brightness=41 level=104 totalDuty=234 coolDuty=178 warmDuty=56 lit=1
+[I][FrontlightMgr] apply: brightness=60 level=153 totalDuty=439 coolDuty=334 warmDuty=105 lit=1
+LIGHT brightness=60 warmth=24 on=1 via=tap
+[204263]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=197 y=435 -> bar=1 value=39
+[I][FrontlightMgr] apply: brightness=60 level=153 totalDuty=439 coolDuty=268 warmDuty=171 lit=1
+[I][FrontlightMgr] apply: brightness=60 level=153 totalDuty=439 coolDuty=268 warmDuty=171 lit=1
+LIGHT brightness=60 warmth=39 on=1 via=tap
+[204857]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=112 y=436 -> bar=1 value=18
+[I][FrontlightMgr] apply: brightness=60 level=153 totalDuty=439 coolDuty=360 warmDuty=79 lit=1
+[I][FrontlightMgr] apply: brightness=60 level=153 totalDuty=439 coolDuty=360 warmDuty=79 lit=1
+LIGHT brightness=60 warmth=18 on=1 via=tap
+[205539]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=68 y=457 -> bar=1 value=7
+[I][FrontlightMgr] apply: brightness=60 level=153 totalDuty=439 coolDuty=408 warmDuty=31 lit=1
+[I][FrontlightMgr] apply: brightness=60 level=153 totalDuty=439 coolDuty=408 warmDuty=31 lit=1
+LIGHT brightness=60 warmth=7 on=1 via=tap
+[206360]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=256 y=469 -> bar=1 value=54
+[I][FrontlightMgr] apply: brightness=60 level=153 totalDuty=439 coolDuty=202 warmDuty=237 lit=1
+[I][FrontlightMgr] apply: brightness=60 level=153 totalDuty=439 coolDuty=202 warmDuty=237 lit=1
+LIGHT brightness=60 warmth=54 on=1 via=tap
+[206955]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=114 y=454 -> bar=1 value=19
+[I][FrontlightMgr] apply: brightness=60 level=153 totalDuty=439 coolDuty=356 warmDuty=83 lit=1
+[I][FrontlightMgr] apply: brightness=60 level=153 totalDuty=439 coolDuty=356 warmDuty=83 lit=1
+LIGHT brightness=60 warmth=19 on=1 via=tap
+[213309]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=244 y=439 -> bar=1 value=51
+[I][FrontlightMgr] apply: brightness=60 level=153 totalDuty=439 coolDuty=215 warmDuty=224 lit=1
+[I][FrontlightMgr] apply: brightness=60 level=153 totalDuty=439 coolDuty=215 warmDuty=224 lit=1
+LIGHT brightness=60 warmth=51 on=1 via=tap
+[213975]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=369 y=439 -> bar=1 value=82
+[I][FrontlightMgr] apply: brightness=60 level=153 totalDuty=439 coolDuty=79 warmDuty=360 lit=1
+[I][FrontlightMgr] apply: brightness=60 level=153 totalDuty=439 coolDuty=79 warmDuty=360 lit=1
+LIGHT brightness=60 warmth=82 on=1 via=tap
+[214573]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=339 y=182 -> bar=0 value=75
+[I][FrontlightMgr] apply: brightness=60 level=153 totalDuty=439 coolDuty=79 warmDuty=360 lit=1
+[I][FrontlightMgr] apply: brightness=75 level=191 totalDuty=635 coolDuty=114 warmDuty=521 lit=1
+LIGHT brightness=75 warmth=82 on=1 via=tap
+[215173]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=375 y=218 -> bar=0 value=84
+[I][FrontlightMgr] apply: brightness=75 level=191 totalDuty=635 coolDuty=114 warmDuty=521 lit=1
+[I][FrontlightMgr] apply: brightness=84 level=214 totalDuty=767 coolDuty=138 warmDuty=629 lit=1
+LIGHT brightness=84 warmth=82 on=1 via=tap
+[215773]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=422 y=243 -> bar=0 value=96
+[I][FrontlightMgr] apply: brightness=84 level=214 totalDuty=767 coolDuty=138 warmDuty=629 lit=1
+[I][FrontlightMgr] apply: brightness=96 level=244 totalDuty=956 coolDuty=172 warmDuty=784 lit=1
+LIGHT brightness=96 warmth=82 on=1 via=tap
+[216374]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=231 y=243 -> bar=0 value=48
+[I][FrontlightMgr] apply: brightness=96 level=244 totalDuty=956 coolDuty=172 warmDuty=784 lit=1
+[I][FrontlightMgr] apply: brightness=48 level=122 totalDuty=304 coolDuty=55 warmDuty=249 lit=1
+LIGHT brightness=48 warmth=82 on=1 via=tap
+[216972]   Wait complete:  8279x4_DRF (489 ms)
+TAP x=309 y=239 -> bar=0 value=67
+[I][FrontlightMgr] apply: brightness=48 level=122 totalDuty=304 coolDuty=55 warmDuty=249 lit=1
+[I][FrontlightMgr] apply: brightness=67 level=170 totalDuty=527 coolDuty=95 warmDuty=432 lit=1
+LIGHT brightness=67 warmth=82 on=1 via=tap
+[217570]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=126 y=236 -> bar=0 value=22
+[I][FrontlightMgr] apply: brightness=67 level=170 totalDuty=527 coolDuty=95 warmDuty=432 lit=1
+[I][FrontlightMgr] apply: brightness=22 level=56 totalDuty=83 coolDuty=15 warmDuty=68 lit=1
+LIGHT brightness=22 warmth=82 on=1 via=tap
+[218164]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=71 y=247 -> bar=0 value=8
+[I][FrontlightMgr] apply: brightness=22 level=56 totalDuty=83 coolDuty=15 warmDuty=68 lit=1
+[I][FrontlightMgr] apply: brightness=8 level=20 totalDuty=16 coolDuty=3 warmDuty=13 lit=1
+LIGHT brightness=8 warmth=82 on=1 via=tap
+[218757]   Wait complete:  8279x4_DRF (488 ms)
+[I][FrontlightMgr] apply: brightness=8 level=20 totalDuty=16 coolDuty=3 warmDuty=13 lit=1
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+LIGHT brightness=8 warmth=82 on=0 via=hold
+[225670]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=222 y=261 -> bar=0 value=46
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=46 level=117 totalDuty=283 coolDuty=51 warmDuty=232 lit=1
+LIGHT brightness=46 warmth=82 on=1 via=tap
+[227288]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=295 y=237 -> bar=0 value=64
+[I][FrontlightMgr] apply: brightness=46 level=117 totalDuty=283 coolDuty=51 warmDuty=232 lit=1
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=88 warmDuty=401 lit=1
+LIGHT brightness=64 warmth=82 on=1 via=tap
+[227996]   Wait complete:  8279x4_DRF (488 ms)
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=88 warmDuty=401 lit=1
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+LIGHT brightness=64 warmth=82 on=0 via=hold
+[229364]   Wait complete:  8279x4_DRF (488 ms)
+[230411]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=215 y=794 (not on a bar)
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=88 warmDuty=401 lit=1
+LIGHT brightness=64 warmth=82 on=1 via=hold
+[231599]   Wait complete:  8279x4_DRF (488 ms)
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=88 warmDuty=401 lit=1
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+LIGHT brightness=64 warmth=82 on=0 via=hold
+[233007]   Wait complete:  8279x4_DRF (488 ms)
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=88 warmDuty=401 lit=1
+LIGHT brightness=64 warmth=82 on=1 via=hold
+[234234]   Wait complete:  8279x4_DRF (488 ms)
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=112 warmDuty=377 lit=1
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=112 warmDuty=377 lit=1
+LIGHT brightness=64 warmth=77 on=1 via=button
+[237531]   Wait complete:  8279x4_DRF (488 ms)
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=137 warmDuty=352 lit=1
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=137 warmDuty=352 lit=1
+LIGHT brightness=64 warmth=72 on=1 via=button
+[238128]   Wait complete:  8279x4_DRF (488 ms)
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=161 warmDuty=328 lit=1
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=161 warmDuty=328 lit=1
+LIGHT brightness=64 warmth=67 on=1 via=button
+[238724]   Wait complete:  8279x4_DRF (488 ms)
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=137 warmDuty=352 lit=1
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=137 warmDuty=352 lit=1
+LIGHT brightness=64 warmth=72 on=1 via=button
+[239651]   Wait complete:  8279x4_DRF (488 ms)
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=112 warmDuty=377 lit=1
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=112 warmDuty=377 lit=1
+LIGHT brightness=64 warmth=77 on=1 via=button
+[240298]   Wait complete:  8279x4_DRF (488 ms)
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=88 warmDuty=401 lit=1
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=88 warmDuty=401 lit=1
+LIGHT brightness=64 warmth=82 on=1 via=button
+[240895]   Wait complete:  8279x4_DRF (488 ms)
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=64 warmDuty=425 lit=1
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=64 warmDuty=425 lit=1
+LIGHT brightness=64 warmth=87 on=1 via=button
+[241493]   Wait complete:  8279x4_DRF (488 ms)
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=88 warmDuty=401 lit=1
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=88 warmDuty=401 lit=1
+LIGHT brightness=64 warmth=82 on=1 via=button
+[242140]   Wait complete:  8279x4_DRF (488 ms)
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=112 warmDuty=377 lit=1
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=112 warmDuty=377 lit=1
+LIGHT brightness=64 warmth=77 on=1 via=button
+[242737]   Wait complete:  8279x4_DRF (488 ms)
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=137 warmDuty=352 lit=1
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=137 warmDuty=352 lit=1
+LIGHT brightness=64 warmth=72 on=1 via=button
+[243334]   Wait complete:  8279x4_DRF (488 ms)
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=161 warmDuty=328 lit=1
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=161 warmDuty=328 lit=1
+LIGHT brightness=64 warmth=67 on=1 via=button
+[243930]   Wait complete:  8279x4_DRF (488 ms)
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=186 warmDuty=303 lit=1
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=186 warmDuty=303 lit=1
+LIGHT brightness=64 warmth=62 on=1 via=button
+[244526]   Wait complete:  8279x4_DRF (488 ms)
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=210 warmDuty=279 lit=1
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=210 warmDuty=279 lit=1
+LIGHT brightness=64 warmth=57 on=1 via=button
+[245121]   Wait complete:  8279x4_DRF (488 ms)
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=235 warmDuty=254 lit=1
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=235 warmDuty=254 lit=1
+LIGHT brightness=64 warmth=52 on=1 via=button
+[246126]   Wait complete:  8279x4_DRF (488 ms)
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=259 warmDuty=230 lit=1
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=259 warmDuty=230 lit=1
+LIGHT brightness=64 warmth=47 on=1 via=button
+[246730]   Wait complete:  8279x4_DRF (488 ms)
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=284 warmDuty=205 lit=1
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=284 warmDuty=205 lit=1
+LIGHT brightness=64 warmth=42 on=1 via=button
+[247324]   Wait complete:  8279x4_DRF (488 ms)
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=308 warmDuty=181 lit=1
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=308 warmDuty=181 lit=1
+LIGHT brightness=64 warmth=37 on=1 via=button
+[248267]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=178 y=248 -> bar=0 value=35
+[I][FrontlightMgr] apply: brightness=64 level=163 totalDuty=489 coolDuty=308 warmDuty=181 lit=1
+[I][FrontlightMgr] apply: brightness=35 level=89 totalDuty=180 coolDuty=113 warmDuty=67 lit=1
+LIGHT brightness=35 warmth=37 on=1 via=tap
+[249080]   Wait complete:  8279x4_DRF (488 ms)
+TAP x=240 y=239 -> bar=0 value=50
+[I][FrontlightMgr] apply: brightness=35 level=89 totalDuty=180 coolDuty=113 warmDuty=67 lit=1
+[I][FrontlightMgr] apply: brightness=50 level=127 totalDuty=325 coolDuty=205 warmDuty=120 lit=1
+LIGHT brightness=50 warmth=37 on=1 via=tap
+[250184]   Wait complete:  8279x4_DRF (488 ms)
