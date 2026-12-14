@@ -1,0 +1,28 @@
+[watching COM3, Ctrl+C to stop]
+[34243]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 563 ms
+EVENT Tap 101,244 -> screen 0
+EVENT Tap 163,306 -> screen 0
+EVENT Tap 122,691 -> screen 0
+EVENT Tap 111,607 -> screen 2
+[43436]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=2 full 1470 ms
+EVENT Tap 112,571 -> screen 2
+EVENT Tap 113,560 -> screen 2
+EVENT Press Home -> screen 0
+[49463]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full 1470 ms
+EVENT Tap 164,575 -> screen 2
+[70707]   Wait complete:  8279x4_DRF (1361 ms)
+DRAW screen=2 full 1470 ms
+EVENT Press Home -> screen 0
+[77114]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full 1470 ms
+[94604]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=0 fast 563 ms
+[153964]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=0 fast 563 ms
+[214324]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=0 fast 563 ms
+[273674]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=0 fast 563 ms
