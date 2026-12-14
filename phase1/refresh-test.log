@@ -1,0 +1,131 @@
+﻿[reset sent to COM3]
+[watching COM3, Ctrl+C to stop]
+Tome: booting (refresh test)
+[1522] [XTDET] NVS hw_calib/screenType: not set
+[1642] [XTDET] bus probe VER=00 00 02 00 00 FLG=13 -> UltraChip
+[1642] [XTDET] MTP[0x000..0x02F]: A5 A5 1F 00 25 25 3C 00 97 02 02 03 20 02 58 00 00 00 00 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 05 0A 0F 14 50 5F 64 7F
+[1643] [XTDET] promoted SSD1677 -> UC8279 800x480 (LUT_VER=02)
+Tome: display controller UC8279
+[2027]   Wait complete:  8279x4_PON (40 ms)
+[3389]   Wait complete:  8279x4_DRF (1361 ms)
+REFRESH
+ mode=FULL ms=1511 sinceFull=0 page=1
+Tome: ready. Right = next page, Left = mode, Home = clean, hold Home = ghosting annoying
+[36919]   Wait complete:  8279x4_DRF (488 ms)
+REFRESH mode=FAST ms=564 sinceFull=1 page=2
+[connection dropped, waiting for it to come back]
+ode=FAST ms=564 sinceFull=3 page=4
+REFRESH mode=FAST ms=565 sinceFull=4 page=5
+REFRESH mode=FAST ms=564 sinceFull=5 page=6
+REFRESH mode=FAST ms=564 sinceFull=6 page=7
+REFRESH mode=FAST ms=564 sinceFull=7 page=8
+REFRESH mode=FAST ms=564 sinceFull=9 page=10
+REFRESH mode=FAST ms=564 sinceFull=10 page=11
+[44387]   Wait complete:  8279x4_DRF (488 ms)
+REFRESH mode=FAST ms=564 sinceFull=11 page=12
+[46020]   Wait complete:  8279x4_DRF (488 ms)
+REFRESH mode=FAST ms=564 sinceFull=12 page=13
+[connection dropped, waiting for it to come back]
+[47644]   Wait complete:  8279x4_DRF (488 ms)
+REFRESH mode=FAST ms=564 sinceFull=14 page=15
+[connection dropped, waiting for it to come back]
+ ms=564 sinceFull=24 page=25
+REFRESH mode=FAST ms=565 sinceFull=25 page=26
+REFRESH mode=FAST ms=564 sinceFull=26 page=27
+REFRESH mode=FAST ms=565 sinceFull=27 page=28
+REFRESH mode=FAST ms=564 sinceFull=28 page=29
+REFRESH mode=FAST ms=564 sinceFull=30 page=31
+[75763]   Wait complete:  8279x4_DRF (488 ms)
+REFRESH mode=FAST ms=564 sinceFull=31 page=32
+[76696]   Wait complete:  8279x4_DRF (488 ms)
+REFRESH mode=FAST ms=564 sinceFull=32 page=33
+[78447]   Wait complete:  8279x4_DRF (488 ms)
+REFRESH mode=FAST ms=564 sinceFull=33 page=34
+[79040]   Wait complete:  8279x4_DRF (488 ms)
+REFRESH mode=FAST ms=564 sinceFull=34 page=35
+[79631]   Wait complete:  8279x4_DRF (488 ms)
+REFRESH mode=FAST ms=564 sinceFull=35 page=36
+[80224]   Wait complete:  8279x4_DRF (488 ms)
+REFRESH mode=FAST ms=564 sinceFull=36 page=37
+[80816]   Wait complete:  8279x4_DRF (488 ms)
+REFRESH mode=FAST ms=564 sinceFull=37 page=38
+[81409]   Wait complete:  8279x4_DRF (488 ms)
+REFRESH mode=FAST ms=564 sinceFull=38 page=39
+[82001]   Wait complete:  8279x4_DRF (488 ms)
+REFRESH mode=FAST ms=564 sinceFull=39 page=40
+[82594]   Wait complete:  8279x4_DRF (488 ms)
+REFRESH mode=FAST ms=564 sinceFull=40 page=41
+[connection dropped, waiting for it to come back]
+[88082]   Wait complete:  8279x4_DRF (488 ms)
+REFRESH mode=FAST ms=564 sinceFull=48 page=49
+[89222]   Wait complete:  8279x4_DRF (488 ms)
+REFRESH mode=FAST ms=564 sinceFull=49 page=50
+[90183]   Wait complete:  8279x4_DRF (488 ms)
+REFRESH mode=FAST ms=564 sinceFull=50 page=51
+[91443]   Wait complete:  8279x4_DRF (488 ms)
+REFRESH mode=FAST ms=564 sinceFull=51 page=52
+[92254]   Wait complete:  8279x4_DRF (488 ms)
+REFRESH mode=FAST ms=564 sinceFull=52 page=53
+[92954]   Wait complete:  8279x4_DRF (488 ms)
+REFRESH mode=FAST ms=564 sinceFull=53 page=54
+[95105]   Wait complete:  8279x4_DRF (488 ms)
+REFRESH mode=FAST ms=564 sinceFull=54 page=55
+[connection dropped, waiting for it to come back]
+EFRESH mode=FAST ms=563 sinceFull=65 page=66
+REFRESH mode=FAST ms=562 sinceFull=66 page=67
+REFRESH mode=FAST ms=562 sinceFull=67 page=68
+REFRESH mode=FAST ms=563 sinceFull=68 page=69
+REFRESH mode=FAST ms=563 sinceFull=69 page=70
+REFRESH mode=FAST ms=563 sinceFull=71 page=72
+[108912]   Wait complete:  8279x4_DRF (488 ms)
+REFRESH mode=FAST ms=564 sinceFull=72 page=73
+[109502]   Wait complete:  8279x4_DRF (488 ms)
+REFRESH mode=FAST ms=564 sinceFull=73 page=74
+[110093]   Wait complete:  8279x4_DRF (488 ms)
+REFRESH mode=FAST ms=564 sinceFull=74 page=75
+[connection dropped, waiting for it to come back]
+MODE HALF
+REFRESH mode=HALF ms=1468 sinceFull=75 page=75
+[243567]   Wait complete:  8279x4_DRF (1362 ms)
+REFRESH mode=HALF ms=1471 sinceFull=76 page=76
+[245064]   Wait complete:  8279x4_DRF (1361 ms)
+REFRESH mode=HALF ms=1469 sinceFull=77 page=77
+[246561]   Wait complete:  8279x4_DRF (1362 ms)
+REFRESH mode=HALF ms=1470 sinceFull=78 page=78
+[248059]   Wait complete:  8279x4_DRF (1361 ms)
+REFRESH mode=HALF ms=1469 sinceFull=79 page=79
+[249555]   Wait complete:  8279x4_DRF (1362 ms)
+REFRESH mode=HALF ms=1470 sinceFull=80 page=80
+[251052]   Wait complete:  8279x4_DRF (1361 ms)
+REFRESH mode=HALF ms=1469 sinceFull=81 page=81
+[252548]   Wait complete:  8279x4_DRF (1362 ms)
+REFRESH mode=HALF ms=1470 sinceFull=82 page=82
+[254045]   Wait complete:  8279x4_DRF (1361 ms)
+REFRESH mode=HALF ms=1469 sinceFull=83 page=83
+[255541]   Wait complete:  8279x4_DRF (1361 ms)
+REFRESH mode=HALF ms=1470 sinceFull=84 page=84
+[257058]   Wait complete:  8279x4_DRF (1361 ms)
+REFRESH mode=HALF ms=1470 sinceFull=85 page=85
+[258554]   Wait complete:  8279x4_DRF (1361 ms)
+REFRESH mode=HALF ms=1470 sinceFull=86 page=86
+[260052]   Wait complete:  8279x4_DRF (1362 ms)
+REFRESH mode=HALF ms=1470 sinceFull=87 page=87
+[261648]   Wait complete:  8279x4_DRF (1362 ms)
+REFRESH mode=HALF ms=1470 sinceFull=88 page=88
+[263275]   Wait complete:  8279x4_DRF (1361 ms)
+REFRESH mode=HALF ms=1469 sinceFull=89 page=89
+[264771]   Wait complete:  8279x4_DRF (1362 ms)
+REFRESH mode=HALF ms=1470 sinceFull=90 page=90
+MODE FULL
+[267308]   Wait complete:  8279x4_DRF (1362 ms)
+REFRESH mode=FULL ms=1470 sinceFull=0 page=90
+[269005]   Wait complete:  8279x4_DRF (1361 ms)
+REFRESH mode=FULL ms=1470 sinceFull=0 page=91
+[270501]   Wait complete:  8279x4_DRF (1362 ms)
+REFRESH mode=FULL ms=1470 sinceFull=0 page=92
+[271999]   Wait complete:  8279x4_DRF (1361 ms)
+REFRESH mode=FULL ms=1470 sinceFull=0 page=93
+[273496]   Wait complete:  8279x4_DRF (1362 ms)
+REFRESH mode=FULL ms=1470 sinceFull=0 page=94
+[275283]   Wait complete:  8279x4_DRF (1362 ms)
+REFRESH mode=FULL ms=1470 sinceFull=0 page=95
