@@ -68,3 +68,50 @@ EVENT: Press Left
 EVENT: Press Right
 [184832]   Wait complete:  8279x4_DRF (488 ms)
 [connection dropped, waiting for it to come back]
+[connection dropped, waiting for it to come back]
+[connection dropped, waiting for it to come back]
+ 0.994,0.925 -> 0.034,0.167
+EVENT: Swipe down  raw 0.011,0.017 -> 0.920,0.651
+EVENT: Tap 461,714  raw 0.894,0.038
+EVENT: Tap 458,731  raw 0.915,0.044
+EVENT: Tap 329,247  raw 0.309,0.313
+EVENT: Tap 154,279  raw 0.349,0.678
+EVENT: Tap 38,17  raw 0.021,0.921
+[342061]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Tap 44,52  raw 0.065,0.908
+[342645]   Wait complete:  8279x4_DRF (487 ms)
+EVENT: Tap 6,18  raw 0.023,0.987
+[343669]   Wait complete:  8279x4_DRF (487 ms)
+EVENT: Tap 4,15  raw 0.019,0.992
+[345303]   Wait complete:  8279x4_DRF (487 ms)
+EVENT: Tap 4,794  raw 0.994,0.992
+[346467]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Tap 458,787  raw 0.985,0.044
+[348621]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Tap 237,389  raw 0.487,0.505
+[349925]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Tap 226,421  raw 0.527,0.528
+[350609]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Tap 228,409  raw 0.512,0.524
+EVENT: Tap 215,397  raw 0.497,0.551
+EVENT: Tap 206,401  raw 0.502,0.570
+[351194]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Tap 217,364  raw 0.456,0.547
+[351779]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Tap 239,354  raw 0.443,0.501
+EVENT: Tap 220,327  raw 0.409,0.541
+[352364]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Tap 218,410  raw 0.513,0.545
+[352949]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Tap 233,407  raw 0.509,0.514
+[353834]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Tap 211,370  raw 0.463,0.559
+[354809]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Swipe left  raw 0.564,0.046 -> 0.582,0.624
+[356034]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Swipe right  raw 0.637,0.992 -> 0.743,0.282
+[357149]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Swipe up  raw 0.994,0.411 -> 0.703,0.392
+[358344]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Swipe down  raw 0.036,0.545 -> 0.597,0.545
+[359199]   Wait complete:  8279x4_DRF (488 ms)
