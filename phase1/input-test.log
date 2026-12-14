@@ -1,0 +1,70 @@
+﻿[reset sent to COM3]
+[watching COM3, Ctrl+C to stop]
+Tome: booting (input test)
+[1522] [XTDET] NVS hw_calib/screenType: not set
+[1642] [XTDET] bus probe VER=00 00 02 00 00 FLG=13 -> UltraChip
+[1642] [XTDET] MTP[0x000..0x02F]: A5 A5 1F 00 25 25 3C 00 97 02 02 03 20 02 58 00 00 00 00 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 05 0A 0F 14 50 5F 64 7F
+[1643] [XTDET] promoted SSD1677 -> UC8279 800x480 (LUT_VER=02)
+Tome: display controller UC8279
+Tome: touch found
+[2013]   Wait complete:  8279x4_PON (40 ms)
+[3374]   Wait complete:  8279x4_DRF (1360 ms)
+Tome: ready, tap the first cross
+EVENT: Tap 33,49  raw 0.061,0.931
+TARGET 1/5 top left: target 50,50  tap 33,49  off by -17,-1
+[151952]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Tap 429,16  raw 0.020,0.104
+TARGET 2/5 top right: target 430,50  tap 429,16  off by -1,-34
+[153581]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Tap 32,760  raw 0.951,0.933
+TARGET 3/5 bottom left: target 50,750  tap 32,760  off by -18,10
+[155040]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Tap 433,758  raw 0.949,0.096
+TARGET 4/5 bottom right: target 430,750  tap 433,758  off by 3,8
+[156218]   Wait complete:  8279x4_DRF (487 ms)
+EVENT: Tap 235,395  raw 0.494,0.509
+TARGET 5/5 center: target 240,400  tap 235,395  off by -5,-5
+RESULT: mirror check (average distance from targets, pixels)
+RESULT:   mirrorX=0 mirrorY=0 -> 20 px
+RESULT:   mirrorX=1 mirrorY=0 -> 580 px
+RESULT:   mirrorX=0 mirrorY=1 -> 323 px
+RESULT:   mirrorX=1 mirrorY=1 -> 883 px
+RESULT: best is mirrorX=0 mirrorY=0 (20 px average)
+Guided test done, free mode now
+[157339]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Tap 92,236  raw 0.295,0.808
+[160198]   Wait complete:  8279x4_DRF (487 ms)
+EVENT: Tap 271,221  raw 0.277,0.434
+[161708]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Tap 447,524  raw 0.656,0.067
+[162309]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Tap 255,698  raw 0.874,0.468
+[162891]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Tap 246,386  raw 0.483,0.486
+EVENT: Tap 136,534  raw 0.668,0.716
+[163474]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Tap 128,479  raw 0.599,0.733
+[164057]   Wait complete:  8279x4_DRF (487 ms)
+EVENT: Tap 355,290  raw 0.363,0.259
+[164981]   Wait complete:  8279x4_DRF (487 ms)
+EVENT: Tap 343,673  raw 0.842,0.284
+[165566]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Tap 93,650  raw 0.814,0.806
+[166151]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Tap 370,387  raw 0.484,0.228
+[166736]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Tap 409,674  raw 0.844,0.146
+EVENT: Tap 345,186  raw 0.233,0.280
+[167321]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Tap 103,656  raw 0.821,0.785
+[167906]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Tap 375,652  raw 0.816,0.217
+EVENT: Tap 366,302  raw 0.378,0.236
+[168491]   Wait complete:  8279x4_DRF (488 ms)
+EVENT: Press Left
+[182035]   Wait complete:  8279x4_DRF (488 ms)
+[connection dropped, waiting for it to come back]
+EVENT: Press Left
+EVENT: Press Right
+[184832]   Wait complete:  8279x4_DRF (488 ms)
+[connection dropped, waiting for it to come back]
