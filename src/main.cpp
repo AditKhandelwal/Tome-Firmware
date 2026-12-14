@@ -36,6 +36,7 @@
 #include <Rtc.h>
 #include <XteinkDetect.h>
 #include <esp_sleep.h>
+#include <esp_system.h>
 #include <esp_timer.h>
 #include <freertos/queue.h>
 
@@ -250,6 +251,24 @@ void refreshIfNeeded() {
   freeink::PowerManager::deepSleepUntilPowerButton();
 }
 
+// Why the chip started this time, for the "ready" log line. "power-on" after a
+// deep sleep means power was lost while asleep (RTC memory is gone too).
+const char* resetReasonName() {
+  switch (esp_reset_reason()) {
+    case ESP_RST_POWERON:   return "power-on";
+    case ESP_RST_DEEPSLEEP: return "deep-sleep wake";
+    case ESP_RST_EXT:       return "reset pin";
+    case ESP_RST_SW:        return "software restart";
+    case ESP_RST_PANIC:     return "crash";
+    case ESP_RST_INT_WDT:
+    case ESP_RST_TASK_WDT:
+    case ESP_RST_WDT:       return "watchdog";
+    case ESP_RST_BROWNOUT:  return "brownout (low voltage)";
+    case ESP_RST_USB:       return "USB reset";
+    default:                return "other";
+  }
+}
+
 // After a wake by the Power button: true once it has been held kPowerHoldMs,
 // false as soon as it is let go before that. Reads the pin directly, because
 // nothing else (input, display) has been started yet.
@@ -308,9 +327,10 @@ void setup() {
   navigator.start();  // Home, with a full refresh
   idle.activity(millis());
   refreshIfNeeded();
-  Serial.printf("Tome: ready in %lu ms (clock %s, battery %d%%)\n",
-                static_cast<unsigned long>(esp_timer_get_time() / 1000),
-                status.timeValid ? "ok" : "NOT SET", status.batteryPercent);
+  Serial.printf("Tome: ready in %lu ms (started by %s, reason %d; clock %s, battery %d%%)\n",
+                static_cast<unsigned long>(esp_timer_get_time() / 1000), resetReasonName(),
+                static_cast<int>(esp_reset_reason()), status.timeValid ? "ok" : "NOT SET",
+                status.batteryPercent);
 }
 
 void loop() {
