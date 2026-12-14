@@ -240,6 +240,15 @@ void test_other_swipes_go_to_the_screen() {
   TEST_ASSERT_EQUAL_INT(2, fakes[1].events);
 }
 
+void test_current_is_menu_follows_the_screen() {
+  Navigator nav(screens, kScreens, 0);
+  nav.start();
+  TEST_ASSERT_TRUE(nav.currentIsMenu());
+  fakes[1].menu = false;
+  nav.open(1);
+  TEST_ASSERT_FALSE(nav.currentIsMenu());
+}
+
 void test_redraw_current_is_fast_unless_a_full_is_pending() {
   Navigator nav(screens, kScreens, 0);
   nav.start();
@@ -268,6 +277,7 @@ int main() {
   RUN_TEST(test_app_screen_gets_the_edge_swipe);
   RUN_TEST(test_home_key_works_on_app_screens);
   RUN_TEST(test_other_swipes_go_to_the_screen);
+  RUN_TEST(test_current_is_menu_follows_the_screen);
   RUN_TEST(test_redraw_current_is_fast_unless_a_full_is_pending);
   return UNITY_END();
 }

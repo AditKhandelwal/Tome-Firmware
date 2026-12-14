@@ -223,6 +223,21 @@ void test_draw_rect_outline() {
   TEST_ASSERT_TRUE(canvas.isBlack(201, 201));
 }
 
+void test_draw_dashed_rect() {
+  Canvas canvas(buffer, kPhysW, kPhysH, Canvas::Rotation::PortraitFlipped);
+  canvas.clear();
+  canvas.drawDashedRect(100, 100, 40, 30, 2, 8);  // dashes at 0-7, 16-23, 32-39 along the top
+  TEST_ASSERT_TRUE(canvas.isBlack(100, 100));     // top-left corner
+  TEST_ASSERT_TRUE(canvas.isBlack(107, 101));     // end of the first dash, 2 px thick
+  TEST_ASSERT_FALSE(canvas.isBlack(108, 100));    // first gap
+  TEST_ASSERT_TRUE(canvas.isBlack(116, 100));     // second dash
+  TEST_ASSERT_TRUE(canvas.isBlack(139, 129));     // bottom-right corner
+  TEST_ASSERT_TRUE(canvas.isBlack(100, 107));     // left side, first dash
+  TEST_ASSERT_FALSE(canvas.isBlack(100, 110));    // left side, gap
+  TEST_ASSERT_FALSE(canvas.isBlack(120, 115));    // middle stays white
+  TEST_ASSERT_FALSE(canvas.isBlack(140, 100));    // nothing outside
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_draw_bitmap_places_ink_pixels);
@@ -242,5 +257,6 @@ int main() {
   RUN_TEST(test_fill_rect_covers_exactly_its_area);
   RUN_TEST(test_fill_rect_clips_and_ignores_empty);
   RUN_TEST(test_draw_rect_outline);
+  RUN_TEST(test_draw_dashed_rect);
   return UNITY_END();
 }

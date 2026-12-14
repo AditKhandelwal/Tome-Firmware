@@ -11,11 +11,15 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "AppsScreen.h"
 #include "HomeScreen.h"
 #include "PlaceholderScreen.h"
 #include "ScreenIds.h"
 #include "Widgets.h"
+#include "fonts/NotoSans24.h"
+#include "fonts/NotoSans24Bold.h"
 
+using tome::AppsScreen;
 using tome::Canvas;
 using tome::HomeScreen;
 using tome::InputEvent;
@@ -201,6 +205,61 @@ void test_placeholder_ignores_taps() {
   savePreview(canvas, "charging.pbm");
 }
 
+void test_apps_tiles_open_their_screens() {
+  const int expected[] = {screens::kLibrary, screens::kKioku, screens::kFiles, screens::kSettings,
+                          -1, -1};  // About and Calendar: later
+  for (int i = 0; i < AppsScreen::kTileCount; ++i) {
+    const Rect a = AppsScreen::tileArea(i);
+    TEST_ASSERT_EQUAL(expected[i], AppsScreen::targetAt(middleX(a), middleY(a)));
+  }
+  TEST_ASSERT_EQUAL(-1, AppsScreen::targetAt(240, 80));   // the title
+  TEST_ASSERT_EQUAL(-1, AppsScreen::targetAt(240, 600));  // empty space below the grid
+}
+
+void test_apps_tiles_fit_in_three_columns() {
+  for (int i = 0; i < AppsScreen::kTileCount; ++i) {
+    const Rect a = AppsScreen::tileArea(i);
+    TEST_ASSERT_TRUE(a.x >= tome::kMargin && a.right() <= 480 - tome::kMargin);
+    TEST_ASSERT_TRUE(a.y > tome::kStatusBarHeight + 56);  // below the title
+    TEST_ASSERT_EQUAL(133, a.w);
+    TEST_ASSERT_EQUAL(136, a.h);
+  }
+  TEST_ASSERT_EQUAL(AppsScreen::tileArea(0).y, AppsScreen::tileArea(2).y);  // one row
+  TEST_ASSERT_TRUE(AppsScreen::tileArea(3).y > AppsScreen::tileArea(0).bottom());
+  // Every label fits inside its tile, 2 px border and a little air included.
+  const char* bold[] = {"Flyleaf", "Kioku", "Files", "Settings", "About", "Calendar"};
+  for (const char* label : bold) TEST_ASSERT_TRUE(Canvas::textWidth(tome::fonts::NotoSans24Bold, label) <= 133 - 12);
+  TEST_ASSERT_TRUE(Canvas::textWidth(tome::fonts::NotoSans24, "maybe") <= 133 - 12);
+}
+
+void test_apps_taps_become_responses() {
+  SystemStatus status = monday930pm();
+  AppsScreen apps(status);
+  const Rect kioku = AppsScreen::tileArea(1);
+  const Response r = apps.onEvent(InputEvent::tap(middleX(kioku), middleY(kioku)));
+  TEST_ASSERT_EQUAL(Response::Kind::Open, r.kind);
+  TEST_ASSERT_EQUAL(screens::kKioku, r.target);
+  const Rect about = AppsScreen::tileArea(4);
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing,
+                    apps.onEvent(InputEvent::tap(middleX(about), middleY(about))).kind);
+  TEST_ASSERT_TRUE(apps.isMenu());  // Back gestures work here
+}
+
+void test_apps_draws_tiles() {
+  SystemStatus status = monday930pm();
+  AppsScreen apps(status);
+  Canvas canvas = portrait();
+  apps.draw(canvas);
+  const Rect flyleaf = AppsScreen::tileArea(0);
+  TEST_ASSERT_TRUE(canvas.isBlack(flyleaf.x, flyleaf.y));                  // solid border corner
+  TEST_ASSERT_TRUE(canvas.isBlack(flyleaf.x + 20, flyleaf.y));             // solid all along
+  const Rect about = AppsScreen::tileArea(4);
+  TEST_ASSERT_TRUE(canvas.isBlack(about.x, about.y));                      // dashed: corner drawn
+  TEST_ASSERT_FALSE(canvas.isBlack(about.x + 8, about.y));                 // dashed: first gap
+  TEST_ASSERT_TRUE(anyBlack(canvas, {flyleaf.x + 40, flyleaf.y + 20, 64, 56}));  // icon
+  savePreview(canvas, "apps.pbm");
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_shortcuts_open_their_screens);
@@ -213,5 +272,9 @@ int main() {
   RUN_TEST(test_battery_icon_fill);
   RUN_TEST(test_charging_bolt_shows_at_any_level);
   RUN_TEST(test_placeholder_ignores_taps);
+  RUN_TEST(test_apps_tiles_open_their_screens);
+  RUN_TEST(test_apps_tiles_fit_in_three_columns);
+  RUN_TEST(test_apps_taps_become_responses);
+  RUN_TEST(test_apps_draws_tiles);
   return UNITY_END();
 }

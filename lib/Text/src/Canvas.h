@@ -65,6 +65,11 @@ class Canvas {
   // A rectangle's outline, `thickness` pixels wide, drawn inside its w x h.
   void drawRect(int x, int y, int w, int h, int thickness = 1);
 
+  // The same outline, dashed: `dash` pixels drawn, `dash` pixels left white,
+  // repeating along each side from its top or left end, so every corner is
+  // drawn. Used for "coming later" tiles.
+  void drawDashedRect(int x, int y, int w, int h, int thickness = 1, int dash = 8);
+
  private:
   void drawGlyph(const Font& font, const Glyph& glyph, int penX, int baselineY);
 

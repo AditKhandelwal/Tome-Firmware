@@ -64,6 +64,7 @@ class Navigator {
   void redrawCurrent();
 
   ScreenId current() const { return current_; }
+  bool currentIsMenu() const { return screens_[current_]->isMenu(); }
   size_t historyDepth() const { return depth_; }
 
   // What the panel needs since the last call, then reset to None. If it isn't

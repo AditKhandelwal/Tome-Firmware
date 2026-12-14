@@ -1,0 +1,7 @@
+[reset sent to COM3]
+[watching COM3, Ctrl+C to stop]
+[654]   Wait complete:  8279x4_PON (41 ms)
+[2016]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full 1510 ms
+Tome: ready in 2052 ms (started by USB reset, reason 11; clock ok, battery 100%)
+EVENT Swipe right -> screen 0

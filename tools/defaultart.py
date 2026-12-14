@@ -138,6 +138,10 @@ def main():
     for name, fn in [("IconFiles", folder), ("IconLibrary", books), ("IconKioku", cards),
                      ("IconSettings", sliders), ("IconApps", grid)]:
         save_and_convert(icon(fn), name)
+    # The Apps screen's tiles use the same drawings, bigger (52 px, as in the mockup).
+    for name, fn in [("AppFlyleaf", books), ("AppKioku", cards), ("AppFiles", folder),
+                     ("AppSettings", sliders)]:
+        save_and_convert(icon(fn, size=52), name)
 
 
 if __name__ == "__main__":

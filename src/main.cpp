@@ -40,6 +40,7 @@
 #include <esp_timer.h>
 #include <freertos/queue.h>
 
+#include "AppsScreen.h"
 #include "Canvas.h"
 #include "HoldDetector.h"
 #include "HomeScreen.h"
@@ -74,6 +75,11 @@ constexpr uint32_t kClockReadMs = 1000;            // catch the minute change wi
 constexpr uint32_t kBatteryReadMs = 30 * 1000;
 constexpr int kStartBrightness = 10;               // % (comfortable at night, Phase 1)
 constexpr int kStartWarmth = 50;                   // % warm; quick settings come in step 3
+
+// Frontlight on/off, toggled by the Right button in menus until quick settings
+// exist (step 3). RTC memory survives deep sleep, so the choice is kept across
+// sleep; a power-on starts with the light on.
+RTC_DATA_ATTR bool lightOn = true;
 
 // --- Messages from the I/O task to loop() ----------------------------------------------
 
@@ -198,7 +204,7 @@ tome::PlaceholderScreen filesScreen(status, "Files", "Coming in step 5");
 tome::PlaceholderScreen libraryScreen(status, "Library", "Flyleaf comes in Phase 3");
 tome::PlaceholderScreen kiokuScreen(status, "Kioku", "Flashcards come in Phase 4");
 tome::PlaceholderScreen settingsScreen(status, "Settings", "Coming in step 4");
-tome::PlaceholderScreen appsScreen(status, "Apps", "Coming in step 2");
+tome::AppsScreen appsScreen(status);
 
 // In ScreenIds order: screens[kFiles] is the Files screen, and so on.
 tome::Screen* const screenList[tome::screens::kCount] = {
@@ -306,6 +312,7 @@ void setup() {
   }
   light.setColorTemperature(kStartWarmth);
   light.setBrightness(kStartBrightness);
+  if (!lightOn) light.off();  // turned off before the last sleep
 
   // Read the clock and battery once now, so the first Home screen has them.
   clockChip.begin();
@@ -345,6 +352,16 @@ void loop() {
     idle.activity(millis());
     if (m.event.type == tome::EventType::ButtonLongPress && m.event.button == tome::Button::Power) {
       goToSleep("power button");
+    }
+    if (m.event.type == tome::EventType::ButtonPress && m.event.button == tome::Button::Right &&
+        navigator.currentIsMenu()) {
+      // Stopgap until quick settings: Right toggles the frontlight in menus (it
+      // does nothing else there). The light is PWM on GPIO8/9, not I2C, so it's
+      // fine to drive from loop().
+      lightOn = !lightOn;
+      if (lightOn) light.on(); else light.off();
+      Serial.printf("LIGHT %s\n", lightOn ? "on" : "off");
+      continue;
     }
     char text[40];
     tome::describe(m.event, text, sizeof(text));

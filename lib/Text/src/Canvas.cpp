@@ -95,6 +95,23 @@ void Canvas::drawRect(int x, int y, int w, int h, int thickness) {
   fillRect(x + w - thickness, y + thickness, thickness, h - 2 * thickness);  // right
 }
 
+void Canvas::drawDashedRect(int x, int y, int w, int h, int thickness, int dash) {
+  if (w <= 0 || h <= 0 || thickness <= 0 || dash <= 0) return;
+  // Along the top and bottom: a dash every 2 * dash pixels, the last one cut
+  // short at the corner.
+  for (int i = 0; i < w; i += 2 * dash) {
+    const int len = (w - i < dash) ? w - i : dash;
+    fillRect(x + i, y, len, thickness);
+    fillRect(x + i, y + h - thickness, len, thickness);
+  }
+  // Down the left and right sides, the same way.
+  for (int i = 0; i < h; i += 2 * dash) {
+    const int len = (h - i < dash) ? h - i : dash;
+    fillRect(x, y + i, thickness, len);
+    fillRect(x + w - thickness, y + i, thickness, len);
+  }
+}
+
 bool Canvas::isBlack(int x, int y) const {
   int byteIndex;
   uint8_t mask;
