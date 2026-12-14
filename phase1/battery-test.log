@@ -1,0 +1,31 @@
+﻿[reset sent to COM3]
+[watching COM3, Ctrl+C to stop]
+Tome: booting (battery test)
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] begin: attached gpio=8 warm=9 ok=1
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=69 warmDuty=70 lit=1
+[1523] [XTDET] NVS hw_calib/screenType: not set
+[1643] [XTDET] bus probe VER=00 00 02 00 00 FLG=13 -> UltraChip
+[1643] [XTDET] MTP[0x000..0x02F]: A5 A5 1F 00 25 25 3C 00 97 02 02 03 20 02 58 00 00 00 00 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 05 0A 0F 14 50 5F 64 7F
+[1644] [XTDET] promoted SSD1677 -> UC8279 800x480 (LUT_VER=02)
+BATTERY t=1 s pct=100 mv=4324 fromVoltage=100% charging=yes gpio21=1
+[2036]   Wait complete:  8279x4_PON (41 ms)
+[3398]   Wait complete:  8279x4_DRF (1362 ms)
+Tome: ready. Plug / unplug the cable; Right = redraw
+BATTERY t=11 s pct=100 mv=4336 fromVoltage=100% charging=yes gpio21=1
+BATTERY t=21 s pct=100 mv=4331 fromVoltage=100% charging=yes gpio21=1
+BATTERY t=31 s pct=100 mv=4332 fromVoltage=100% charging=yes gpio21=1
+BATTERY t=41 s pct=100 mv=4331 fromVoltage=100% charging=yes gpio21=1
+[connection dropped, waiting for it to come back]
+00 mv=4331 fromVoltage=100% charging=no gpio21=0
+BATTERY t=61 s pct=100 mv=4328 fromVoltage=100% charging=no gpio21=0
+BATTERY t=71 s pct=100 mv=4328 fromVoltage=100% charging=no gpio21=0
+BATTERY t=81 s pct=100 mv=4328 fromVoltage=100% charging=no gpio21=0
+CHARGE started at 91 s
+BATTERY t=91 s pct=100 mv=4368 fromVoltage=100% charging=yes gpio21=1
+[92516]   Wait complete:  8279x4_DRF (488 ms)
+BATTERY t=101 s pct=100 mv=4367 fromVoltage=100% charging=yes gpio21=1
+BATTERY t=111 s pct=100 mv=4368 fromVoltage=100% charging=yes gpio21=1
+BATTERY t=122 s pct=100 mv=4368 fromVoltage=100% charging=yes gpio21=1
+BATTERY t=132 s pct=100 mv=4369 fromVoltage=100% charging=yes gpio21=1
