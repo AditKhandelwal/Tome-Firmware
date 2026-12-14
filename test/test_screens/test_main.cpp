@@ -109,7 +109,7 @@ void test_card_and_tiles() {
   const Rect kioku = HomeScreen::kiokuTileArea();
   TEST_ASSERT_EQUAL(screens::kKioku, HomeScreen::targetAt(middleX(kioku), middleY(kioku)));
   const Rect reading = HomeScreen::readingTileArea();
-  TEST_ASSERT_EQUAL(-1, HomeScreen::targetAt(middleX(reading), middleY(reading)));  // Phase 6
+  TEST_ASSERT_EQUAL(screens::kLibrary, HomeScreen::targetAt(middleX(reading), middleY(reading)));  // stats page in Phase 6
   TEST_ASSERT_TRUE(reading.right() <= kioku.x);  // Reading left, Kioku right
 }
 

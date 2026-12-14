@@ -72,7 +72,9 @@ int HomeScreen::targetAt(int x, int y) {
   }
   if (bookCardArea().contains(x, y)) return screens::kLibrary;  // no book yet: the library
   if (kiokuTileArea().contains(x, y)) return screens::kKioku;
-  // The Reading tile does nothing until its widget exists (Phase 6).
+  // Until its stats widget exists (Phase 6), the Reading tile opens the
+  // library too, so no part of Home is a dead spot (user's choice, 2026-12-14).
+  if (readingTileArea().contains(x, y)) return screens::kLibrary;
   return -1;
 }
 
