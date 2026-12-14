@@ -1,0 +1,79 @@
+﻿[reset sent to COM3]
+[watching COM3, Ctrl+C to stop]
+[620]   Wait complete:  8279x4_PON (40 ms)
+[1981]   Wait complete:  8279x4_DRF (1360 ms)
+BOOT from=reset total_app=2017 ms before_app=n/a 0 ms rtc_at_app_start=4371809365 us
+  app init            21.0 ms
+  power rails          0.2 ms
+  serial               0.2 ms
+  clock chip           1.6 ms
+  frontlight           1.6 ms
+  display detect     221.0 ms
+  display.begin       82.3 ms
+  input.begin        170.9 ms
+  draw                10.2 ms
+  full refresh      1508.3 ms
+[2564]   Wait complete:  8279x4_DRF (488 ms)
+BOOT from=reset total_app=2017 ms before_app=n/a 0 ms rtc_at_app_start=4371809365 us
+  app init            21.0 ms
+  power rails          0.2 ms
+  serial               0.2 ms
+  clock chip           1.6 ms
+  frontlight           1.6 ms
+  display detect     221.0 ms
+  display.begin       82.3 ms
+  input.begin        170.9 ms
+  draw                10.2 ms
+  full refresh      1508.3 ms
+BOOT from=reset total_app=2017 ms before_app=n/a 0 ms rtc_at_app_start=4371809365 us
+  app init            21.0 ms
+  power rails          0.2 ms
+  serial               0.2 ms
+  clock chip           1.6 ms
+  frontlight           1.6 ms
+  display detect     221.0 ms
+  display.begin       82.3 ms
+  input.begin        170.9 ms
+  draw                10.2 ms
+  full refresh      1508.3 ms
+[15642]   Wait complete:  8279x4_DRF (1361 ms)
+SLEEP
+[15718]   Wait complete:  8279x4 power-down (38 ms)
+[connection dropped, waiting for it to come back]
+[1879]   Wait complete:  8279x4_DRF (1361 ms)
+BOOT from=wake total_app=1916 ms before_app=n/a 0 ms rtc_at_app_start=4392319277 us
+  app init            21.0 ms
+  power rails          0.2 ms
+  serial               0.2 ms
+  clock chip           1.6 ms
+  frontlight           1.0 ms
+  display detect     1
+20.3 ms
+  display.begin       81.6 ms
+  input.begin        170.9 ms
+  draw                10.2 ms
+  full refresh      1508.6 ms
+[2464]   Wait complete:  8279x4_DRF (488 ms)
+BOOT from=wake total_app=1916 ms before_app=n/a 0 ms rtc_at_app_start=4392319277 us
+  app init            21.0 ms
+  power rails          0.2 ms
+  serial               0.2 ms
+  clock chip           1.6 ms
+  frontlight           1.0 ms
+  display detect     1
+20.3 ms
+  display.begin       81.6 ms
+  input.begin        170.9 ms
+  draw                10.2 ms
+  full refresh      1508.6 ms
+BOOT from=wake total_app=1916 ms before_app=n/a 0 ms rtc_at_app_start=4392319277 us
+  app init            21.0 ms
+  power rails          0.2 ms
+  serial               0.2 ms
+  clock chip           1.6 ms
+  frontlight           1.0 ms
+  display detect     120.3 ms
+  display.begin       81.6 ms
+  input.begin        170.9 ms
+  draw                10.2 ms
+  full refresh      1508.6 ms

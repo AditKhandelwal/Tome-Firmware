@@ -109,6 +109,16 @@ int Canvas::drawText(const Font& font, int x, int baselineY, const char* text) {
   return penX;
 }
 
+void Canvas::drawBitmap(const Bitmap& bitmap, int x, int y) {
+  const int rowBytes = (bitmap.width + 7) / 8;
+  for (int row = 0; row < bitmap.height; ++row) {
+    const uint8_t* line = bitmap.bits + row * rowBytes;
+    for (int col = 0; col < bitmap.width; ++col) {
+      if (line[col / 8] & (0x80 >> (col % 8))) setPixel(x + col, y + row, true);
+    }
+  }
+}
+
 int Canvas::textWidth(const Font& font, const char* text) {
   int width = 0;
   for (const char* p = text; *p != '\0'; ++p) {

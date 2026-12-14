@@ -139,8 +139,34 @@ void test_text_off_the_right_edge_does_not_wrap_around() {
     for (int x = 0; x < 100; ++x) TEST_ASSERT_FALSE(canvas.isBlack(x, y));
 }
 
+// A 10 x 2 picture: row 0 = ink at columns 0 and 9 (crosses a byte), row 1 = none.
+const uint8_t kTinyBits[] = {0x80, 0x40, 0x00, 0x00};
+const tome::Bitmap kTiny = {10, 2, kTinyBits};
+
+void test_draw_bitmap_places_ink_pixels() {
+  Canvas canvas(buffer, kPhysW, kPhysH, Canvas::Rotation::PortraitFlipped);
+  canvas.clear();
+  canvas.drawBitmap(kTiny, 100, 200);
+  TEST_ASSERT_TRUE(canvas.isBlack(100, 200));
+  TEST_ASSERT_TRUE(canvas.isBlack(109, 200));  // 10th pixel, from the second byte
+  for (int x = 101; x < 109; ++x) TEST_ASSERT_FALSE(canvas.isBlack(x, 200));
+  for (int x = 100; x < 110; ++x) TEST_ASSERT_FALSE(canvas.isBlack(x, 201));
+}
+
+void test_draw_bitmap_leaves_background_and_clips() {
+  Canvas canvas(buffer, kPhysW, kPhysH, Canvas::Rotation::PortraitFlipped);
+  canvas.clear();
+  canvas.setPixel(101, 200, true);  // already black: a 0 bit must not erase it
+  canvas.drawBitmap(kTiny, 100, 200);
+  TEST_ASSERT_TRUE(canvas.isBlack(101, 200));
+  canvas.drawBitmap(kTiny, 475, 799);  // mostly off the bottom-right corner
+  TEST_ASSERT_TRUE(canvas.isBlack(475, 799));
+}
+
 int main() {
   UNITY_BEGIN();
+  RUN_TEST(test_draw_bitmap_places_ink_pixels);
+  RUN_TEST(test_draw_bitmap_leaves_background_and_clips);
   RUN_TEST(test_clear_makes_every_byte_white);
   RUN_TEST(test_set_pixel_clears_one_bit_landscape);
   RUN_TEST(test_pixels_outside_screen_are_ignored);

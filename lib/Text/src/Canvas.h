@@ -15,6 +15,7 @@
 
 #include <cstdint>
 
+#include "Bitmap.h"
 #include "Font.h"
 
 namespace tome {
@@ -51,6 +52,11 @@ class Canvas {
 
   // Width in pixels that drawText would use for this text.
   static int textWidth(const Font& font, const char* text);
+
+  // Draw a 1-bit picture with its top-left corner at (x, y). Only its ink
+  // pixels are drawn (the rest leaves what is already there); parts off the
+  // screen are cut off.
+  void drawBitmap(const Bitmap& bitmap, int x, int y);
 
  private:
   void drawGlyph(const Font& font, const Glyph& glyph, int penX, int baselineY);

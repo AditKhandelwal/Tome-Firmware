@@ -36,3 +36,6 @@ DESIGN.md
 
 # Python
 __pycache__/
+
+# Personal pictures made with tools/imageconvert.py (kept local)
+lib/Text/src/images/

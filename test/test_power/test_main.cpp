@@ -4,6 +4,7 @@
 #include <unity.h>
 
 #include "IdleTimer.h"
+#include "Timeline.h"
 
 using tome::IdleTimer;
 
@@ -51,8 +52,42 @@ void test_format_duration() {
   TEST_ASSERT_EQUAL_STRING("30 h 00 min", s);
 }
 
+void test_timeline_steps() {
+  tome::Timeline t;
+  t.start(1000);
+  t.mark("a", 1500);
+  t.mark("b", 4000);
+  TEST_ASSERT_EQUAL(2, t.count());
+  TEST_ASSERT_EQUAL_UINT64(500, t.stepUs(0));
+  TEST_ASSERT_EQUAL_UINT64(2500, t.stepUs(1));
+  TEST_ASSERT_EQUAL_UINT64(3000, t.endUs(1));
+  TEST_ASSERT_EQUAL_UINT64(3000, t.totalUs());
+  TEST_ASSERT_EQUAL_STRING("b", t.name(1));
+}
+
+void test_timeline_full_and_empty() {
+  tome::Timeline t;
+  t.start(0);
+  TEST_ASSERT_EQUAL_UINT64(0, t.totalUs());
+  for (int i = 0; i < tome::Timeline::kMaxSteps; ++i) TEST_ASSERT_TRUE(t.mark("x", i));
+  TEST_ASSERT_FALSE(t.mark("too many", 99));
+  TEST_ASSERT_EQUAL(tome::Timeline::kMaxSteps, t.count());
+}
+
+void test_timeline_format() {
+  tome::Timeline t;
+  t.start(0);
+  t.mark("display.begin", 412345);
+  char s[40];
+  t.formatStep(0, s, sizeof(s));
+  TEST_ASSERT_EQUAL_STRING("display.begin      412.3 ms", s);
+}
+
 int main() {
   UNITY_BEGIN();
+  RUN_TEST(test_timeline_steps);
+  RUN_TEST(test_timeline_full_and_empty);
+  RUN_TEST(test_timeline_format);
   RUN_TEST(test_not_expired_before_timeout);
   RUN_TEST(test_activity_restarts_the_count);
   RUN_TEST(test_survives_millis_wrap);
