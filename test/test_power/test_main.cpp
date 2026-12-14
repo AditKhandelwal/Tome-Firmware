@@ -119,8 +119,18 @@ void test_hold_survives_millis_wrap() {
   TEST_ASSERT_TRUE(hold.update(2000, true));   // 3 s later
 }
 
+void test_idle_timer_never_and_set_timeout() {
+  tome::IdleTimer idle(0);  // "Never"
+  idle.activity(0);
+  TEST_ASSERT_FALSE(idle.expired(4000000000u));
+  idle.setTimeout(1000);
+  TEST_ASSERT_FALSE(idle.expired(999));
+  TEST_ASSERT_TRUE(idle.expired(1000));
+}
+
 int main() {
   UNITY_BEGIN();
+  RUN_TEST(test_idle_timer_never_and_set_timeout);
   RUN_TEST(test_timeline_steps);
   RUN_TEST(test_timeline_full_and_empty);
   RUN_TEST(test_timeline_format);

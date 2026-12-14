@@ -50,6 +50,9 @@
 #include "LightSettings.h"
 #include "PlaceholderScreen.h"
 #include "QuickSettings.h"
+#include "Settings.h"
+#include "SettingsScreen.h"
+#include "SettingsStore.h"
 #include "ScreenIds.h"
 #include "SystemStatus.h"
 #include "TouchMapper.h"
@@ -79,24 +82,39 @@ BatteryMonitor battery; // CW2017 gauge at I2C 0x63, charging signal on GPIO21
 // PortraitFlipped is upright on the X4 Pro (checked 2026-12-13).
 constexpr auto kRotation = tome::Canvas::Rotation::PortraitFlipped;
 
-constexpr uint32_t kIdleSleepMs = 5 * 60 * 1000;   // auto-sleep after 5 minutes
-constexpr uint32_t kPowerHoldMs = 1000;            // hold Power this long to sleep or wake
+constexpr uint32_t kPowerHoldMs = 1000;            // hold Power this long to sleep
+// To wake, Tome only starts timing once it's running; the chip's own start-up
+// (ROM + bootloader, unmeasured, typically 0.2-0.4 s) has already passed
+// while you held. 700 ms here makes the whole hold feel like ~1 s.
+constexpr uint32_t kWakeHoldMs = 700;
 constexpr uint32_t kClockReadMs = 1000;            // catch the minute change within 1 s
 constexpr uint32_t kBatteryReadMs = 30 * 1000;
 
-// Frontlight settings, changed in quick settings. RTC memory survives deep
-// sleep, so they're kept across sleep; a power-on starts from the defaults
-// (on, 10%, 50% warm). Keeping them through a power-off needs the Settings
-// file (step 4).
-RTC_DATA_ATTR tome::LightSettings lightSettings;
-tome::LightSettings lightApplied;  // what the frontlight was last set to
+// Settings (light, sleep after...), loaded from the chip's NVS store at boot.
+// Quick settings and the Settings screen change `settings`; maybeSaveSettings()
+// writes it back once you've finished changing things.
+tome::Settings settings;
+tome::Settings settingsSaved;                // what the store holds now
+tome::LightSettings lightApplied;            // what the frontlight was last set to
 
-// Send lightSettings to the frontlight. It's PWM on GPIO8/9, not I2C, so
+// Send settings.light to the frontlight. It's PWM on GPIO8/9, not I2C, so
 // loop() may do this (the I/O task owns only the I2C bus).
 void applyLight() {
-  light.setColorTemperature(lightSettings.warmth);
-  light.setBrightness(lightSettings.on ? lightSettings.brightness : 0);  // 0 = off
-  lightApplied = lightSettings;
+  light.setColorTemperature(settings.light.warmth);
+  light.setBrightness(settings.light.on ? settings.light.brightness : 0);  // 0 = off
+  lightApplied = settings.light;
+}
+
+// Write the settings to NVS if they changed. Called when you're done changing
+// them (quick settings closed, Settings screen left) and before sleep, so a
+// run of -/+ taps is one write, not one per tap.
+void saveSettingsNow(const char* why) {
+  if (settings == settingsSaved) return;
+  const uint32_t start = micros();
+  const bool ok = tome::saveSettings(settings);
+  if (ok) settingsSaved = settings;
+  Serial.printf("SETTINGS saved (%s): %s in %lu us\n", why, ok ? "ok" : "FAILED",
+                static_cast<unsigned long>(micros() - start));
 }
 
 // --- Messages from the I/O task to loop() ----------------------------------------------
@@ -221,9 +239,9 @@ tome::HomeScreen home(status);
 tome::PlaceholderScreen filesScreen(status, "Files", "Coming in step 5");
 tome::PlaceholderScreen libraryScreen(status, "Library", "Flyleaf comes in Phase 3");
 tome::PlaceholderScreen kiokuScreen(status, "Kioku", "Flashcards come in Phase 4");
-tome::PlaceholderScreen settingsScreen(status, "Settings", "Coming in step 4");
+tome::SettingsScreen settingsScreen(status, settings);
 tome::AppsScreen appsScreen(status);
-tome::QuickSettings quickSettings(status, lightSettings);  // the pull-down overlay
+tome::QuickSettings quickSettings(status, settings.light);  // the pull-down overlay
 
 // In ScreenIds order: screens[kFiles] is the Files screen, and so on.
 tome::Screen* const screenList[tome::screens::kCount] = {
@@ -231,7 +249,7 @@ tome::Screen* const screenList[tome::screens::kCount] = {
 };
 tome::Navigator navigator(screenList, tome::screens::kCount, tome::screens::kHome);
 
-tome::IdleTimer idle(kIdleSleepMs);
+tome::IdleTimer idle(0);  // timeout set from settings in setup()
 
 tome::Canvas makeCanvas() {
   return tome::Canvas(display.getFrameBuffer(), display.getDisplayWidth(), display.getDisplayHeight(),
@@ -252,6 +270,8 @@ void refreshIfNeeded() {
 }
 
 [[noreturn]] void goToSleep(const char* why) {
+  light.setBrightness(0);  // off at once, so you feel the hold "took" (the picture takes ~1.5 s)
+  saveSettingsNow("sleep");  // e.g. sleeping straight from quick settings
   Serial.printf("SLEEP (%s)\n", why);
   Serial.flush();
   // Stop the I/O task first: nothing may use I2C or the panel while shutting down.
@@ -289,7 +309,7 @@ const char* resetReasonName() {
   }
 }
 
-// After a wake by the Power button: true once it has been held kPowerHoldMs,
+// After a wake by the Power button: true once it has been held kWakeHoldMs,
 // false as soon as it is let go before that. Reads the pin directly, because
 // nothing else (input, display) has been started yet.
 bool powerHeldLongEnough() {
@@ -297,7 +317,7 @@ bool powerHeldLongEnough() {
   if (pin < 0) return true;  // no power pin on this board: nothing to check
   const bool activeHigh = BoardConfig::ACTIVE.input.powerActiveHigh;
   pinMode(pin, activeHigh ? INPUT_PULLDOWN : INPUT_PULLUP);
-  tome::HoldDetector hold(kPowerHoldMs);
+  tome::HoldDetector hold(kWakeHoldMs);
   hold.update(0, true);  // the press began about when this app started (millis() = 0)
   for (;;) {
     const bool down = digitalRead(pin) == (activeHigh ? HIGH : LOW);
@@ -313,12 +333,19 @@ void setup() {
   BoardConfig::holdPowerRails();  // power for the screen and the rest of the board
   Serial.begin(115200);           // no wait for the computer: boot speed matters more
 
+  // Settings first: the wake hold below lights the frontlight at your brightness.
+  const uint32_t loadStart = micros();
+  const bool loaded = tome::loadSettings(settings);
+  const uint32_t loadUs = micros() - loadStart;
+  settingsSaved = settings;
+  idle.setTimeout(settings.sleepMs());
+
   light.begin();
   if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT1) {  // woken by the Power button
     // "I felt that": light on while you hold, at your brightness (even if you
     // had it switched off; applyLight() below puts that back).
-    light.setColorTemperature(lightSettings.warmth);
-    light.setBrightness(lightSettings.brightness);
+    light.setColorTemperature(settings.light.warmth);
+    light.setBrightness(settings.light.brightness);
     if (!powerHeldLongEnough()) {
       // A short press: back to sleep. The sleep picture is still on the panel.
       light.prepareForDeepSleep();
@@ -349,6 +376,10 @@ void setup() {
   navigator.start();  // Home, with a full refresh
   idle.activity(millis());
   refreshIfNeeded();
+  Serial.printf("SETTINGS loaded: %s in %lu us (light %s %u%% %u%% warm, sleep choice %u)\n",
+                loaded ? "ok" : "FAILED, using defaults", static_cast<unsigned long>(loadUs),
+                settings.light.on ? "on" : "off", settings.light.brightness, settings.light.warmth,
+                settings.sleepChoice);
   Serial.printf("Tome: ready in %lu ms (started by %s, reason %d; clock %s, battery %d%%)\n",
                 static_cast<unsigned long>(esp_timer_get_time() / 1000), resetReasonName(),
                 static_cast<int>(esp_reset_reason()), status.timeValid ? "ok" : "NOT SET",
@@ -373,11 +404,16 @@ void loop() {
     navigator.handle(m.event);
     Serial.printf("EVENT %s -> screen %u%s\n", text, navigator.current(),
                   navigator.overlayOpen() ? " (quick settings)" : "");
-    if (lightSettings != lightApplied) {
+    if (settings.light != lightApplied) {
       // Light first, before the ~0.5 s redraw: you see the change right away.
       applyLight();
-      Serial.printf("LIGHT %s %u%% %u%% warm\n", lightSettings.on ? "on" : "off",
-                    lightSettings.brightness, lightSettings.warmth);
+      Serial.printf("LIGHT %s %u%% %u%% warm\n", settings.light.on ? "on" : "off",
+                    settings.light.brightness, settings.light.warmth);
+    }
+    idle.setTimeout(settings.sleepMs());
+    // Done changing things? (Not while quick settings or the Settings screen is open.)
+    if (!navigator.overlayOpen() && navigator.current() != tome::screens::kSettings) {
+      saveSettingsNow("done changing");
     }
     if (navigator.takeSleepRequest()) goToSleep("quick settings");
   }

@@ -15,13 +15,18 @@ namespace tome {
 
 class IdleTimer {
  public:
+  // timeoutMs 0 = never expires (the "Never" sleep setting).
   explicit IdleTimer(uint32_t timeoutMs) : timeoutMs_(timeoutMs) {}
+
+  // Change the timeout (the "Sleep after" setting). Counting carries on from
+  // the last activity.
+  void setTimeout(uint32_t timeoutMs) { timeoutMs_ = timeoutMs; }
 
   // Something happened (a press, a tap): start counting again from `nowMs`.
   void activity(uint32_t nowMs) { lastMs_ = nowMs; }
 
   // True once `timeoutMs` have passed since the last activity.
-  bool expired(uint32_t nowMs) const { return nowMs - lastMs_ >= timeoutMs_; }
+  bool expired(uint32_t nowMs) const { return timeoutMs_ != 0 && nowMs - lastMs_ >= timeoutMs_; }
 
   // Milliseconds since the last activity.
   uint32_t idleMs(uint32_t nowMs) const { return nowMs - lastMs_; }

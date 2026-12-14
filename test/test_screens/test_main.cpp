@@ -16,6 +16,8 @@
 #include "PlaceholderScreen.h"
 #include "QuickSettings.h"
 #include "ScreenIds.h"
+#include "Settings.h"
+#include "SettingsScreen.h"
 #include "Widgets.h"
 #include "fonts/NotoSans22Bold.h"
 #include "fonts/NotoSans24.h"
@@ -387,6 +389,73 @@ void test_qs_draws_over_home() {
   savePreview(canvas, "quick-settings-off.pbm");
 }
 
+// --- Settings ---
+
+void test_settings_defaults_and_sleep_choices() {
+  tome::Settings s;
+  TEST_ASSERT_EQUAL(5u * 60u * 1000u, s.sleepMs());  // 5 min
+  TEST_ASSERT_TRUE(s.light.on);
+  TEST_ASSERT_EQUAL(10, s.light.brightness);
+  TEST_ASSERT_EQUAL(1, tome::Settings::sleepMinutes(0));
+  TEST_ASSERT_EQUAL(0, tome::Settings::sleepMinutes(tome::Settings::kSleepChoices - 1));  // Never
+  s.sleepChoice = tome::Settings::kSleepChoices - 1;
+  TEST_ASSERT_EQUAL(0u, s.sleepMs());
+  char text[16];
+  tome::formatSleepChoice(0, text, sizeof(text));
+  TEST_ASSERT_EQUAL_STRING("1 min", text);
+  tome::formatSleepChoice(6, text, sizeof(text));
+  TEST_ASSERT_EQUAL_STRING("Never", text);
+}
+
+void test_settings_sanitize_fixes_bad_values() {
+  tome::Settings good;
+  TEST_ASSERT_FALSE(tome::sanitize(good));  // defaults are fine
+  tome::Settings bad;
+  bad.light.brightness = 0;    // would look like "off"
+  bad.light.warmth = 200;
+  bad.sleepChoice = 99;
+  TEST_ASSERT_TRUE(tome::sanitize(bad));
+  TEST_ASSERT_EQUAL(10, bad.light.brightness);
+  TEST_ASSERT_EQUAL(50, bad.light.warmth);
+  TEST_ASSERT_EQUAL(tome::Settings::kDefaultSleepChoice, bad.sleepChoice);
+  tome::Settings edge;
+  edge.light.brightness = 1;
+  edge.light.warmth = 0;
+  edge.sleepChoice = 6;
+  TEST_ASSERT_FALSE(tome::sanitize(edge));  // valid extremes are kept
+}
+
+void test_settings_screen_sleep_keys() {
+  SystemStatus status = monday930pm();
+  tome::Settings settings;
+  tome::SettingsScreen screen(status, settings);
+  const Rect minus = tome::SettingsScreen::sleepMinusArea();
+  const Rect plus = tome::SettingsScreen::sleepPlusArea();
+  TEST_ASSERT_TRUE(minus.right() <= plus.x);
+  TEST_ASSERT_TRUE(plus.right() <= 480 - tome::kMargin);
+  TEST_ASSERT_EQUAL(Response::Kind::Redraw, screen.onEvent(InputEvent::tap(middleX(plus), middleY(plus))).kind);
+  TEST_ASSERT_EQUAL(3, settings.sleepChoice);  // 10 min
+  for (int i = 0; i < 10; ++i) screen.onEvent(InputEvent::tap(middleX(plus), middleY(plus)));
+  TEST_ASSERT_EQUAL(tome::Settings::kSleepChoices - 1, settings.sleepChoice);  // stops at Never
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing, screen.onEvent(InputEvent::tap(middleX(plus), middleY(plus))).kind);
+  for (int i = 0; i < 10; ++i) screen.onEvent(InputEvent::tap(middleX(minus), middleY(minus)));
+  TEST_ASSERT_EQUAL(0, settings.sleepChoice);  // stops at 1 min
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing, screen.onEvent(InputEvent::tap(240, 200)).kind);  // a later row
+  TEST_ASSERT_TRUE(screen.isMenu());
+}
+
+void test_settings_screen_draws() {
+  SystemStatus status = monday930pm();
+  tome::Settings settings;
+  tome::SettingsScreen screen(status, settings);
+  Canvas canvas = portrait();
+  screen.draw(canvas);
+  const Rect plus = tome::SettingsScreen::sleepPlusArea();
+  TEST_ASSERT_TRUE(canvas.isBlack(plus.x, plus.y));
+  TEST_ASSERT_FALSE(anyBlack(canvas, {0, 780, 480, 20}));  // fits on one page
+  savePreview(canvas, "settings.pbm");
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_shortcuts_open_their_screens);
@@ -410,5 +479,9 @@ int main() {
   RUN_TEST(test_qs_closes_on_tap_below_or_swipe_up);
   RUN_TEST(test_qs_tap_areas_fit_and_do_not_overlap);
   RUN_TEST(test_qs_draws_over_home);
+  RUN_TEST(test_settings_defaults_and_sleep_choices);
+  RUN_TEST(test_settings_sanitize_fixes_bad_values);
+  RUN_TEST(test_settings_screen_sleep_keys);
+  RUN_TEST(test_settings_screen_draws);
   return UNITY_END();
 }

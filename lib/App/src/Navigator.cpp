@@ -51,7 +51,10 @@ void Navigator::openOverlay() {
   if (overlay_ == nullptr || overlayOpen_) return;
   overlayOpen_ = true;
   overlay_->onEnter();
-  request(Refresh::Fast);  // slides over the screen: no flash
+  // Fast: slides over the screen without a flash. It leaves faint ghosts of
+  // the Home picture's dither dots under the panel; a full refresh on open
+  // didn't clear them either (tried 2026-12-14), so fast it is.
+  request(Refresh::Fast);
 }
 
 void Navigator::closeOverlay() {
