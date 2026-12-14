@@ -29,8 +29,8 @@ enum class EventType : uint8_t {
 struct InputEvent {
   EventType type;
   Button button = Button::Left;                     // ButtonPress, ButtonLongPress
-  int16_t x = 0;                                    // Tap, LongTouch: logical pixels
-  int16_t y = 0;
+  int16_t x = 0;                                    // Tap, LongTouch: logical pixels;
+  int16_t y = 0;                                    //   Swipe: where the finger started
   SwipeDirection direction = SwipeDirection::Left;  // Swipe
 
   static InputEvent press(Button b) { return {EventType::ButtonPress, b}; }
@@ -41,7 +41,9 @@ struct InputEvent {
   static InputEvent longTouch(int x, int y) {
     return {EventType::LongTouch, Button::Left, static_cast<int16_t>(x), static_cast<int16_t>(y)};
   }
-  static InputEvent swipe(SwipeDirection d) { return {EventType::Swipe, Button::Left, 0, 0, d}; }
+  static InputEvent swipe(SwipeDirection d, int startX = 0, int startY = 0) {
+    return {EventType::Swipe, Button::Left, static_cast<int16_t>(startX), static_cast<int16_t>(startY), d};
+  }
 };
 
 const char* buttonName(Button b);

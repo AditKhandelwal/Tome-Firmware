@@ -140,6 +140,11 @@ void test_describe_events() {
   TEST_ASSERT_EQUAL_STRING("Long touch 5,6", text);
   tome::describe(InputEvent::swipe(SwipeDirection::Up), text, sizeof(text));
   TEST_ASSERT_EQUAL_STRING("Swipe up", text);
+
+  // A swipe also keeps where the finger started.
+  const InputEvent s = InputEvent::swipe(SwipeDirection::Right, 15, 420);
+  TEST_ASSERT_EQUAL_INT16(15, s.x);
+  TEST_ASSERT_EQUAL_INT16(420, s.y);
 }
 
 void test_describe_never_writes_past_the_buffer() {
