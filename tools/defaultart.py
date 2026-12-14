@@ -123,6 +123,27 @@ def grid(d, s, w):
         closed(d, s, [(x, y), (x + 6, y), (x + 6, y + 6), (x, y + 6)], w)
 
 
+def sun(d, s, w):
+    d.ellipse([s(8), s(8), s(16), s(16)], outline=BLACK, width=w)
+    # Eight rays, 3 units long (shorter ones shrink to dots at 36 px).
+    for x0, y0, x1, y1 in [(12, 1, 12, 5), (12, 19, 12, 23), (1, 12, 5, 12), (19, 12, 23, 12),
+                           (4.2, 4.2, 6.6, 6.6), (17.4, 17.4, 19.8, 19.8), (4.2, 19.8, 6.6, 17.4),
+                           (17.4, 6.6, 19.8, 4.2)]:
+        d.line([(s(x0), s(y0)), (s(x1), s(y1))], fill=BLACK, width=w)
+
+
+def refresh(d, s, w):
+    # Most of a circle (an arc) with an arrow head at its top-right end.
+    d.arc([s(4), s(4), s(20), s(20)], start=-40, end=280, fill=BLACK, width=w)
+    d.line([(s(20), s(4)), (s(20), s(9)), (s(15), s(9))], fill=BLACK, width=w, joint="curve")
+
+
+def moon(d, s, w):
+    # A solid crescent: a black disc with an offset white disc cut out of it.
+    d.ellipse([s(3), s(3), s(21), s(21)], fill=BLACK)
+    d.ellipse([s(9), s(0), s(25), s(16)], fill=WHITE)
+
+
 def save_and_convert(img, name):
     ART_DIR.mkdir(exist_ok=True)
     png = ART_DIR / f"{name}.png"
@@ -142,6 +163,10 @@ def main():
     for name, fn in [("AppFlyleaf", books), ("AppKioku", cards), ("AppFiles", folder),
                      ("AppSettings", sliders)]:
         save_and_convert(icon(fn, size=52), name)
+    # Quick settings buttons, 36 px.
+    for name, fn in [("QsLight", sun), ("QsClean", refresh), ("QsSleep", moon),
+                     ("QsSettings", sliders)]:
+        save_and_convert(icon(fn, size=36), name)
 
 
 if __name__ == "__main__":

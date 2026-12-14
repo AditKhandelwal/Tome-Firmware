@@ -47,7 +47,9 @@
 #include "IdleTimer.h"
 #include "InputEvent.h"
 #include "Navigator.h"
+#include "LightSettings.h"
 #include "PlaceholderScreen.h"
+#include "QuickSettings.h"
 #include "ScreenIds.h"
 #include "SystemStatus.h"
 #include "TouchMapper.h"
@@ -81,13 +83,21 @@ constexpr uint32_t kIdleSleepMs = 5 * 60 * 1000;   // auto-sleep after 5 minutes
 constexpr uint32_t kPowerHoldMs = 1000;            // hold Power this long to sleep or wake
 constexpr uint32_t kClockReadMs = 1000;            // catch the minute change within 1 s
 constexpr uint32_t kBatteryReadMs = 30 * 1000;
-constexpr int kStartBrightness = 10;               // % (comfortable at night, Phase 1)
-constexpr int kStartWarmth = 50;                   // % warm; quick settings come in step 3
 
-// Frontlight on/off, toggled by the Right button in menus until quick settings
-// exist (step 3). RTC memory survives deep sleep, so the choice is kept across
-// sleep; a power-on starts with the light on.
-RTC_DATA_ATTR bool lightOn = true;
+// Frontlight settings, changed in quick settings. RTC memory survives deep
+// sleep, so they're kept across sleep; a power-on starts from the defaults
+// (on, 10%, 50% warm). Keeping them through a power-off needs the Settings
+// file (step 4).
+RTC_DATA_ATTR tome::LightSettings lightSettings;
+tome::LightSettings lightApplied;  // what the frontlight was last set to
+
+// Send lightSettings to the frontlight. It's PWM on GPIO8/9, not I2C, so
+// loop() may do this (the I/O task owns only the I2C bus).
+void applyLight() {
+  light.setColorTemperature(lightSettings.warmth);
+  light.setBrightness(lightSettings.on ? lightSettings.brightness : 0);  // 0 = off
+  lightApplied = lightSettings;
+}
 
 // --- Messages from the I/O task to loop() ----------------------------------------------
 
@@ -213,6 +223,7 @@ tome::PlaceholderScreen libraryScreen(status, "Library", "Flyleaf comes in Phase
 tome::PlaceholderScreen kiokuScreen(status, "Kioku", "Flashcards come in Phase 4");
 tome::PlaceholderScreen settingsScreen(status, "Settings", "Coming in step 4");
 tome::AppsScreen appsScreen(status);
+tome::QuickSettings quickSettings(status, lightSettings);  // the pull-down overlay
 
 // In ScreenIds order: screens[kFiles] is the Files screen, and so on.
 tome::Screen* const screenList[tome::screens::kCount] = {
@@ -304,8 +315,10 @@ void setup() {
 
   light.begin();
   if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT1) {  // woken by the Power button
-    light.setColorTemperature(kStartWarmth);
-    light.setBrightness(kStartBrightness);  // "I felt that": light on while you hold
+    // "I felt that": light on while you hold, at your brightness (even if you
+    // had it switched off; applyLight() below puts that back).
+    light.setColorTemperature(lightSettings.warmth);
+    light.setBrightness(lightSettings.brightness);
     if (!powerHeldLongEnough()) {
       // A short press: back to sleep. The sleep picture is still on the panel.
       light.prepareForDeepSleep();
@@ -313,9 +326,7 @@ void setup() {
       freeink::PowerManager::deepSleepUntilPowerButton();
     }
   }
-  light.setColorTemperature(kStartWarmth);
-  light.setBrightness(kStartBrightness);
-  if (!lightOn) light.off();  // turned off before the last sleep
+  applyLight();
 
   // Read the clock and battery once now, so the first Home screen has them.
   clockChip.begin();
@@ -334,6 +345,7 @@ void setup() {
   // Priority 2 is above loop()'s 1, so input is read even while loop() is busy.
   xTaskCreate(ioTask, "tome_io", 4096, &startStatus, 2, &ioTaskHandle);
 
+  navigator.setOverlay(&quickSettings);
   navigator.start();  // Home, with a full refresh
   idle.activity(millis());
   refreshIfNeeded();
@@ -356,20 +368,18 @@ void loop() {
     if (m.event.type == tome::EventType::ButtonLongPress && m.event.button == tome::Button::Power) {
       goToSleep("power button");
     }
-    if (m.event.type == tome::EventType::ButtonPress && m.event.button == tome::Button::Right &&
-        navigator.currentIsMenu()) {
-      // Stopgap until quick settings: Right toggles the frontlight in menus (it
-      // does nothing else there). The light is PWM on GPIO8/9, not I2C, so it's
-      // fine to drive from loop().
-      lightOn = !lightOn;
-      if (lightOn) light.on(); else light.off();
-      Serial.printf("LIGHT %s\n", lightOn ? "on" : "off");
-      continue;
-    }
     char text[40];
     tome::describe(m.event, text, sizeof(text));
     navigator.handle(m.event);
-    Serial.printf("EVENT %s -> screen %u\n", text, navigator.current());
+    Serial.printf("EVENT %s -> screen %u%s\n", text, navigator.current(),
+                  navigator.overlayOpen() ? " (quick settings)" : "");
+    if (lightSettings != lightApplied) {
+      // Light first, before the ~0.5 s redraw: you see the change right away.
+      applyLight();
+      Serial.printf("LIGHT %s %u%% %u%% warm\n", lightSettings.on ? "on" : "off",
+                    lightSettings.brightness, lightSettings.warmth);
+    }
+    if (navigator.takeSleepRequest()) goToSleep("quick settings");
   }
 
   refreshIfNeeded();

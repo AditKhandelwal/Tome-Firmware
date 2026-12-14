@@ -14,13 +14,17 @@
 #include "AppsScreen.h"
 #include "HomeScreen.h"
 #include "PlaceholderScreen.h"
+#include "QuickSettings.h"
 #include "ScreenIds.h"
 #include "Widgets.h"
+#include "fonts/NotoSans22Bold.h"
 #include "fonts/NotoSans24.h"
 #include "fonts/NotoSans24Bold.h"
 
 using tome::AppsScreen;
 using tome::Canvas;
+using tome::LightSettings;
+using tome::QuickSettings;
 using tome::HomeScreen;
 using tome::InputEvent;
 using tome::Rect;
@@ -260,6 +264,129 @@ void test_apps_draws_tiles() {
   savePreview(canvas, "apps.pbm");
 }
 
+// --- Quick settings ---
+
+Response tapMiddle(QuickSettings& qs, const Rect& r) {
+  return qs.onEvent(InputEvent::tap(middleX(r), middleY(r)));
+}
+
+void test_qs_steps() {
+  TEST_ASSERT_EQUAL(9, QuickSettings::brightnessStep(10, false));  // 1% steps at the dim end
+  TEST_ASSERT_EQUAL(15, QuickSettings::brightnessStep(10, true));  // then 5%
+  TEST_ASSERT_EQUAL(1, QuickSettings::brightnessStep(1, false));   // never 0: that's "off"
+  TEST_ASSERT_EQUAL(100, QuickSettings::brightnessStep(100, true));
+  TEST_ASSERT_EQUAL(60, QuickSettings::warmthStep(50, true));
+  TEST_ASSERT_EQUAL(0, QuickSettings::warmthStep(0, false));
+  TEST_ASSERT_EQUAL(100, QuickSettings::warmthStep(100, true));
+}
+
+void test_qs_keys_change_the_light() {
+  SystemStatus status = monday930pm();
+  LightSettings light;  // on, 10%, 50% warm
+  QuickSettings qs(status, light);
+  TEST_ASSERT_EQUAL(Response::Kind::Redraw, tapMiddle(qs, QuickSettings::minusArea(QuickSettings::kBrightness)).kind);
+  TEST_ASSERT_EQUAL(9, light.brightness);
+  tapMiddle(qs, QuickSettings::plusArea(QuickSettings::kWarmth));
+  TEST_ASSERT_EQUAL(60, light.warmth);
+  light.on = false;
+  tapMiddle(qs, QuickSettings::plusArea(QuickSettings::kBrightness));  // turns it back on
+  TEST_ASSERT_TRUE(light.on);
+  TEST_ASSERT_EQUAL(10, light.brightness);
+}
+
+void test_qs_bar_taps_jump_to_a_cell() {
+  SystemStatus status = monday930pm();
+  LightSettings light;
+  QuickSettings qs(status, light);
+  tapMiddle(qs, QuickSettings::cellArea(QuickSettings::kBrightness, 4));
+  TEST_ASSERT_EQUAL(50, light.brightness);
+  tapMiddle(qs, QuickSettings::cellArea(QuickSettings::kWarmth, 9));
+  TEST_ASSERT_EQUAL(100, light.warmth);
+  const Rect bar = QuickSettings::barArea(QuickSettings::kBrightness);
+  qs.onEvent(InputEvent::tap(bar.x + 1, middleY(bar)));  // left end of the bar: first cell
+  TEST_ASSERT_EQUAL(10, light.brightness);
+  qs.onEvent(InputEvent::tap(bar.right() - 1, middleY(bar)));  // right end: last cell
+  TEST_ASSERT_EQUAL(100, light.brightness);
+}
+
+void test_qs_buttons() {
+  SystemStatus status = monday930pm();
+  LightSettings light;
+  QuickSettings qs(status, light);
+  tapMiddle(qs, QuickSettings::buttonArea(0));
+  TEST_ASSERT_FALSE(light.on);
+  tapMiddle(qs, QuickSettings::buttonArea(0));
+  TEST_ASSERT_TRUE(light.on);
+  TEST_ASSERT_EQUAL(Response::Kind::Clean, tapMiddle(qs, QuickSettings::buttonArea(1)).kind);
+  TEST_ASSERT_EQUAL(Response::Kind::Sleep, tapMiddle(qs, QuickSettings::buttonArea(2)).kind);
+  const Response r = tapMiddle(qs, QuickSettings::buttonArea(3));
+  TEST_ASSERT_EQUAL(Response::Kind::Open, r.kind);
+  TEST_ASSERT_EQUAL(screens::kSettings, r.target);
+}
+
+void test_qs_closes_on_tap_below_or_swipe_up() {
+  SystemStatus status = monday930pm();
+  LightSettings light;
+  QuickSettings qs(status, light);
+  TEST_ASSERT_EQUAL(Response::Kind::Close,
+                    qs.onEvent(InputEvent::tap(240, QuickSettings::kPanelHeight + 10)).kind);
+  TEST_ASSERT_EQUAL(Response::Kind::Close,
+                    qs.onEvent(InputEvent::swipe(tome::SwipeDirection::Up, 240, 300)).kind);
+  // Swipe up that starts below the panel: not on the panel, so ignored.
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing,
+                    qs.onEvent(InputEvent::swipe(tome::SwipeDirection::Up, 240, 600)).kind);
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing, qs.onEvent(InputEvent::tap(240, 30)).kind);  // status bar
+}
+
+void test_qs_tap_areas_fit_and_do_not_overlap() {
+  Rect areas[4 + 2 + QuickSettings::kButtonCount];
+  int n = 0;
+  for (int r = 0; r < 2; ++r) {
+    const auto row = static_cast<QuickSettings::Row>(r);
+    areas[n++] = QuickSettings::minusArea(row);
+    areas[n++] = QuickSettings::barArea(row);
+    areas[n++] = QuickSettings::plusArea(row);
+  }
+  for (int i = 0; i < QuickSettings::kButtonCount; ++i) areas[n++] = QuickSettings::buttonArea(i);
+  for (int i = 0; i < n; ++i) {
+    TEST_ASSERT_TRUE(areas[i].x >= 0 && areas[i].right() <= 480);
+    TEST_ASSERT_TRUE(areas[i].y >= tome::kStatusBarHeight && areas[i].bottom() < QuickSettings::kPanelHeight);
+    for (int j = i + 1; j < n; ++j) {
+      const bool apart = areas[i].right() <= areas[j].x || areas[j].right() <= areas[i].x ||
+                         areas[i].bottom() <= areas[j].y || areas[j].bottom() <= areas[i].y;
+      TEST_ASSERT_TRUE(apart);
+    }
+  }
+  // The last cell stays inside its bar.
+  const Rect bar = QuickSettings::barArea(QuickSettings::kBrightness);
+  TEST_ASSERT_TRUE(QuickSettings::cellArea(QuickSettings::kBrightness, 9).right() <= bar.right() - 2);
+  // Button labels fit.
+  const char* labels[] = {"Light off", "Settings"};
+  for (const char* label : labels)
+    TEST_ASSERT_TRUE(Canvas::textWidth(tome::fonts::NotoSans22Bold, label) <= QuickSettings::buttonArea(0).w - 8);
+}
+
+void test_qs_draws_over_home() {
+  SystemStatus status = monday930pm();
+  LightSettings light;
+  HomeScreen home(status);
+  QuickSettings qs(status, light);
+  Canvas canvas = portrait();
+  home.draw(canvas);
+  qs.draw(canvas);
+  const Rect lightButton = QuickSettings::buttonArea(0);
+  TEST_ASSERT_TRUE(canvas.isBlack(lightButton.x + 4, lightButton.y + 4));    // "on": inverted
+  const Rect clean = QuickSettings::buttonArea(1);
+  TEST_ASSERT_FALSE(canvas.isBlack(clean.x + 4, clean.y + 4));               // normal
+  TEST_ASSERT_TRUE(canvas.isBlack(240, QuickSettings::kPanelHeight - 1));    // bottom edge
+  TEST_ASSERT_TRUE(anyBlack(canvas, {0, QuickSettings::kPanelHeight, 480, 800 - QuickSettings::kPanelHeight}));  // Home still below
+  savePreview(canvas, "quick-settings.pbm");
+  light.on = false;
+  light.warmth = 0;
+  qs.draw(canvas);
+  savePreview(canvas, "quick-settings-off.pbm");
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_shortcuts_open_their_screens);
@@ -276,5 +403,12 @@ int main() {
   RUN_TEST(test_apps_tiles_fit_in_three_columns);
   RUN_TEST(test_apps_taps_become_responses);
   RUN_TEST(test_apps_draws_tiles);
+  RUN_TEST(test_qs_steps);
+  RUN_TEST(test_qs_keys_change_the_light);
+  RUN_TEST(test_qs_bar_taps_jump_to_a_cell);
+  RUN_TEST(test_qs_buttons);
+  RUN_TEST(test_qs_closes_on_tap_below_or_swipe_up);
+  RUN_TEST(test_qs_tap_areas_fit_and_do_not_overlap);
+  RUN_TEST(test_qs_draws_over_home);
   return UNITY_END();
 }

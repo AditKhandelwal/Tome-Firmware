@@ -31,6 +31,9 @@ struct Response {
     Open,     // go to another screen (target); Back returns here
     Back,     // return to the previous screen
     Home,     // return to Home, forgetting the Back history
+    Close,    // an overlay (quick settings) closes itself
+    Sleep,    // go to sleep now (main.cpp does it: see Navigator::takeSleepRequest)
+    Clean,    // redraw with a full refresh, to clear ghosting
   };
 
   Kind kind = Kind::Nothing;
@@ -41,6 +44,9 @@ struct Response {
   static Response open(ScreenId id) { return {Kind::Open, id}; }
   static Response back() { return {Kind::Back, 0}; }
   static Response home() { return {Kind::Home, 0}; }
+  static Response close() { return {Kind::Close, 0}; }
+  static Response sleep() { return {Kind::Sleep, 0}; }
+  static Response clean() { return {Kind::Clean, 0}; }
 };
 
 class Screen {

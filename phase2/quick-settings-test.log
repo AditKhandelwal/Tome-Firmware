@@ -1,0 +1,334 @@
+[reset sent to COM3]
+[watching COM3, Ctrl+C to stop]
+[653]   Wait complete:  8279x4_PON (40 ms)
+[2014]   Wait complete:  8279x4_DRF (1361 ms)
+DRAW screen=0 full 1510 ms
+Tome: ready in 2051 ms (started by USB reset, reason 11; clock ok, battery 100%)
+[29214]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=0 fast 563 ms
+EVENT Swipe down -> screen 0 (quick settings)
+[51842]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=0 fast 563 ms
+EVENT Tap 435,113 -> screen 0 (quick settings)
+[I][FrontlightMgr] apply: brightness=10 level=25 totalDuty=23 coolDuty=11 warmDuty=12 lit=1
+[I][FrontlightMgr] apply: brightness=15 level=38 totalDuty=44 coolDuty=22 warmDuty=22 lit=1
+LIGHT on 15% 50% warm
+[56352]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=0 fast 564 ms
+EVENT Tap 445,107 -> screen 0 (quick settings)
+[I][FrontlightMgr] apply: brightness=15 level=38 totalDuty=44 coolDuty=22 warmDuty=22 lit=1
+[I][FrontlightMgr] apply: brightness=20 level=51 totalDuty=71 coolDuty=35 warmDuty=36 lit=1
+LIGHT on 20% 50% warm
+EVENT Tap 447,113 -> screen 0 (quick settings)
+[I][FrontlightMgr] apply: brightness=20 level=51 totalDuty=71 coolDuty=35 warmDuty=36 lit=1
+[I][FrontlightMgr] apply: brightness=25 level=63 totalDuty=103 coolDuty=51 warmDuty=52 lit=1
+LIGHT on 25% 50% warm
+EVENT Tap 441,109 -> screen 0 (quick settings)
+[I][FrontlightMgr] apply: brightness=25 level=63 totalDuty=103 coolDuty=51 warmDuty=52 lit=1
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=69 warmDuty=70 lit=1
+LIGHT on 30% 50% warm
+[57056]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 564 ms
+EVENT Tap 440,110 -> screen 0 (quick settings)
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=69 warmDuty=70 lit=1
+[I][FrontlightMgr] apply: brightness=35 level=89 totalDuty=180 coolDuty=90 warmDuty=90 lit=1
+LIGHT on 35% 50% warm
+[57756]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 564 ms
+EVENT Tap 444,103 -> screen 0 (quick settings)
+[I][FrontlightMgr] apply: brightness=35 level=89 totalDuty=180 coolDuty=90 warmDuty=90 lit=1
+[I][FrontlightMgr] apply: brightness=40 level=102 totalDuty=224 coolDuty=112 warmDuty=112 lit=1
+LIGHT on 40% 50% warm
+EVENT Tap 444,104 -> screen 0 (quick settings)
+[I][FrontlightMgr] apply: brightness=40 level=102 totalDuty=224 coolDuty=112 warmDuty=112 lit=1
+[I][FrontlightMgr] apply: brightness=45 level=114 totalDuty=273 coolDuty=136 warmDuty=137 lit=1
+LIGHT on 45% 50% warm
+[58458]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=0 fast 563 ms
+EVENT Tap 215,121 -> screen 0 (quick settings)
+[I][FrontlightMgr] apply: brightness=45 level=114 totalDuty=273 coolDuty=136 warmDuty=137 lit=1
+[I][FrontlightMgr] apply: brightness=50 level=127 totalDuty=325 coolDuty=162 warmDuty=163 lit=1
+LIGHT on 50% 50% warm
+[59389]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 564 ms
+EVENT Tap 201,118 -> screen 0 (quick settings)
+[I][FrontlightMgr] apply: brightness=50 level=127 totalDuty=325 coolDuty=162 warmDuty=163 lit=1
+[I][FrontlightMgr] apply: brightness=40 level=102 totalDuty=224 coolDuty=112 warmDuty=112 lit=1
+LIGHT on 40% 50% warm
+[60089]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 564 ms
+EVENT Tap 171,118 -> screen 0 (quick settings)
+[I][FrontlightMgr] apply: brightness=40 level=102 totalDuty=224 coolDuty=112 warmDuty=112 lit=1
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=69 warmDuty=70 lit=1
+LIGHT on 30% 50% warm
+[60790]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=0 fast 564 ms
+EVENT Tap 371,118 -> screen 0 (quick settings)
+[I][FrontlightMgr] apply: brightness=30 level=76 totalDuty=139 coolDuty=69 warmDuty=70 lit=1
+[I][FrontlightMgr] apply: brightness=100 level=255 totalDuty=1023 coolDuty=511 warmDuty=512 lit=1
+LIGHT on 100% 50% warm
+[62832]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 565 ms
+EVENT Tap 234,127 -> screen 0 (quick settings)
+[I][FrontlightMgr] apply: brightness=100 level=255 totalDuty=1023 coolDuty=511 warmDuty=512 lit=1
+[I][FrontlightMgr] apply: brightness=50 level=127 totalDuty=325 coolDuty=162 warmDuty=163 lit=1
+LIGHT on 50% 50% warm
+[63662]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=0 fast 564 ms
+EVENT Tap 136,118 -> screen 0 (quick settings)
+[I][FrontlightMgr] apply: brightness=50 level=127 totalDuty=325 coolDuty=162 warmDuty=163 lit=1
+[I][FrontlightMgr] apply: brightness=20 level=51 totalDuty=71 coolDuty=35 warmDuty=36 lit=1
+LIGHT on 20% 50% warm
+[64362]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 564 ms
+EVENT Tap 124,123 -> screen 0 (quick settings)
+[I][FrontlightMgr] apply: brightness=20 level=51 totalDuty=71 coolDuty=35 warmDuty=36 lit=1
+[I][FrontlightMgr] apply: brightness=10 level=25 totalDuty=23 coolDuty=11 warmDuty=12 lit=1
+LIGHT on 10% 50% warm
+[65061]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=0 fast 563 ms
+EVENT Tap 206,107 -> screen 0 (quick settings)
+[I][FrontlightMgr] apply: brightness=10 level=25 totalDuty=23 coolDuty=11 warmDuty=12 lit=1
+[I][FrontlightMgr] apply: brightness=40 level=102 totalDuty=224 coolDuty=112 warmDuty=112 lit=1
+LIGHT on 40% 50% warm
+[66231]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=0 fast 563 ms
+EVENT Tap 302,221 -> screen 0 (quick settings)
+[I][FrontlightMgr] apply: brightness=40 level=102 totalDuty=224 coolDuty=45 warmDuty=179 lit=1
+[I][FrontlightMgr] apply: brightness=40 level=102 totalDuty=224 coolDuty=45 warmDuty=179 lit=1
+LIGHT on 40% 80% warm
+[66932]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 564 ms
+EVENT Tap 372,233 -> screen 0 (quick settings)
+[I][FrontlightMgr] apply: brightness=40 level=102 totalDuty=224 coolDuty=0 warmDuty=224 lit=1
+[I][FrontlightMgr] apply: brightness=40 level=102 totalDuty=224 coolDuty=0 warmDuty=224 lit=1
+LIGHT on 40% 100% warm
+[67633]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 563 ms
+EVENT Tap 187,213 -> screen 0 (quick settings)
+[I][FrontlightMgr] apply: brightness=40 level=102 totalDuty=224 coolDuty=134 warmDuty=90 lit=1
+[I][FrontlightMgr] apply: brightness=40 level=102 totalDuty=224 coolDuty=134 warmDuty=90 lit=1
+LIGHT on 40% 40% warm
+[68333]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 564 ms
+EVENT Tap 106,224 -> screen 0 (quick settings)
+[I][FrontlightMgr] apply: brightness=40 level=102 totalDuty=224 coolDuty=202 warmDuty=22 lit=1
+[I][FrontlightMgr] apply: brightness=40 level=102 totalDuty=224 coolDuty=202 warmDuty=22 lit=1
+LIGHT on 40% 10% warm
+[69032]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=0 fast 563 ms
+EVENT Tap 177,308 -> screen 0 (quick settings)
+[70637]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full 1470 ms
+EVENT Tap 143,137 -> screen 0 (quick settings)
+[I][FrontlightMgr] apply: brightness=40 level=102 totalDuty=224 coolDuty=202 warmDuty=22 lit=1
+[I][FrontlightMgr] apply: brightness=20 level=51 totalDuty=71 coolDuty=64 warmDuty=7 lit=1
+LIGHT on 20% 10% warm
+[71986]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 564 ms
+EVENT Tap 420,333 -> screen 4
+[73930]   Wait complete:  8279x4_DRF (1361 ms)
+DRAW screen=4 full 1471 ms
+EVENT Swipe down -> screen 4 (quick settings)
+[74636]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=4 fast 564 ms
+EVENT Swipe up -> screen 4
+[75944]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=4 fast 565 ms
+EVENT Swipe down -> screen 4 (quick settings)
+[77000]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=4 fast 564 ms
+EVENT Tap 307,599 -> screen 4
+[77578]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=4 fast 564 ms
+EVENT Swipe down -> screen 4 (quick settings)
+[78554]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=4 fast 564 ms
+EVENT Tap 230,71 -> screen 4 (quick settings)
+EVENT Tap 475,56 -> screen 4 (quick settings)
+EVENT Tap 471,22 -> screen 4 (quick settings)
+EVENT Tap 411,13 -> screen 4 (quick settings)
+EVENT Tap 324,27 -> screen 4 (quick settings)
+EVENT Tap 230,37 -> screen 4 (quick settings)
+EVENT Tap 127,33 -> screen 4 (quick settings)
+EVENT Tap 32,53 -> screen 4 (quick settings)
+EVENT Tap 4,187 -> screen 4 (quick settings)
+EVENT Tap 82,320 -> screen 4 (quick settings)
+[I][FrontlightMgr] apply: brightness=20 level=51 totalDuty=71 coolDuty=64 warmDuty=7 lit=1
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+LIGHT off 20% 10% warm
+[82542]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=4 fast 564 ms
+EVENT Tap 234,112 -> screen 4 (quick settings)
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=50 level=127 totalDuty=325 coolDuty=292 warmDuty=33 lit=1
+LIGHT on 50% 10% warm
+[84289]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=4 fast 564 ms
+EVENT Tap 71,335 -> screen 4 (quick settings)
+[I][FrontlightMgr] apply: brightness=50 level=127 totalDuty=325 coolDuty=292 warmDuty=33 lit=1
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+LIGHT off 50% 10% warm
+[85367]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=4 fast 565 ms
+EVENT Tap 219,241 -> screen 4 (quick settings)
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+LIGHT off 50% 50% warm
+[86035]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=4 fast 563 ms
+EVENT Tap 303,210 -> screen 4 (quick settings)
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+LIGHT off 50% 80% warm
+[86703]   Wait complete:  8279x4_DRF (487 ms)
+DRAW screen=4 fast 563 ms
+EVENT Tap 44,231 -> screen 4 (quick settings)
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+LIGHT off 50% 70% warm
+[87372]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=4 fast 563 ms
+EVENT Tap 62,221 -> screen 4 (quick settings)
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+LIGHT off 50% 60% warm
+EVENT Tap 65,221 -> screen 4 (quick settings)
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+LIGHT off 50% 50% warm
+EVENT Tap 63,218 -> screen 4 (quick settings)
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+LIGHT off 50% 40% warm
+[88044]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=4 fast 565 ms
+EVENT Tap 62,217 -> screen 4 (quick settings)
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+LIGHT off 50% 30% warm
+EVENT Tap 65,226 -> screen 4 (quick settings)
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+LIGHT off 50% 20% warm
+EVENT Tap 66,336 -> screen 4 (quick settings)
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=50 level=127 totalDuty=325 coolDuty=260 warmDuty=65 lit=1
+LIGHT on 50% 20% warm
+[88722]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=4 fast 563 ms
+EVENT Tap 190,317 -> screen 4 (quick settings)
+[90555]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=4 full 1470 ms
+EVENT Tap 37,330 -> screen 4 (quick settings)
+[I][FrontlightMgr] apply: brightness=50 level=127 totalDuty=325 coolDuty=260 warmDuty=65 lit=1
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+LIGHT off 50% 20% warm
+[91353]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=4 fast 565 ms
+EVENT Tap 361,223 -> screen 4 (quick settings)
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+LIGHT off 50% 100% warm
+[92102]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=4 fast 563 ms
+EVENT Tap 67,325 -> screen 4 (quick settings)
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=50 level=127 totalDuty=325 coolDuty=0 warmDuty=325 lit=1
+LIGHT on 50% 100% warm
+[93041]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=4 fast 564 ms
+EVENT Tap 74,351 -> screen 4 (quick settings)
+[I][FrontlightMgr] apply: brightness=50 level=127 totalDuty=325 coolDuty=0 warmDuty=325 lit=1
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+LIGHT off 50% 100% warm
+[94080]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=4 fast 563 ms
+EVENT Tap 68,323 -> screen 4 (quick settings)
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=50 level=127 totalDuty=325 coolDuty=0 warmDuty=325 lit=1
+LIGHT on 50% 100% warm
+[95339]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=4 fast 565 ms
+EVENT Tap 356,113 -> screen 4 (quick settings)
+[I][FrontlightMgr] apply: brightness=50 level=127 totalDuty=325 coolDuty=0 warmDuty=325 lit=1
+[I][FrontlightMgr] apply: brightness=90 level=229 totalDuty=859 coolDuty=0 warmDuty=859 lit=1
+LIGHT on 90% 100% warm
+[96019]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=4 fast 565 ms
+EVENT Tap 67,337 -> screen 4 (quick settings)
+[I][FrontlightMgr] apply: brightness=90 level=229 totalDuty=859 coolDuty=0 warmDuty=859 lit=1
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+LIGHT off 90% 100% warm
+[96689]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=4 fast 565 ms
+EVENT Tap 72,348 -> screen 4 (quick settings)
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=90 level=229 totalDuty=859 coolDuty=0 warmDuty=859 lit=1
+LIGHT on 90% 100% warm
+[97368]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=4 fast 563 ms
+EVENT Tap 69,342 -> screen 4 (quick settings)
+[I][FrontlightMgr] apply: brightness=90 level=229 totalDuty=859 coolDuty=0 warmDuty=859 lit=1
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+LIGHT off 90% 100% warm
+[98208]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=4 fast 564 ms
+EVENT Tap 311,328 -> screen 4
+SLEEP (quick settings)
+[99804]   Wait complete:  8279x4_DRF (1363 ms)
+[99879]   Wait complete:  8279x4 power-down (39 ms)
+[connection dropped, waiting for it to come back]
+apply: brightness=90 level=229 totalDuty=859 coolDuty=0 warmDuty=859 lit=1
+[I][FrontlightMgr] apply: brightness=90 level=229 totalDuty=859 coolDuty=0 warmDuty=859 lit=1
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[1020] [XTDET] NVS hw_calib/screenType: not set
+[1140] [XTDET] bus probe VER=00 00 02 00 00 FLG=13 -> UltraChip
+[1140] [XTDET] MTP[0x000..0x02F]: A5 A5 1F 00 25 25 3C 00 97 02 02 03 20 02 58 00 00 00 00 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 05 0A 0F 14 50 5F 64 7F
+[1141] [XTDET] promoted SSD1677 -> UC8279 800x480 (LUT_VER=02)
+[1533]   Wait complete:  8279x4_PON (40 ms)
+[2894]   Wait complete:  8279x4_DRF (1361 ms)
+DRAW screen=0 full 1510 ms
+Tome: ready in 2931 ms (started by deep-sleep wake, reason 8; clock ok, battery 100%)
+EVENT Swipe down -> screen 0 (quick settings)
+[3607]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 564 ms
+EVENT Tap 41,328 -> screen 0 (quick settings)
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=90 level=229 totalDuty=859 coolDuty=0 warmDuty=859 lit=1
+LIGHT on 90% 100% warm
+[4690]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 564 ms
+EVENT Tap 143,129 -> screen 0 (quick settings)
+[I][FrontlightMgr] apply: brightness=90 level=229 totalDuty=859 coolDuty=0 warmDuty=859 lit=1
+[I][FrontlightMgr] apply: brightness=20 level=51 totalDuty=71 coolDuty=0 warmDuty=71 lit=1
+LIGHT on 20% 100% warm
+[5741]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 565 ms
+EVENT Tap 253,128 -> screen 0 (quick settings)
+[I][FrontlightMgr] apply: brightness=20 level=51 totalDuty=71 coolDuty=0 warmDuty=71 lit=1
+[I][FrontlightMgr] apply: brightness=60 level=153 totalDuty=439 coolDuty=0 warmDuty=439 lit=1
+LIGHT on 60% 100% warm
+[6442]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=0 fast 564 ms
+EVENT Tap 228,114 -> screen 0 (quick settings)
+[I][FrontlightMgr] apply: brightness=60 level=153 totalDuty=439 coolDuty=0 warmDuty=439 lit=1
+[I][FrontlightMgr] apply: brightness=50 level=127 totalDuty=325 coolDuty=0 warmDuty=325 lit=1
+LIGHT on 50% 100% warm
+[7754]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 564 ms
+EVENT Tap 172,228 -> screen 0 (quick settings)
+[I][FrontlightMgr] apply: brightness=50 level=127 totalDuty=325 coolDuty=227 warmDuty=98 lit=1
+[I][FrontlightMgr] apply: brightness=50 level=127 totalDuty=325 coolDuty=227 warmDuty=98 lit=1
+LIGHT on 50% 30% warm
+[8764]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=0 fast 563 ms
+EVENT Tap 151,217 -> screen 0 (quick settings)
+[I][FrontlightMgr] apply: brightness=50 level=127 totalDuty=325 coolDuty=260 warmDuty=65 lit=1
+[I][FrontlightMgr] apply: brightness=50 level=127 totalDuty=325 coolDuty=260 warmDuty=65 lit=1
+LIGHT on 50% 20% warm
+[9764]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 564 ms
+EVENT Tap 220,478 -> screen 0
+[11865]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=0 fast 563 ms

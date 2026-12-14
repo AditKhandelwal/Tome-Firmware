@@ -70,6 +70,10 @@ class Canvas {
   // drawn. Used for "coming later" tiles.
   void drawDashedRect(int x, int y, int w, int h, int thickness = 1, int dash = 8);
 
+  // Swap black and white inside a w x h rectangle (cut off at the screen's
+  // edges). Draw a button normally, then invert it, to get white-on-black.
+  void invertRect(int x, int y, int w, int h);
+
  private:
   void drawGlyph(const Font& font, const Glyph& glyph, int penX, int baselineY);
 

@@ -19,6 +19,12 @@
 // reading page or a Kioku review they go to the screen, which uses them for
 // page turns and grading. The Home key goes Home on every screen.
 //
+// Overlay: one panel (quick settings) can be pulled down over any screen by a
+// swipe down that starts at the top edge. While it's open it gets every event
+// (it closes itself on a tap below it or a swipe up on it); Back and the Home
+// key also close it. It isn't a screen: it never goes in the Back history, and
+// drawing paints the current screen first, then the overlay on top.
+//
 // The Power button (sleep) is handled by main.cpp, not here.
 //
 // Plain C++ only: builds and tests on the computer.
@@ -42,9 +48,19 @@ class Navigator {
   // 480-pixel width, as CrossPoint uses) means Back.
   static constexpr int kBackEdgeWidth = 120;
 
+  // A down swipe starting above this y opens the overlay.
+  static constexpr int kTopEdgeHeight = 80;
+
   // screens[i] is screen number i. The array must outlive the Navigator.
   // home is the screen shown at start and on the Home key.
   Navigator(Screen* const* screens, size_t count, ScreenId home);
+
+  // The panel a swipe down from the top opens (nullptr = none). It must
+  // outlive the Navigator. Its onEnter/onExit are called as it opens/closes.
+  void setOverlay(Screen* overlay) { overlay_ = overlay; }
+  bool overlayOpen() const { return overlayOpen_; }
+  void openOverlay();
+  void closeOverlay();
 
   // Show the Home screen. Call once at boot.
   void start();
@@ -71,7 +87,10 @@ class Navigator {
   // None, draw the current screen and refresh with this mode.
   Refresh takeRefresh();
 
-  // Draw the current screen.
+  // True once after a screen or the overlay asked to sleep; main.cpp checks it.
+  bool takeSleepRequest();
+
+  // Draw the current screen, and the overlay over it if it's open.
   void draw(Canvas& canvas);
 
  private:
@@ -86,6 +105,9 @@ class Navigator {
   ScreenId history_[kMaxHistory] = {};
   size_t depth_ = 0;
   Refresh pending_ = Refresh::None;
+  Screen* overlay_ = nullptr;
+  bool overlayOpen_ = false;
+  bool sleepRequested_ = false;
 };
 
 }  // namespace tome

@@ -249,6 +249,138 @@ void test_current_is_menu_follows_the_screen() {
   TEST_ASSERT_FALSE(nav.currentIsMenu());
 }
 
+// --- Overlay (quick settings) ---
+// fakes[11] plays the overlay; screens 0..10 are ordinary screens.
+
+const InputEvent kPullDown = InputEvent::swipe(SwipeDirection::Down, 240, 10);
+
+void test_swipe_down_from_top_opens_overlay() {
+  Navigator nav(screens, kScreens, 0);
+  nav.setOverlay(&fakes[11]);
+  nav.start();
+  nav.takeRefresh();
+  nav.handle(InputEvent::swipe(SwipeDirection::Down, 240, Navigator::kTopEdgeHeight));  // too low
+  TEST_ASSERT_FALSE(nav.overlayOpen());
+  nav.handle(kPullDown);
+  TEST_ASSERT_TRUE(nav.overlayOpen());
+  TEST_ASSERT_EQUAL_INT(1, fakes[11].enters);
+  TEST_ASSERT_EQUAL(Refresh::Fast, nav.takeRefresh());  // no flash
+  TEST_ASSERT_EQUAL_UINT8(0, nav.current());            // the screen underneath stays
+  TEST_ASSERT_EQUAL_size_t(0, nav.historyDepth());      // not in the Back history
+}
+
+void test_no_overlay_set_means_swipe_down_goes_to_screen() {
+  Navigator nav(screens, kScreens, 0);
+  nav.start();
+  nav.handle(kPullDown);
+  TEST_ASSERT_FALSE(nav.overlayOpen());
+  TEST_ASSERT_EQUAL_INT(1, fakes[0].events);
+}
+
+void test_overlay_opens_on_app_screens_too() {
+  Navigator nav(screens, kScreens, 0);
+  nav.setOverlay(&fakes[11]);
+  nav.start();
+  nav.open(1);
+  fakes[1].menu = false;  // the reading page
+  nav.handle(kPullDown);
+  TEST_ASSERT_TRUE(nav.overlayOpen());
+}
+
+void test_open_overlay_gets_the_events() {
+  Navigator nav(screens, kScreens, 0);
+  nav.setOverlay(&fakes[11]);
+  nav.start();
+  nav.handle(kPullDown);
+  nav.handle(kTap);
+  nav.handle(InputEvent::press(Button::Right));
+  TEST_ASSERT_EQUAL_INT(2, fakes[11].events);
+  TEST_ASSERT_EQUAL_INT(0, fakes[0].events);
+}
+
+void test_overlay_close_response_closes_it() {
+  Navigator nav(screens, kScreens, 0);
+  nav.setOverlay(&fakes[11]);
+  nav.start();
+  nav.handle(kPullDown);
+  nav.takeRefresh();
+  fakes[11].reply = Response::close();
+  nav.handle(kTap);
+  TEST_ASSERT_FALSE(nav.overlayOpen());
+  TEST_ASSERT_EQUAL_INT(1, fakes[11].exits);
+  TEST_ASSERT_EQUAL(Refresh::Fast, nav.takeRefresh());
+}
+
+void test_back_closes_overlay_only() {
+  Navigator nav(screens, kScreens, 0);
+  nav.setOverlay(&fakes[11]);
+  nav.start();
+  nav.open(1);
+  nav.handle(kPullDown);
+  nav.handle(InputEvent::press(Button::Left));
+  TEST_ASSERT_FALSE(nav.overlayOpen());
+  TEST_ASSERT_EQUAL_UINT8(1, nav.current());  // still on the same screen
+  nav.handle(kPullDown);
+  nav.handle(InputEvent::swipe(SwipeDirection::Right, 10, 400));
+  TEST_ASSERT_FALSE(nav.overlayOpen());
+  TEST_ASSERT_EQUAL_UINT8(1, nav.current());
+}
+
+void test_home_key_closes_overlay_and_goes_home() {
+  Navigator nav(screens, kScreens, 0);
+  nav.setOverlay(&fakes[11]);
+  nav.start();
+  nav.open(1);
+  nav.handle(kPullDown);
+  nav.handle(InputEvent::press(Button::Home));
+  TEST_ASSERT_FALSE(nav.overlayOpen());
+  TEST_ASSERT_EQUAL_UINT8(0, nav.current());
+}
+
+void test_overlay_open_response_closes_then_opens() {
+  Navigator nav(screens, kScreens, 0);
+  nav.setOverlay(&fakes[11]);
+  nav.start();
+  nav.handle(kPullDown);
+  fakes[11].reply = Response::open(4);  // its Settings button
+  nav.handle(kTap);
+  TEST_ASSERT_FALSE(nav.overlayOpen());
+  TEST_ASSERT_EQUAL_UINT8(4, nav.current());
+  TEST_ASSERT_EQUAL(Refresh::Full, nav.takeRefresh());  // a new screen
+}
+
+void test_overlay_sleep_and_clean() {
+  Navigator nav(screens, kScreens, 0);
+  nav.setOverlay(&fakes[11]);
+  nav.start();
+  nav.handle(kPullDown);
+  nav.takeRefresh();
+  fakes[11].reply = Response::clean();
+  nav.handle(kTap);
+  TEST_ASSERT_EQUAL(Refresh::Full, nav.takeRefresh());
+  TEST_ASSERT_TRUE(nav.overlayOpen());  // Clean keeps the panel open
+  TEST_ASSERT_FALSE(nav.takeSleepRequest());
+  fakes[11].reply = Response::sleep();
+  nav.handle(kTap);
+  TEST_ASSERT_TRUE(nav.takeSleepRequest());
+  TEST_ASSERT_FALSE(nav.takeSleepRequest());  // taking it clears it
+  TEST_ASSERT_FALSE(nav.overlayOpen());
+}
+
+void test_draw_paints_screen_then_overlay() {
+  Navigator nav(screens, kScreens, 0);
+  nav.setOverlay(&fakes[11]);
+  nav.start();
+  uint8_t buffer[8] = {};
+  Canvas canvas(buffer, 8, 8, Canvas::Rotation::Landscape);
+  nav.draw(canvas);
+  TEST_ASSERT_EQUAL_INT(0, fakes[11].draws);
+  nav.handle(kPullDown);
+  nav.draw(canvas);
+  TEST_ASSERT_EQUAL_INT(2, fakes[0].draws);
+  TEST_ASSERT_EQUAL_INT(1, fakes[11].draws);
+}
+
 void test_redraw_current_is_fast_unless_a_full_is_pending() {
   Navigator nav(screens, kScreens, 0);
   nav.start();
@@ -279,5 +411,15 @@ int main() {
   RUN_TEST(test_other_swipes_go_to_the_screen);
   RUN_TEST(test_current_is_menu_follows_the_screen);
   RUN_TEST(test_redraw_current_is_fast_unless_a_full_is_pending);
+  RUN_TEST(test_swipe_down_from_top_opens_overlay);
+  RUN_TEST(test_no_overlay_set_means_swipe_down_goes_to_screen);
+  RUN_TEST(test_overlay_opens_on_app_screens_too);
+  RUN_TEST(test_open_overlay_gets_the_events);
+  RUN_TEST(test_overlay_close_response_closes_it);
+  RUN_TEST(test_back_closes_overlay_only);
+  RUN_TEST(test_home_key_closes_overlay_and_goes_home);
+  RUN_TEST(test_overlay_open_response_closes_then_opens);
+  RUN_TEST(test_overlay_sleep_and_clean);
+  RUN_TEST(test_draw_paints_screen_then_overlay);
   return UNITY_END();
 }

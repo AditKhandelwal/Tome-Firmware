@@ -238,6 +238,19 @@ void test_draw_dashed_rect() {
   TEST_ASSERT_FALSE(canvas.isBlack(140, 100));    // nothing outside
 }
 
+void test_invert_rect() {
+  Canvas canvas(buffer, kPhysW, kPhysH, Canvas::Rotation::PortraitFlipped);
+  canvas.clear();
+  canvas.setPixel(105, 105, true);
+  canvas.invertRect(100, 100, 10, 10);
+  TEST_ASSERT_TRUE(canvas.isBlack(100, 100));   // white became black
+  TEST_ASSERT_TRUE(canvas.isBlack(109, 109));
+  TEST_ASSERT_FALSE(canvas.isBlack(105, 105));  // black became white
+  TEST_ASSERT_FALSE(canvas.isBlack(110, 105));  // outside untouched
+  canvas.invertRect(470, 790, 50, 50);          // off the corner: no crash, clipped
+  TEST_ASSERT_TRUE(canvas.isBlack(479, 799));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_draw_bitmap_places_ink_pixels);
@@ -258,5 +271,6 @@ int main() {
   RUN_TEST(test_fill_rect_clips_and_ignores_empty);
   RUN_TEST(test_draw_rect_outline);
   RUN_TEST(test_draw_dashed_rect);
+  RUN_TEST(test_invert_rect);
   return UNITY_END();
 }

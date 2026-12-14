@@ -15,20 +15,56 @@ void Navigator::start() {
 void Navigator::handle(const InputEvent& event) {
   Screen* screen = screens_[current_];
   const bool press = event.type == EventType::ButtonPress;
+  const bool swipe = event.type == EventType::Swipe;
 
   if (press && event.button == Button::Home) {
+    closeOverlay();
     goHome();
     return;
   }
-  // Back gestures only count in menus; elsewhere the screen gets them.
-  const bool edgeSwipe = event.type == EventType::Swipe &&
-                         event.direction == SwipeDirection::Right && event.x < kBackEdgeWidth;
+  const bool edgeSwipe = swipe && event.direction == SwipeDirection::Right && event.x < kBackEdgeWidth;
   const bool leftButton = press && event.button == Button::Left;
+
+  if (overlayOpen_) {
+    // Back closes the overlay (and does nothing else); the rest goes to it.
+    if (edgeSwipe || leftButton) {
+      closeOverlay();
+      return;
+    }
+    apply(overlay_->onEvent(event));
+    return;
+  }
+  if (swipe && event.direction == SwipeDirection::Down && event.y < kTopEdgeHeight &&
+      overlay_ != nullptr) {
+    openOverlay();
+    return;
+  }
+  // Back gestures only count in menus; elsewhere the screen gets them.
   if (screen->isMenu() && (edgeSwipe || leftButton)) {
     back();
     return;
   }
   apply(screen->onEvent(event));
+}
+
+void Navigator::openOverlay() {
+  if (overlay_ == nullptr || overlayOpen_) return;
+  overlayOpen_ = true;
+  overlay_->onEnter();
+  request(Refresh::Fast);  // slides over the screen: no flash
+}
+
+void Navigator::closeOverlay() {
+  if (!overlayOpen_) return;
+  overlayOpen_ = false;
+  overlay_->onExit();
+  request(Refresh::Fast);
+}
+
+bool Navigator::takeSleepRequest() {
+  const bool r = sleepRequested_;
+  sleepRequested_ = false;
+  return r;
 }
 
 void Navigator::open(ScreenId id) {
@@ -66,7 +102,10 @@ Refresh Navigator::takeRefresh() {
   return r;
 }
 
-void Navigator::draw(Canvas& canvas) { screens_[current_]->draw(canvas); }
+void Navigator::draw(Canvas& canvas) {
+  screens_[current_]->draw(canvas);
+  if (overlayOpen_) overlay_->draw(canvas);  // on top; it clears its own area
+}
 
 void Navigator::switchTo(ScreenId id) {
   screens_[current_]->onExit();
@@ -79,9 +118,15 @@ void Navigator::apply(const Response& response) {
   switch (response.kind) {
     case Response::Kind::Nothing: break;
     case Response::Kind::Redraw: request(Refresh::Fast); break;
-    case Response::Kind::Open: open(response.target); break;
-    case Response::Kind::Back: back(); break;
-    case Response::Kind::Home: goHome(); break;
+    case Response::Kind::Open:  // from the overlay (e.g. its Settings button): close it first
+      closeOverlay();
+      open(response.target);
+      break;
+    case Response::Kind::Back: closeOverlay(); back(); break;
+    case Response::Kind::Home: closeOverlay(); goHome(); break;
+    case Response::Kind::Close: closeOverlay(); break;
+    case Response::Kind::Sleep: closeOverlay(); sleepRequested_ = true; break;
+    case Response::Kind::Clean: request(Refresh::Full); break;
   }
 }
 

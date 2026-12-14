@@ -112,6 +112,13 @@ void Canvas::drawDashedRect(int x, int y, int w, int h, int thickness, int dash)
   }
 }
 
+void Canvas::invertRect(int x, int y, int w, int h) {
+  // Pixel by pixel: simple, and a button is only a few thousand pixels.
+  for (int py = y; py < y + h; ++py) {
+    for (int px = x; px < x + w; ++px) setPixel(px, py, !isBlack(px, py));
+  }
+}
+
 bool Canvas::isBlack(int x, int y) const {
   int byteIndex;
   uint8_t mask;
