@@ -18,10 +18,10 @@
 //     screen, fast for a redraw). Events that arrive during a refresh wait in
 //     the queue, so a press during the ~1.4 s wake refresh is not lost.
 //
-// Sleep: hold Power 1.5 s, or 5 minutes without input. Wake: hold Power 1.5 s.
+// Sleep: hold Power 1 s, or 5 minutes without input. Wake: hold Power 1 s.
 // Any press wakes the chip (that's hardware), so a wake first checks the
 // button: let go early and it goes straight back to sleep without touching
-// the screen; held 1.5 s, it boots to Home. The frontlight comes on during the
+// the screen; held 1 s, it boots to Home. The frontlight comes on during the
 // hold so you can tell the press registered.
 //
 // The boot time test that was here before is in commit 1620cff.
@@ -53,7 +53,15 @@
 #include "TouchMapper.h"
 #include "Widgets.h"
 #include "art/SleepDefault.h"
-#include "fonts/NotoSans24Bold.h"
+// A personal sleep picture, if one has been made with
+// `python tools/imageconvert.py <picture> 480 SleepPicture` (lib/Text/src/images/ is gitignored).
+// Without it, the built-in default is used. Picking pictures on the reader comes in step 7.
+#if __has_include("images/SleepPicture.h")
+#include "images/SleepPicture.h"
+#define TOME_SLEEP_PICTURE tome::images::SleepPicture
+#else
+#define TOME_SLEEP_PICTURE tome::images::SleepDefault
+#endif
 
 namespace {
 
@@ -70,7 +78,7 @@ BatteryMonitor battery; // CW2017 gauge at I2C 0x63, charging signal on GPIO21
 constexpr auto kRotation = tome::Canvas::Rotation::PortraitFlipped;
 
 constexpr uint32_t kIdleSleepMs = 5 * 60 * 1000;   // auto-sleep after 5 minutes
-constexpr uint32_t kPowerHoldMs = 1500;            // hold Power this long to sleep or wake
+constexpr uint32_t kPowerHoldMs = 1000;            // hold Power this long to sleep or wake
 constexpr uint32_t kClockReadMs = 1000;            // catch the minute change within 1 s
 constexpr uint32_t kBatteryReadMs = 30 * 1000;
 constexpr int kStartBrightness = 10;               // % (comfortable at night, Phase 1)
@@ -154,7 +162,7 @@ void ioTask(void* startStatus) {
     const bool powerDown = input.isPressed(InputManager::BTN_POWER);
     if (!powerDown) powerReleased = true;
     if (powerReleased && powerHold.update(millis(), powerDown))
-      sendInput(tome::InputEvent::longPress(tome::Button::Power));  // held 1.5 s: sleep
+      sendInput(tome::InputEvent::longPress(tome::Button::Power));  // held 1 s: sleep
     // FreeInk's X4 Pro profile reports Left as UP and Right as DOWN.
     if (input.wasPressed(InputManager::BTN_UP) || input.wasPressed(InputManager::BTN_LEFT))
       sendInput(tome::InputEvent::press(tome::Button::Left));
@@ -238,16 +246,11 @@ void refreshIfNeeded() {
   // Stop the I/O task first: nothing may use I2C or the panel while shutting down.
   vTaskSuspend(ioTaskHandle);
 
-  // Sleep screen (the real one, with settings, is step 6): the default picture.
+  // Sleep screen (the real one, with settings, is step 6): just the picture,
+  // no text (user's choice, 2026-12-14).
   tome::Canvas canvas = makeCanvas();
   canvas.clear();
-  canvas.drawBitmap(tome::images::SleepDefault, 0, 0);
-  const char* label = "Asleep - hold Power to wake";
-  const int w = tome::Canvas::textWidth(tome::fonts::NotoSans24Bold, label);
-  const int boxX = (canvas.width() - w) / 2 - 20;
-  canvas.fillRect(boxX, 696, w + 40, 56, false);  // white box behind the label
-  canvas.drawRect(boxX, 696, w + 40, 56, 2);
-  canvas.drawText(tome::fonts::NotoSans24Bold, boxX + 20, 733, label);
+  canvas.drawBitmap(TOME_SLEEP_PICTURE, 0, 0);
   display.displayBuffer(freeink::FreeInkDisplay::FULL_REFRESH);
 
   // Same order as the Phase 1 sleep test.

@@ -1,6 +1,6 @@
 // HoldDetector: notices when a button has been held down for a set time.
 //
-// Used for the Power button: hold 1.5 s to sleep, and hold 1.5 s to wake (a
+// Used for the Power button: hold 1 s to sleep, and hold 1 s to wake (a
 // shorter press is ignored, so a bump in a bag doesn't turn the reader on).
 //
 // Feed it the time and the button's state as often as you like; update()
