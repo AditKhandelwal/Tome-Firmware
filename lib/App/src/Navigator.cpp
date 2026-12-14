@@ -20,10 +20,11 @@ void Navigator::handle(const InputEvent& event) {
     goHome();
     return;
   }
-  const bool edgeSwipeBack = event.type == EventType::Swipe &&
-                             event.direction == SwipeDirection::Right && event.x < kBackEdgeWidth;
-  const bool leftButtonBack = press && event.button == Button::Left && !screen->usesSideButtons();
-  if (edgeSwipeBack || leftButtonBack) {
+  // Back gestures only count in menus; elsewhere the screen gets them.
+  const bool edgeSwipe = event.type == EventType::Swipe &&
+                         event.direction == SwipeDirection::Right && event.x < kBackEdgeWidth;
+  const bool leftButton = press && event.button == Button::Left;
+  if (screen->isMenu() && (edgeSwipe || leftButton)) {
     back();
     return;
   }

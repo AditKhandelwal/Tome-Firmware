@@ -24,7 +24,7 @@ class FakeScreen : public Screen {
   int events = 0;
   int draws = 0;
   Response reply = Response::nothing();
-  bool sideButtons = false;  // true = acts like Flyleaf/Kioku
+  bool menu = true;  // false = acts like the reading page or a Kioku review
 
   void onEnter() override { ++enters; }
   void onExit() override { ++exits; }
@@ -33,7 +33,7 @@ class FakeScreen : public Screen {
     return reply;
   }
   void draw(Canvas&) override { ++draws; }
-  bool usesSideButtons() const override { return sideButtons; }
+  bool isMenu() const override { return menu; }
 };
 
 constexpr size_t kScreens = 12;
@@ -189,23 +189,42 @@ void test_left_button_is_back_in_menus() {
   TEST_ASSERT_EQUAL_INT(0, fakes[1].events);  // the menu never saw it
 }
 
-void test_side_button_screen_gets_left_and_right() {
+void test_app_screen_gets_left_and_right() {
   Navigator nav(screens, kScreens, 0);
   nav.start();
   nav.open(1);
-  fakes[1].sideButtons = true;  // like Flyleaf: Left = previous page
+  fakes[1].menu = false;  // like the reading page: Left = previous page
   nav.handle(InputEvent::press(Button::Left));
   nav.handle(InputEvent::press(Button::Right));
   TEST_ASSERT_EQUAL_UINT8(1, nav.current());
   TEST_ASSERT_EQUAL_INT(2, fakes[1].events);
 }
 
-void test_edge_swipe_right_is_back_everywhere() {
+void test_edge_swipe_right_is_back_in_menus() {
   Navigator nav(screens, kScreens, 0);
   nav.start();
   nav.open(1);
-  fakes[1].sideButtons = true;  // even in the reader
   nav.handle(InputEvent::swipe(SwipeDirection::Right, Navigator::kBackEdgeWidth - 1, 400));
+  TEST_ASSERT_EQUAL_UINT8(0, nav.current());
+  TEST_ASSERT_EQUAL_INT(0, fakes[1].events);
+}
+
+void test_app_screen_gets_the_edge_swipe() {
+  Navigator nav(screens, kScreens, 0);
+  nav.start();
+  nav.open(1);
+  fakes[1].menu = false;  // the reader may use it to turn pages
+  nav.handle(InputEvent::swipe(SwipeDirection::Right, 10, 400));
+  TEST_ASSERT_EQUAL_UINT8(1, nav.current());
+  TEST_ASSERT_EQUAL_INT(1, fakes[1].events);
+}
+
+void test_home_key_works_on_app_screens() {
+  Navigator nav(screens, kScreens, 0);
+  nav.start();
+  nav.open(1);
+  fakes[1].menu = false;
+  nav.handle(InputEvent::press(Button::Home));
   TEST_ASSERT_EQUAL_UINT8(0, nav.current());
   TEST_ASSERT_EQUAL_INT(0, fakes[1].events);
 }
@@ -244,8 +263,10 @@ int main() {
   RUN_TEST(test_open_unknown_or_current_screen_is_ignored);
   RUN_TEST(test_draw_goes_to_current_screen);
   RUN_TEST(test_left_button_is_back_in_menus);
-  RUN_TEST(test_side_button_screen_gets_left_and_right);
-  RUN_TEST(test_edge_swipe_right_is_back_everywhere);
+  RUN_TEST(test_app_screen_gets_left_and_right);
+  RUN_TEST(test_edge_swipe_right_is_back_in_menus);
+  RUN_TEST(test_app_screen_gets_the_edge_swipe);
+  RUN_TEST(test_home_key_works_on_app_screens);
   RUN_TEST(test_other_swipes_go_to_the_screen);
   RUN_TEST(test_redraw_current_is_fast_unless_a_full_is_pending);
   return UNITY_END();

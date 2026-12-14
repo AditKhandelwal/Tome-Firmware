@@ -9,13 +9,15 @@
 //   - a new screen -> Full refresh (clears ghosting; flashes once)
 //   - same screen redrawn -> Fast refresh (~0.56 s on this unit, no flash)
 //
-// Menus are touch-first. Back works three ways, handled here so every screen
+// Menus are touch-first. Back works three ways, handled here so every menu
 // behaves the same:
-//   - swipe right starting at the left edge (left quarter), on every screen
-//   - the Left button, unless the screen uses the side buttons itself
-//     (a fallback: the Home key is on the touch chip, so if touch fails the
-//     Left button is still a way out)
-//   - a screen answering Response::back() (e.g. its "< Back" tap area)
+//   - swipe right starting at the left edge (left quarter)
+//   - the Left button (a fallback: the Home key is on the touch chip, so if
+//     touch fails the Left button is still a way out)
+//   - a screen answering Response::back() (e.g. the reader menu's "Library")
+// The first two only apply when the screen is a menu (Screen::isMenu). On the
+// reading page or a Kioku review they go to the screen, which uses them for
+// page turns and grading. The Home key goes Home on every screen.
 //
 // The Power button (sleep) is handled by main.cpp, not here.
 //

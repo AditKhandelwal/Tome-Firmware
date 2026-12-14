@@ -58,10 +58,13 @@ class Screen {
   // Back gestures and the Home key itself, so screens never see those.
   virtual Response onEvent(const InputEvent& event) = 0;
 
-  // Menus are touch-only: there the Left button means Back. Screens that use
-  // the side buttons themselves (Flyleaf page turns, Kioku) return true, and
-  // then get Left and Right presses in onEvent.
-  virtual bool usesSideButtons() const { return false; }
+  // Menus (Home, Apps, Settings, Files, Library, deck list, pickers, and
+  // overlays like the reader menu) get the Back gestures: the left-edge swipe
+  // and the Left button. Full-screen app screens (the reading page, a Kioku
+  // review) return false: then both gestures come to onEvent instead, so a
+  // page turn or a card grade never leaves the screen by accident. The Home
+  // key works on every screen either way.
+  virtual bool isMenu() const { return true; }
 
   // Draw the whole screen. The Navigator calls this after onEnter and after
   // a Redraw response; the caller then refreshes the panel.
