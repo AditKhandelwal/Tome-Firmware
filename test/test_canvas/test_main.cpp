@@ -5,6 +5,7 @@
 
 #include <cstring>
 
+#include "BmpFormat.h"
 #include "Canvas.h"
 #include "fonts/NotoSerif32.h"
 #include "fonts/NotoSerifDigits96.h"
@@ -251,6 +252,90 @@ void test_invert_rect() {
   TEST_ASSERT_TRUE(canvas.isBlack(479, 799));
 }
 
+// --- 1-bit BMP files ---
+
+// A 10 x 3 picture saved by Pillow (what imageconvert.py --bmp writes):
+// top row = first pixel black, middle row = last pixel black, bottom row all
+// black. Pillow stores it bottom-up with palette entry 0 = black.
+const uint8_t kPillowBmp[] = {
+    0x42, 0x4D, 0x4A, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x3E, 0x00, 0x00, 0x00, 0x28, 0x00, 0x00, 0x00,
+    0x0A, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0C, 0x00,
+    0x00, 0x00, 0xC4, 0x0E, 0x00, 0x00, 0xC4, 0x0E, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x80, 0x00, 0x00, 0x7F, 0xC0,
+    0x00, 0x00};
+
+// Read every row the way the device will: seek to rowOffset(y), convert.
+void readBmp(const uint8_t* file, const tome::BmpInfo& info, uint8_t* out) {
+  for (int y = 0; y < info.height; ++y)
+    tome::convertBmpRow(info, file + info.rowOffset(y), out + y * info.bitmapRowBytes());
+}
+
+void test_bmp_from_pillow() {
+  tome::BmpInfo info;
+  TEST_ASSERT_EQUAL(tome::BmpError::Ok, tome::parseBmpHeader(kPillowBmp, sizeof(kPillowBmp), info));
+  TEST_ASSERT_EQUAL(10, info.width);
+  TEST_ASSERT_EQUAL(3, info.height);
+  TEST_ASSERT_TRUE(info.bottomUp);
+  TEST_ASSERT_FALSE(info.inkIsOne);  // Pillow: 0 = black
+  TEST_ASSERT_EQUAL(4, info.storedRowBytes);
+  TEST_ASSERT_EQUAL(2, info.bitmapRowBytes());
+  uint8_t bits[6];
+  readBmp(kPillowBmp, info, bits);
+  const uint8_t expected[6] = {0x80, 0x00,   // top: first pixel
+                               0x00, 0x40,   // middle: last (10th) pixel
+                               0xFF, 0xC0};  // bottom: all 10, nothing past the edge
+  TEST_ASSERT_EQUAL_HEX8_ARRAY(expected, bits, 6);
+}
+
+// Build a BMP by hand: top-down (negative height), palette 0 = white.
+void makeBmp(uint8_t* f, int width, int height, uint16_t bitsPerPixel = 1, uint32_t compression = 0) {
+  memset(f, 0, 62);
+  f[0] = 'B';
+  f[1] = 'M';
+  f[10] = 62;  // pixel data offset
+  f[14] = 40;  // info header size
+  const int32_t h = -height;
+  memcpy(f + 18, &width, 4);  // the test machine is little-endian, like BMP
+  memcpy(f + 22, &h, 4);
+  f[26] = 1;
+  memcpy(f + 28, &bitsPerPixel, 2);
+  memcpy(f + 30, &compression, 4);
+  memset(f + 54, 0xFF, 3);  // entry 0 white, entry 1 black (stays 0)
+}
+
+void test_bmp_top_down_with_white_zero() {
+  uint8_t f[62 + 2 * 4] = {};
+  makeBmp(f, 9, 2);
+  f[62] = 0x80;      // row 0: first pixel ink (1 = black here)
+  f[66 + 1] = 0x80;  // row 1: 9th pixel ink
+  tome::BmpInfo info;
+  TEST_ASSERT_EQUAL(tome::BmpError::Ok, tome::parseBmpHeader(f, sizeof(f), info));
+  TEST_ASSERT_FALSE(info.bottomUp);
+  TEST_ASSERT_TRUE(info.inkIsOne);
+  uint8_t bits[4];
+  readBmp(f, info, bits);
+  const uint8_t expected[4] = {0x80, 0x00, 0x00, 0x80};
+  TEST_ASSERT_EQUAL_HEX8_ARRAY(expected, bits, 4);
+}
+
+void test_bmp_rejects_what_it_cant_draw() {
+  uint8_t f[62] = {};
+  tome::BmpInfo info;
+  makeBmp(f, 10, 10, 24);
+  TEST_ASSERT_EQUAL(tome::BmpError::NotOneBit, tome::parseBmpHeader(f, sizeof(f), info));
+  makeBmp(f, 10, 10, 1, 1);
+  TEST_ASSERT_EQUAL(tome::BmpError::Compressed, tome::parseBmpHeader(f, sizeof(f), info));
+  makeBmp(f, 481, 10);
+  TEST_ASSERT_EQUAL(tome::BmpError::BadSize, tome::parseBmpHeader(f, sizeof(f), info));
+  makeBmp(f, 480, 801);
+  TEST_ASSERT_EQUAL(tome::BmpError::BadSize, tome::parseBmpHeader(f, sizeof(f), info));
+  makeBmp(f, 480, 800);
+  TEST_ASSERT_EQUAL(tome::BmpError::Ok, tome::parseBmpHeader(f, sizeof(f), info));
+  TEST_ASSERT_EQUAL(tome::BmpError::NotBmp, tome::parseBmpHeader(f, 40, info));  // cut short
+  f[0] = 'P';
+  TEST_ASSERT_EQUAL(tome::BmpError::NotBmp, tome::parseBmpHeader(f, sizeof(f), info));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_draw_bitmap_places_ink_pixels);
@@ -272,5 +357,8 @@ int main() {
   RUN_TEST(test_draw_rect_outline);
   RUN_TEST(test_draw_dashed_rect);
   RUN_TEST(test_invert_rect);
+  RUN_TEST(test_bmp_from_pillow);
+  RUN_TEST(test_bmp_top_down_with_white_zero);
+  RUN_TEST(test_bmp_rejects_what_it_cant_draw);
   return UNITY_END();
 }

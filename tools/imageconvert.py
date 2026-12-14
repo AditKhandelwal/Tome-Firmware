@@ -8,6 +8,12 @@ Usage:
     python tools/imageconvert.py PICTURE WIDTH NAME [--gamma G]
     python tools/imageconvert.py photo.png 240 TestPhoto --gamma 3
 
+For the SD card (Tome's picture pickers, /tome/images on the card):
+    python tools/imageconvert.py PICTURE --for sleep|home --bmp OUT.bmp [--gamma G]
+makes a 1-bit BMP of exactly the right size (sleep 480 x 800, home 432 x 176):
+scaled to fill it, then cut from the middle. (Fit with white bars and choosing
+which part to keep come later: see DESIGN.md, "Pictures that don't fit".)
+
 --gamma darkens greys before dithering (1 = unchanged, 3 = much darker). Light
 screenshots need it: shrunk thin grey text otherwise dithers away to nothing.
 
@@ -25,13 +31,33 @@ from PIL import Image
 TEXT_SRC = Path(__file__).resolve().parent.parent / "lib" / "Text" / "src"
 
 
-def convert(path, width, gamma=1.0):
+# The picker's sizes (DESIGN.md): the sleep screen and Home's picture strip.
+SIZES = {"sleep": (480, 800), "home": (432, 176)}
+
+
+def load_grey(path):
     img = Image.open(path).convert("RGBA")
     # Put it on white first, so transparent pixels become white, not black.
     background = Image.new("RGBA", img.size, (255, 255, 255, 255))
-    img = Image.alpha_composite(background, img).convert("L")
-    height = max(1, round(img.height * width / img.width))
-    img = img.resize((width, height), Image.LANCZOS)
+    return Image.alpha_composite(background, img).convert("L")
+
+
+def fill(img, size):
+    """Scale so the picture covers `size`, then cut the middle part out."""
+    w, h = size
+    scale = max(w / img.width, h / img.height)
+    img = img.resize((max(w, round(img.width * scale)), max(h, round(img.height * scale))), Image.LANCZOS)
+    left, top = (img.width - w) // 2, (img.height - h) // 2
+    return img.crop((left, top, left + w, top + h))
+
+
+def convert(path, width, gamma=1.0, size=None):
+    img = load_grey(path)
+    if size is not None:
+        img = fill(img, size)
+    else:
+        height = max(1, round(img.height * width / img.width))
+        img = img.resize((width, height), Image.LANCZOS)
     if gamma != 1.0:
         img = img.point(lambda v: int(255 * (v / 255) ** gamma))
     # Mode "1" with dithering: Pillow's default for this conversion is Floyd-Steinberg.
@@ -81,12 +107,24 @@ def write_header(name, img, data, source, out_dir):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("picture")
-    parser.add_argument("width", type=int)
-    parser.add_argument("name")
+    parser.add_argument("width", type=int, nargs="?")
+    parser.add_argument("name", nargs="?")
+    parser.add_argument("--for", dest="target", choices=sorted(SIZES), help="SD card picture: sleep or home size")
+    parser.add_argument("--bmp", help="with --for: the 1-bit BMP file to write")
     parser.add_argument("--gamma", type=float, default=1.0, help="darken greys (1 = unchanged)")
     parser.add_argument("--out", choices=["images", "art"], default="images",
                         help="images = personal (gitignored), art = built-in (committed)")
     args = parser.parse_args()
+
+    if args.target or args.bmp:
+        if not (args.target and args.bmp):
+            parser.error("--for and --bmp go together")
+        img = convert(args.picture, 0, args.gamma, SIZES[args.target])
+        img.save(args.bmp, "BMP")  # Pillow writes mode "1" as a 1-bit BMP
+        print(f"Wrote {args.bmp} ({img.size[0]} x {img.size[1]}, for {args.target}). Copy it to /tome/images on the card.")
+        return
+    if args.width is None or args.name is None:
+        parser.error("give WIDTH and NAME (or --for and --bmp)")
 
     img = convert(args.picture, args.width, args.gamma)
     data = pack(img)
