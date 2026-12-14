@@ -22,6 +22,18 @@ freeink::FreeInkDisplay display(0, 0, 0, 0, 0, 0);
 // X4 Pro, so PortraitFlipped is upright.
 constexpr auto kRotation = tome::Canvas::Rotation::PortraitFlipped;
 
+// Print what chip and memory Tome is running on. ESP is the Arduino-ESP32
+// helper object for asking the chip about itself.
+void logChipInfo() {
+  Serial.printf("Tome: chip %s rev %u, %u cores at %u MHz\n", ESP.getChipModel(),
+                ESP.getChipRevision(), ESP.getChipCores(), ESP.getCpuFreqMHz());
+  Serial.printf("Tome: flash %u MB, PSRAM %u MB\n", ESP.getFlashChipSize() / (1024 * 1024),
+                ESP.getPsramSize() / (1024 * 1024));
+  Serial.printf("Tome: free RAM %u KB (internal), %u KB (PSRAM)\n", ESP.getFreeHeap() / 1024,
+                ESP.getFreePsram() / 1024);
+  Serial.printf("Tome: ESP-IDF %s\n", ESP.getSdkVersion());
+}
+
 // Draw text centered horizontally, with its baseline at y.
 void drawCentered(tome::Canvas& canvas, int baselineY, const char* text) {
   const int x = (canvas.width() - tome::Canvas::textWidth(tome::fonts::NotoSerif32, text)) / 2;
@@ -37,6 +49,7 @@ void setup() {
   Serial.begin(115200);
   delay(1500);  // give the computer a moment to open the USB serial port
   Serial.println("Tome: booting");
+  logChipInfo();
 
   // 2. Find out which screen controller this unit has, then start the display.
   const bool switched = freeink::applyXteinkDisplayController();
@@ -49,8 +62,9 @@ void setup() {
   tome::Canvas canvas(display.getFrameBuffer(), display.getDisplayWidth(),
                       display.getDisplayHeight(), kRotation);
   canvas.clear();
-  drawCentered(canvas, 360, "Hello from Tome");
-  drawCentered(canvas, 420, "Flyleaf & Kioku");
+  drawCentered(canvas, 340, "Tome is alive!");
+  drawCentered(canvas, 400, "Phase 1: the display works");
+  drawCentered(canvas, 460, "Next up: buttons & touch");
 
   // A small mark in the logical top-left corner, to check rotation.
   canvas.drawText(tome::fonts::NotoSerif32, 10, 40, "^ top");
