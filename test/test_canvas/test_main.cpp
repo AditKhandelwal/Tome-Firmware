@@ -7,6 +7,7 @@
 
 #include "Canvas.h"
 #include "fonts/NotoSerif32.h"
+#include "fonts/NotoSerifDigits96.h"
 
 using tome::Canvas;
 using tome::fonts::NotoSerif32;
@@ -125,6 +126,24 @@ void test_unknown_character_is_drawn_as_question_mark() {
   TEST_ASSERT_EQUAL(Canvas::textWidth(NotoSerif32, "?"), Canvas::textWidth(NotoSerif32, "\x01"));
 }
 
+void test_digits_only_font_skips_other_characters() {
+  // The clock font holds only '0'..':' and no '?', so anything else is
+  // skipped (takes no space) instead of crashing or drawing garbage.
+  using tome::fonts::NotoSerifDigits96;
+  TEST_ASSERT_NOT_NULL(NotoSerifDigits96.find('0'));
+  TEST_ASSERT_NOT_NULL(NotoSerifDigits96.find(':'));
+  TEST_ASSERT_NULL(NotoSerifDigits96.find('/'));  // just before '0'
+  TEST_ASSERT_NULL(NotoSerifDigits96.find(';'));  // just after ':'
+  TEST_ASSERT_EQUAL(0, Canvas::textWidth(NotoSerifDigits96, "PM"));
+  TEST_ASSERT_EQUAL(Canvas::textWidth(NotoSerifDigits96, "21:30"),
+                    Canvas::textWidth(NotoSerifDigits96, "21:30 PM"));
+
+  Canvas canvas(buffer, kPhysW, kPhysH, Canvas::Rotation::PortraitFlipped);
+  canvas.clear();
+  const int end = canvas.drawText(NotoSerifDigits96, 0, 120, "21:30");
+  TEST_ASSERT_EQUAL(Canvas::textWidth(NotoSerifDigits96, "21:30"), end);
+}
+
 void test_text_off_the_right_edge_does_not_wrap_around() {
   Canvas canvas(buffer, kPhysW, kPhysH, Canvas::Rotation::Portrait);
   canvas.clear();
@@ -178,5 +197,6 @@ int main() {
   RUN_TEST(test_draw_text_returns_next_pen_position);
   RUN_TEST(test_unknown_character_is_drawn_as_question_mark);
   RUN_TEST(test_text_off_the_right_edge_does_not_wrap_around);
+  RUN_TEST(test_digits_only_font_skips_other_characters);
   return UNITY_END();
 }
