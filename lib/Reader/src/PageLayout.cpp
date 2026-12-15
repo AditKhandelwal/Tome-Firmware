@@ -73,33 +73,18 @@ int PageLayout::advanceOf(GlyphCache& glyphs, uint32_t cp) {
   return e ? e->metrics.advance : 0;
 }
 
-bool PageLayout::layout(GlyphCache& glyphs, ByteReader& book, uint32_t start, uint32_t limit, Page& page) {
+bool PageLayout::layout(GlyphCache& glyphs, const TextSpan& text, uint32_t start, Page& page) {
   page = Page{};
   page.start = page.next = start;
-  if (limit > book.size()) limit = book.size();
-  if (start >= limit) return true;  // nothing left: an empty page
+  const uint32_t end = text.base + text.length;
+  if (start < text.base || start >= end) return start == end;  // at the very end: an empty page
 
-  // Read the bytes this page could use.
-  size_t want = limit - start;
-  const bool cutShort = want > kWindowBytes;  // more text follows the window
-  if (cutShort) want = kWindowBytes;
-  size_t length = book.read(start, window_, want);
-  if (length == 0) return false;
-  if (cutShort && length == want) {
-    // Don't end the window in the middle of a character: back up over the
-    // follow-on bytes (10xxxxxx) and the first byte of the cut character.
-    size_t end = length;
-    while (end > 0 && (window_[end - 1] & 0xC0) == 0x80) --end;
-    if (end > 0 && window_[end - 1] >= 0xC0) --end;
-    length = end;
-  }
-  for (size_t i = 0; i < length; ++i) {
-    if (window_[i] == 0) window_[i] = ' ';  // a 0 byte would end the text early
-  }
-  window_[length] = 0;
-  const bool moreAfterWindow = start + length < limit;
+  // Work on the text from `start` on. It ends in a 0 byte (TextSpan's rule),
+  // so the UTF-8 decoder can never read past it.
+  const uint8_t* w = text.bytes + (start - text.base);
+  const size_t length = end - start;
 
-  size_t lineStart = (start == 0 && startsWithBom(window_, length)) ? 3 : 0;
+  size_t lineStart = (start == 0 && startsWithBom(w, length)) ? 3 : 0;
   const int maxLines = linesPerPage(glyphs);
   while (page.lineCount < maxLines && lineStart < length) {
     // Fill one line. A "break" is a place the line may end: lineEnd = where
@@ -113,18 +98,18 @@ bool PageLayout::layout(GlyphCache& glyphs, ByteReader& book, uint32_t start, ui
     int x = 0;
     size_t lineEnd = length, nextStart = length;
     bool newline = false;
-    bool hitWindowEnd = true;
+    bool hitTextEnd = true;
 
     while (pos < length) {
-      const char* p = reinterpret_cast<const char*>(window_ + pos);
+      const char* p = reinterpret_cast<const char*>(w + pos);
       const uint32_t cp = nextCodepoint(p);
-      const size_t after = reinterpret_cast<const uint8_t*>(p) - window_;
+      const size_t after = reinterpret_cast<const uint8_t*>(p) - w;
 
       if (cp == '\n' || cp == '\r') {
         lineEnd = inSpaces ? spacesFrom : pos;
-        nextStart = (cp == '\r' && window_[after] == '\n') ? after + 1 : after;
+        nextStart = (cp == '\r' && w[after] == '\n') ? after + 1 : after;
         newline = true;
-        hitWindowEnd = false;
+        hitTextEnd = false;
         break;
       }
       if (isSpace(cp)) {
@@ -150,24 +135,20 @@ bool PageLayout::layout(GlyphCache& glyphs, ByteReader& book, uint32_t start, ui
         } else {
           lineEnd = nextStart = pos;  // one long word: split it here
         }
-        hitWindowEnd = false;
+        hitTextEnd = false;
         break;
       }
       x += advance;
       previous = cp;
       pos = after;
     }
-    if (hitWindowEnd) lineEnd = inSpaces ? spacesFrom : length;
-
-    // A line cut off by the end of the window (not the end of the text) isn't
-    // finished: leave it for the next page, unless it's the only line.
-    if (hitWindowEnd && moreAfterWindow && page.lineCount > 0) break;
+    if (hitTextEnd) lineEnd = inSpaces ? spacesFrom : length;
 
     page.lines[page.lineCount++] = {start + static_cast<uint32_t>(lineStart), start + static_cast<uint32_t>(lineEnd)};
     // Wrapped lines drop the spaces they broke at; after a newline,
     // leading spaces (indentation) are kept.
     if (!newline) {
-      while (nextStart < length && isSpace(window_[nextStart])) ++nextStart;
+      while (nextStart < length && isSpace(w[nextStart])) ++nextStart;
     }
     lineStart = nextStart;
   }

@@ -29,15 +29,13 @@ class MonoSource : public GlyphSource {
   }
 };
 
-class StringBook : public ByteReader {
+// A whole "book" in memory, as BookPager holds a section.
+class StringBook {
  public:
   explicit StringBook(std::string text) : text_(std::move(text)) {}
-  uint32_t size() const override { return static_cast<uint32_t>(text_.size()); }
-  size_t read(uint32_t offset, uint8_t* out, size_t count) override {
-    if (offset >= text_.size()) return 0;
-    const size_t n = std::min(count, text_.size() - offset);
-    std::memcpy(out, text_.data() + offset, n);
-    return n;
+  uint32_t size() const { return static_cast<uint32_t>(text_.size()); }
+  TextSpan span() const {  // c_str() ends in a 0, as TextSpan needs
+    return TextSpan{reinterpret_cast<const uint8_t*>(text_.c_str()), 0, size()};
   }
   std::string text_;
 };
@@ -52,7 +50,7 @@ struct Fixture {
 
   // Lays out from `start` and returns the page's lines as strings.
   std::vector<std::string> lines(StringBook& book, uint32_t start = 0) {
-    TEST_ASSERT_TRUE(layout.layout(glyphs, book, start, book.size(), page));
+    TEST_ASSERT_TRUE(layout.layout(glyphs, book.span(), start, page));
     std::vector<std::string> out;
     for (int i = 0; i < page.lineCount; ++i)
       out.push_back(book.text_.substr(page.lines[i].start, page.lines[i].end - page.lines[i].start));
@@ -169,34 +167,34 @@ void test_pages_hold_as_many_lines_as_fit_and_chain() {
   TEST_ASSERT_EQUAL(book.size(), f.page.next);
 }
 
-void test_limit_stops_at_section_end() {
+void test_span_with_a_base_offset() {
+  // A section that starts at book offset 1000: positions are book offsets.
   Fixture f;
-  StringBook book("first parts|second part");
-  TEST_ASSERT_TRUE(f.layout.layout(f.glyphs, book, 0, 11, f.page));  // up to the '|'
-  TEST_ASSERT_EQUAL(11, f.page.next);
-  TEST_ASSERT_EQUAL(2, f.page.lineCount);  // "first" / "parts" (11 characters don't fit in 10)
+  const std::string text = "hello world foo";
+  const TextSpan span{reinterpret_cast<const uint8_t*>(text.c_str()), 1000, static_cast<uint32_t>(text.size())};
+  TEST_ASSERT_TRUE(f.layout.layout(f.glyphs, span, 1000, f.page));
+  TEST_ASSERT_EQUAL(2, f.page.lineCount);
+  TEST_ASSERT_EQUAL(1000, f.page.lines[0].start);
+  TEST_ASSERT_EQUAL(1005, f.page.lines[0].end);
+  TEST_ASSERT_EQUAL(1006, f.page.lines[1].start);
+  TEST_ASSERT_EQUAL(1000 + text.size(), f.page.next);
+  TEST_ASSERT_FALSE(f.layout.layout(f.glyphs, span, 999, f.page));  // outside the span
 }
 
 void test_empty_page_at_end() {
   Fixture f;
   StringBook book("abc");
-  TEST_ASSERT_TRUE(f.layout.layout(f.glyphs, book, 3, 3, f.page));
+  TEST_ASSERT_TRUE(f.layout.layout(f.glyphs, book.span(), 3, f.page));
   TEST_ASSERT_EQUAL(0, f.page.lineCount);
   TEST_ASSERT_EQUAL(3, f.page.next);
 }
 
-void test_window_end_never_splits_a_character_or_line() {
-  // A text far longer than one window, on a page tall enough to want it all:
-  // the page must stop on a whole line inside the window.
-  Fixture f(100, 20 * kMaxLinesPerPage);
-  // Lines of 9 kanji + newline = 28 bytes; 64 lines would need 1,792 bytes,
-  // so make the window the limit by using a very long single paragraph
-  // instead: 20 KB of kanji with no newline.
-  StringBook book(repeat(kKanji, 7000));  // 21,000 bytes > 16 KB window
-  TEST_ASSERT_TRUE(f.layout.layout(f.glyphs, book, 0, book.size(), f.page));
+void test_a_page_never_holds_more_lines_than_fit() {
+  Fixture f(100, 20 * kMaxLinesPerPage + 500);  // taller than the line limit
+  StringBook book(repeat(kKanji, 7000));
+  TEST_ASSERT_TRUE(f.layout.layout(f.glyphs, book.span(), 0, f.page));
   TEST_ASSERT_EQUAL(kMaxLinesPerPage, f.page.lineCount);
-  TEST_ASSERT_EQUAL(0, f.page.next % 3);  // on a character boundary
-  TEST_ASSERT_EQUAL(kMaxLinesPerPage * 10 * 3, f.page.next);
+  TEST_ASSERT_EQUAL(kMaxLinesPerPage * 10 * 3, f.page.next);  // 10 kanji of 3 bytes per line
 }
 
 void test_break_rules() {
@@ -227,9 +225,9 @@ int main() {
   RUN_TEST(test_missing_character_measured_as_question_mark);
   RUN_TEST(test_byte_order_mark_skipped_at_start_only);
   RUN_TEST(test_pages_hold_as_many_lines_as_fit_and_chain);
-  RUN_TEST(test_limit_stops_at_section_end);
+  RUN_TEST(test_span_with_a_base_offset);
   RUN_TEST(test_empty_page_at_end);
-  RUN_TEST(test_window_end_never_splits_a_character_or_line);
+  RUN_TEST(test_a_page_never_holds_more_lines_than_fit);
   RUN_TEST(test_break_rules);
   return UNITY_END();
 }

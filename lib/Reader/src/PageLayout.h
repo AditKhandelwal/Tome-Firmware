@@ -18,6 +18,9 @@
 //   - A newline ends the line (\n, \r\n or \r); an empty line stays empty.
 //   - A UTF-8 byte-order mark at the start of the file is skipped.
 //
+// It works on text already in memory (a section of the book, see
+// BookPager), so laying out a page never touches the card.
+//
 // Plain C++ only: tests on the computer with a fake font.
 
 #pragma once
@@ -25,7 +28,6 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "ByteReader.h"
 #include "GlyphCache.h"
 
 namespace tome {
@@ -37,11 +39,20 @@ struct LineSpan {
   uint32_t end = 0;
 };
 
+// Text in memory: `length` bytes that are the book's bytes from offset
+// `base` on. bytes[length] must be 0, and there must be no other 0 bytes
+// (BookPager turns them into spaces), so decoding can't run past the end.
+struct TextSpan {
+  const uint8_t* bytes = nullptr;
+  uint32_t base = 0;
+  uint32_t length = 0;
+};
+
 constexpr int kMaxLinesPerPage = 64;
 
 struct Page {
   uint32_t start = 0;  // where this page was laid out from
-  uint32_t next = 0;   // where the next page starts (== limit at the end)
+  uint32_t next = 0;   // where the next page starts (== the text's end on the last page)
   int lineCount = 0;
   LineSpan lines[kMaxLinesPerPage];
 };
@@ -52,23 +63,18 @@ class PageLayout {
   // font's line height; as many as fit go on a page (at least one).
   PageLayout(int width, int height) : width_(width), height_(height) {}
 
-  // Lays out the page that starts at byte `start`, using bytes up to `limit`
-  // (the end of the section or file), measured in the font `glyphs`.
-  // Returns false if nothing could be read.
-  bool layout(GlyphCache& glyphs, ByteReader& book, uint32_t start, uint32_t limit, Page& page);
+  // Lays out the page that starts at book offset `start` (inside `text`),
+  // using text up to the span's end, measured in the font `glyphs`. Returns
+  // false if `start` isn't inside the span.
+  bool layout(GlyphCache& glyphs, const TextSpan& text, uint32_t start, Page& page);
 
   int linesPerPage(const GlyphCache& glyphs) const;
-
-  // The most bytes one page may use. Far more than a page holds at any
-  // readable size (Japanese at 16 px: ~1,500 characters = ~4.5 KB).
-  static constexpr size_t kWindowBytes = 16 * 1024;
 
  private:
   static int advanceOf(GlyphCache& glyphs, uint32_t codepoint);
 
   int width_;
   int height_;
-  uint8_t window_[kWindowBytes + 1];  // the bytes being laid out, + a 0 at the end
 };
 
 // Line-breaking rules, exposed for tests.

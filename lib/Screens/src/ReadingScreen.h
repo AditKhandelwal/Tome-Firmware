@@ -3,7 +3,7 @@
 //
 // Controls:
 //   next page:      Right button, tap the right part, or swipe left
-//   previous page:  Left button, tap the left part, or swipe right (step 3)
+//   previous page:  Left button, tap the left part, or swipe right
 //   tap the middle: back to the book list (the reader menu will open here)
 // It isn't a menu (isMenu false), so swipes and the Left button reach it
 // instead of meaning Back. Home works as everywhere.
@@ -11,15 +11,18 @@
 // Page turns use the fast refresh; every 20th turn asks for a full refresh
 // to clear the ghosting that slowly builds up.
 //
-// Plain C++ only: the book (ByteReader) and font (GlyphCache) come from
-// main.cpp, so the screen tests on the computer with a string and a
-// built-in font.
+// The paging itself (sections, page starts) is BookPager's job; this screen
+// draws the page and turns input into page turns.
+//
+// Plain C++ only: the book (ByteReader), font (GlyphCache) and section memory
+// come from main.cpp, so the screen tests on the computer with a string and
+// a built-in font.
 
 #pragma once
 
 #include "ByteReader.h"
 #include "GlyphCache.h"
-#include "PageLayout.h"
+#include "BookPager.h"
 #include "Screen.h"
 #include "SystemStatus.h"
 
@@ -35,6 +38,9 @@ class ReadingScreen : public Screen {
 
   explicit ReadingScreen(const SystemStatus& status);
 
+  // Memory for the current section (BookPager::kMemoryBytes). Set once.
+  void setSectionMemory(uint8_t* memory, size_t capacity) { pager_.setMemory(memory, capacity); }
+
   // The font to read in (nullptr = none, the screen says so). Re-lays out
   // the current page from the same position.
   void setGlyphs(GlyphCache* glyphs);
@@ -44,8 +50,9 @@ class ReadingScreen : public Screen {
   void openBook(ByteReader* book, const char* title, uint32_t position);
 
   // Where the reader is (the first byte of the page shown): saved per book.
-  uint32_t position() const { return page_.start; }
-  const Page& page() const { return page_; }
+  uint32_t position() const { return laidOut_ ? pager_.position() : startAt_; }
+  const Page& page() const { return pager_.page(); }
+  const BookPager& pager() const { return pager_; }
 
   bool isMenu() const override { return false; }
   bool redrawsForStatus() const override { return false; }
@@ -58,8 +65,8 @@ class ReadingScreen : public Screen {
   static Zone zoneAt(int x, int screenWidth);
 
  private:
-  Response nextPage();
-  void layoutAt(uint32_t position);
+  Response turn(bool forward);
+  void openPager();
   void drawLine(Canvas& canvas, const LineSpan& line, int baseline);
   void drawFooter(Canvas& canvas);
 
@@ -67,8 +74,8 @@ class ReadingScreen : public Screen {
   GlyphCache* glyphs_ = nullptr;
   ByteReader* book_ = nullptr;
   const char* title_ = "";
-  PageLayout layout_;
-  Page page_;
+  BookPager pager_;
+  uint32_t startAt_ = 0;  // where to open (before the first layout)
   bool laidOut_ = false;
   bool readFailed_ = false;
   int turnsSinceFull_ = 0;

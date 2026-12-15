@@ -233,7 +233,8 @@ void handleSerialLine(const char* line, tome::SystemStatus& reading) {
     } else {
       Serial.println("RTC NOTSET");
     }
-  } else if (strncmp(line, "PICTURE ", 8) == 0 || strncmp(line, "FONTTEST ", 9) == 0) {
+  } else if (strncmp(line, "PICTURE ", 8) == 0 || strncmp(line, "FONTTEST ", 9) == 0 ||
+             strncmp(line, "READAT ", 7) == 0) {
     char command[kCommandMax] = {};
     strncpy(command, line, sizeof(command) - 1);
     if (xQueueSend(commandQueue, command, 0) != pdTRUE) Serial.println("ERR busy");
@@ -588,6 +589,11 @@ void setup() {
     fallbackGlyphs = new tome::GlyphCache(fallbackFontSource, room, kFallbackCacheBytes);
   }
   if (readerGlyphs == nullptr || fallbackGlyphs == nullptr) Serial.println("Reader: no PSRAM for the glyph caches");
+  if (auto* room = static_cast<uint8_t*>(heap_caps_malloc(tome::BookPager::kMemoryBytes, MALLOC_CAP_SPIRAM))) {
+    readingScreen.setSectionMemory(room, tome::BookPager::kMemoryBytes);
+  } else {
+    Serial.println("Reader: no PSRAM for the section");
+  }
   homeBits = static_cast<uint8_t*>(heap_caps_malloc(tome::pictureBytes(tome::PictureKind::Home), MALLOC_CAP_SPIRAM));
   sleepBits = static_cast<uint8_t*>(heap_caps_malloc(tome::pictureBytes(tome::PictureKind::Sleep), MALLOC_CAP_SPIRAM));
   pictures.begin();
@@ -689,6 +695,25 @@ void handlePictureCommand(const char* line) {
   }
 }
 
+// READAT <byte>: jump the open book to the page holding that byte (a test
+// command, to measure opening at a saved place without paging there).
+void handleReadAt(const char* line) {
+  unsigned long position = 0;
+  if (sscanf(line, "READAT %lu", &position) != 1 || !bookFile.isOpen() ||
+      navigator.current() != tome::screens::kReading) {
+    Serial.println("ERR want: READAT <byte> while a book is open in the reader");
+    return;
+  }
+  const uint32_t start = millis();
+  readingScreen.openBook(&bookFile, "", static_cast<uint32_t>(position));
+  readingScreen.onEnter();
+  const tome::BookPager& pager = readingScreen.pager();
+  Serial.printf("OK READAT %lu -> section %d page %d (byte %lu) in %lu ms\n", position, pager.section() + 1,
+                pager.pageInSection() + 1, static_cast<unsigned long>(readingScreen.position()),
+                static_cast<unsigned long>(millis() - start));
+  navigator.redrawCurrent();
+}
+
 void loop() {
   // Handle everything waiting, then draw once.
   Message m;
@@ -716,8 +741,12 @@ void loop() {
     if (navigator.current() == tome::screens::kReading) {
       const tome::GlyphCache* cache = readerFontSource.isOpen() ? readerGlyphs : fallbackGlyphs;
       const tome::GlyphCache::Stats g = cache ? cache->stats() : tome::GlyphCache::Stats{};
-      Serial.printf("READER at byte %lu of %lu; book reads %lu (%lu ms); glyphs %lu hits %lu misses\n",
-                    static_cast<unsigned long>(readingScreen.position()), static_cast<unsigned long>(bookFile.size()),
+      const tome::BookPager& pager = readingScreen.pager();
+      Serial.printf("READER section %d/%d page %d (%d known%s) at byte %lu of %lu; book reads %lu (%lu ms); "
+                    "glyphs %lu hits %lu misses\n",
+                    pager.section() + 1, pager.sectionCount(), pager.pageInSection() + 1, pager.pagesKnown(),
+                    pager.sectionComplete() ? ", all" : "", static_cast<unsigned long>(readingScreen.position()),
+                    static_cast<unsigned long>(bookFile.size()),
                     static_cast<unsigned long>(bookFile.reads), static_cast<unsigned long>(bookFile.micros / 1000),
                     static_cast<unsigned long>(g.hits), static_cast<unsigned long>(g.misses));
     }
@@ -743,6 +772,8 @@ void loop() {
   while (xQueueReceive(commandQueue, command, 0) == pdTRUE) {
     if (strncmp(command, "FONTTEST ", 9) == 0) {
       handleFontTest(command);
+    } else if (strncmp(command, "READAT ", 7) == 0) {
+      handleReadAt(command);
     } else {
       handlePictureCommand(command);
     }

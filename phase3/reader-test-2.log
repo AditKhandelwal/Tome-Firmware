@@ -1,0 +1,95 @@
+=== 2026-12-15 step 3 on device: Shadow Slave .txt (789 KB, 25 sections), Literata 30 px ===
+--- READAT jumps (open at a saved place) ---
+> READAT 20000
+> READAT 65000
+> READAT 700000
+ERR busy
+OK READAT 20000 -> section 1 page 91 (byte 19743) in 144 ms
+OK READAT 65000 -> section 2 page 93 (byte 64912) in 70 ms
+> READAT 700000
+OK READAT 700000 -> section 22 page 36 (byte 699834) in 38 ms
+> READAT 32768
+OK READAT 32768 -> section 1 page 129 (byte 32726) in 66 ms
+--- Right into section 2, Left back into section 1 (whole-section layout), then page turns ---
+EVENT Tap 412,423 -> screen 10 (18 ms)
+READER section 2/25 page 1 (1 known) at byte 33050 of 788987; book reads 28 (103 ms); glyphs 106754 hits 75 misses
+EVENT Tap 31,459 -> screen 10 (62 ms)
+READER section 1/25 page 129 (129 known, all) at byte 32726 of 788987; book reads 30 (117 ms); glyphs 142565 hits 75 misses
+EVENT Tap 398,396 -> screen 10 (18 ms)
+READER section 2/25 page 1 (1 known) at byte 33050 of 788987; book reads 33 (132 ms); glyphs 143256 hits 75 misses
+EVENT Tap 43,488 -> screen 10 (62 ms)
+READER section 1/25 page 129 (129 known, all) at byte 32726 of 788987; book reads 35 (145 ms); glyphs 179067 hits 75 misses
+EVENT Tap 29,395 -> screen 10 (1 ms)
+READER section 1/25 page 128 (129 known, all) at byte 32407 of 788987; book reads 35 (145 ms); glyphs 179718 hits 75 misses
+EVENT Tap 41,394 -> screen 10 (1 ms)
+READER section 1/25 page 127 (129 known, all) at byte 32006 of 788987; book reads 35 (145 ms); glyphs 180459 hits 75 misses
+EVENT Tap 27,459 -> screen 10 (1 ms)
+READER section 1/25 page 126 (129 known, all) at byte 31667 of 788987; book reads 35 (145 ms); glyphs 181208 hits 75 misses
+EVENT Tap 34,452 -> screen 10 (0 ms)
+READER section 1/25 page 125 (129 known, all) at byte 31462 of 788987; book reads 35 (145 ms); glyphs 181735 hits 75 misses
+EVENT Tap 37,455 -> screen 10 (1 ms)
+READER section 1/25 page 124 (129 known, all) at byte 31108 of 788987; book reads 35 (145 ms); glyphs 182300 hits 75 misses
+EVENT Tap 41,468 -> screen 10 (1 ms)
+READER section 1/25 page 123 (129 known, all) at byte 30820 of 788987; book reads 35 (145 ms); glyphs 182940 hits 75 misses
+EVENT Tap 47,477 -> screen 10 (1 ms)
+READER section 1/25 page 122 (129 known, all) at byte 30489 of 788987; book reads 35 (145 ms); glyphs 183573 hits 75 misses
+EVENT Tap 38,476 -> screen 10 (1 ms)
+READER section 1/25 page 121 (129 known, all) at byte 30125 of 788987; book reads 35 (145 ms); glyphs 184280 hits 75 misses
+EVENT Tap 431,394 -> screen 10 (1 ms)
+READER section 1/25 page 122 (129 known, all) at byte 30489 of 788987; book reads 35 (145 ms); glyphs 184989 hits 75 misses
+EVENT Tap 415,470 -> screen 10 (1 ms)
+READER section 1/25 page 123 (129 known, all) at byte 30820 of 788987; book reads 35 (145 ms); glyphs 185606 hits 75 misses
+EVENT Tap 434,490 -> screen 10 (1 ms)
+READER section 1/25 page 124 (129 known, all) at byte 31108 of 788987; book reads 35 (145 ms); glyphs 186256 hits 75 misses
+EVENT Tap 409,499 -> screen 10 (0 ms)
+READER section 1/25 page 125 (129 known, all) at byte 31462 of 788987; book reads 35 (145 ms); glyphs 186800 hits 75 misses
+EVENT Tap 411,496 -> screen 10 (1 ms)
+READER section 1/25 page 126 (129 known, all) at byte 31667 of 788987; book reads 35 (145 ms); glyphs 187351 hits 75 misses
+EVENT Tap 395,504 -> screen 10 (1 ms)
+READER section 1/25 page 127 (129 known, all) at byte 32006 of 788987; book reads 35 (145 ms); glyphs 188114 hits 75 misses
+EVENT Tap 400,508 -> screen 10 (1 ms)
+READER section 1/25 page 128 (129 known, all) at byte 32407 of 788987; book reads 35 (145 ms); glyphs 188839 hits 75 misses
+EVENT Tap 395,512 -> screen 10 (1 ms)
+READER section 1/25 page 129 (129 known, all) at byte 32726 of 788987; book reads 35 (145 ms); glyphs 189506 hits 75 misses
+EVENT Tap 39,371 -> screen 10 (1 ms)
+READER section 1/25 page 128 (129 known, all) at byte 32407 of 788987; book reads 35 (145 ms); glyphs 190157 hits 75 misses
+EVENT Tap 436,462 -> screen 10 (1 ms)
+READER section 1/25 page 129 (129 known, all) at byte 32726 of 788987; book reads 35 (145 ms); glyphs 190824 hits 75 misses
+EVENT Tap 436,483 -> screen 10 (20 ms)
+READER section 2/25 page 1 (1 known) at byte 33050 of 788987; book reads 38 (162 ms); glyphs 191515 hits 75 misses
+EVENT Tap 405,471 -> screen 10 (1 ms)
+READER section 2/25 page 2 (2 known) at byte 33394 of 788987; book reads 38 (162 ms); glyphs 192661 hits 75 misses
+EVENT Tap 429,468 -> screen 10 (1 ms)
+READER section 2/25 page 3 (3 known) at byte 33797 of 788987; book reads 38 (162 ms); glyphs 193921 hits 75 misses
+EVENT Tap 427,468 -> screen 10 (1 ms)
+READER section 2/25 page 4 (4 known) at byte 34189 of 788987; book reads 38 (162 ms); glyphs 195150 hits 75 misses
+EVENT Tap 426,470 -> screen 10 (1 ms)
+READER section 2/25 page 5 (5 known) at byte 34585 of 788987; book reads 38 (162 ms); glyphs 196376 hits 75 misses
+EVENT Tap 21,488 -> screen 10 (1 ms)
+READER section 2/25 page 4 (5 known) at byte 34189 of 788987; book reads 38 (162 ms); glyphs 197150 hits 75 misses
+EVENT Tap 56,515 -> screen 10 (1 ms)
+READER section 2/25 page 3 (5 known) at byte 33797 of 788987; book reads 38 (162 ms); glyphs 197963 hits 75 misses
+EVENT Tap 70,528 -> screen 10 (1 ms)
+READER section 2/25 page 2 (5 known) at byte 33394 of 788987; book reads 38 (162 ms); glyphs 198777 hits 75 misses
+EVENT Tap 74,541 -> screen 10 (1 ms)
+READER section 2/25 page 1 (5 known) at byte 33050 of 788987; book reads 38 (162 ms); glyphs 199542 hits 75 misses
+EVENT Tap 465,439 -> screen 10 (1 ms)
+READER section 2/25 page 2 (5 known) at byte 33394 of 788987; book reads 38 (162 ms); glyphs 200308 hits 75 misses
+EVENT Tap 421,534 -> screen 10 (1 ms)
+READER section 2/25 page 3 (5 known) at byte 33797 of 788987; book reads 38 (162 ms); glyphs 201130 hits 75 misses
+EVENT Tap 433,543 -> screen 10 (1 ms)
+READER section 2/25 page 4 (5 known) at byte 34189 of 788987; book reads 38 (162 ms); glyphs 201922 hits 75 misses
+EVENT Tap 438,547 -> screen 10 (1 ms)
+READER section 2/25 page 5 (5 known) at byte 34585 of 788987; book reads 38 (162 ms); glyphs 202732 hits 75 misses
+EVENT Tap 419,543 -> screen 10 (1 ms)
+READER section 2/25 page 6 (6 known) at byte 34961 of 788987; book reads 38 (162 ms); glyphs 203914 hits 75 misses
+EVENT Tap 421,540 -> screen 10 (1 ms)
+READER section 2/25 page 7 (7 known) at byte 35326 of 788987; book reads 38 (162 ms); glyphs 205034 hits 75 misses
+EVENT Tap 58,496 -> screen 10 (1 ms)
+READER section 2/25 page 6 (7 known) at byte 34961 of 788987; book reads 38 (162 ms); glyphs 205767 hits 75 misses
+EVENT Tap 63,492 -> screen 10 (1 ms)
+READER section 2/25 page 5 (7 known) at byte 34585 of 788987; book reads 38 (162 ms); glyphs 206546 hits 75 misses
+EVENT Tap 56,500 -> screen 10 (1 ms)
+READER section 2/25 page 4 (7 known) at byte 34189 of 788987; book reads 38 (162 ms); glyphs 207320 hits 75 misses
+EVENT Tap 47,515 -> screen 10 (1 ms)
+READER section 2/25 page 3 (7 known) at byte 33797 of 788987; book reads 38 (162 ms); glyphs 208133 hits 75 misses

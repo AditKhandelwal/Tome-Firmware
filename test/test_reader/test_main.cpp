@@ -67,10 +67,12 @@ struct Fixture {
   GlyphCache glyphs{source, reinterpret_cast<uint8_t*>(memory.data()), 256 * 1024};
   StringBook book{kText};
   ReadingScreen screen{status};
+  std::vector<uint8_t> sectionMemory = std::vector<uint8_t>(BookPager::kMemoryBytes);
   std::vector<uint8_t> framebuffer = std::vector<uint8_t>(800 * 480 / 8, 0xFF);
   Canvas canvas{framebuffer.data(), 800, 480, Canvas::Rotation::Portrait};
 
   Fixture() {
+    screen.setSectionMemory(sectionMemory.data(), sectionMemory.size());
     screen.setGlyphs(&glyphs);
     screen.openBook(&book, "Pride and Prejudice", 0);
     screen.onEnter();
@@ -143,12 +145,24 @@ void test_last_page_does_not_turn() {
   savePreview(f.canvas, "reading-last.pbm");
 }
 
-void test_middle_tap_goes_back_and_left_side_waits_for_step_3() {
+void test_left_button_tap_and_swipe_turn_back() {
+  Fixture f;
+  // At the very start there's nothing before.
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing, f.screen.onEvent(InputEvent::press(Button::Left)).kind);
+  for (int i = 0; i < 3; ++i) f.screen.onEvent(InputEvent::press(Button::Right));
+  const uint32_t third = f.screen.position();
+  f.screen.onEvent(InputEvent::press(Button::Left));
+  const uint32_t second = f.screen.position();
+  TEST_ASSERT_LESS_THAN(third, second);
+  TEST_ASSERT_EQUAL(third, f.screen.page().next);  // exactly the page before
+  TEST_ASSERT_EQUAL(Response::Kind::Redraw, f.screen.onEvent(InputEvent::tap(40, 400)).kind);
+  TEST_ASSERT_EQUAL(Response::Kind::Redraw, f.screen.onEvent(InputEvent::swipe(SwipeDirection::Right, 100, 400)).kind);
+  TEST_ASSERT_EQUAL(0, f.screen.position());
+}
+
+void test_middle_tap_goes_back() {
   Fixture f;
   TEST_ASSERT_EQUAL(Response::Kind::Back, f.screen.onEvent(InputEvent::tap(240, 400)).kind);
-  TEST_ASSERT_EQUAL(Response::Kind::Nothing, f.screen.onEvent(InputEvent::tap(40, 400)).kind);
-  TEST_ASSERT_EQUAL(Response::Kind::Nothing, f.screen.onEvent(InputEvent::press(Button::Left)).kind);
-  TEST_ASSERT_EQUAL(0, f.screen.position());
 }
 
 void test_every_20th_turn_asks_for_a_full_refresh() {
@@ -208,7 +222,8 @@ int main() {
   RUN_TEST(test_first_page_draws_text_and_footer);
   RUN_TEST(test_right_button_tap_and_swipe_turn_forward);
   RUN_TEST(test_last_page_does_not_turn);
-  RUN_TEST(test_middle_tap_goes_back_and_left_side_waits_for_step_3);
+  RUN_TEST(test_left_button_tap_and_swipe_turn_back);
+  RUN_TEST(test_middle_tap_goes_back);
   RUN_TEST(test_every_20th_turn_asks_for_a_full_refresh);
   RUN_TEST(test_opening_at_a_saved_position);
   RUN_TEST(test_not_a_menu_and_ignores_clock_ticks);

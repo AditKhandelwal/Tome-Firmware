@@ -16,31 +16,29 @@ constexpr int kScreenHeight = 800;
 }  // namespace
 
 ReadingScreen::ReadingScreen(const SystemStatus& status)
-    : status_(status), layout_(kScreenWidth - 2 * kMarginX, kScreenHeight - kTextTop - kFooterHeight) {}
+    : status_(status), pager_(kScreenWidth - 2 * kMarginX, kScreenHeight - kTextTop - kFooterHeight) {}
 
 void ReadingScreen::setGlyphs(GlyphCache* glyphs) {
+  startAt_ = position();  // lay out again (in the new font) from the same place
   glyphs_ = glyphs;
-  laidOut_ = false;  // lay out again (in the new font) from the same position
+  laidOut_ = false;
 }
 
 void ReadingScreen::openBook(ByteReader* book, const char* title, uint32_t position) {
   book_ = book;
   title_ = title;
-  page_ = Page{};
-  page_.start = page_.next = position;
+  startAt_ = position;
   laidOut_ = false;
   turnsSinceFull_ = 0;
 }
 
 void ReadingScreen::onEnter() {
-  if (!laidOut_) layoutAt(page_.start);
+  if (!laidOut_) openPager();
 }
 
-void ReadingScreen::layoutAt(uint32_t position) {
+void ReadingScreen::openPager() {
   if (book_ == nullptr || glyphs_ == nullptr) return;
-  Page next;
-  readFailed_ = !layout_.layout(*glyphs_, *book_, position, book_->size(), next);
-  if (!readFailed_) page_ = next;
+  readFailed_ = !pager_.open(*glyphs_, *book_, startAt_);
   laidOut_ = true;
 }
 
@@ -51,9 +49,15 @@ ReadingScreen::Zone ReadingScreen::zoneAt(int x, int screenWidth) {
   return Zone::Middle;
 }
 
-Response ReadingScreen::nextPage() {
-  if (book_ == nullptr || glyphs_ == nullptr || page_.next >= book_->size()) return Response::nothing();
-  layoutAt(page_.next);
+Response ReadingScreen::turn(bool forward) {
+  if (!laidOut_ || readFailed_) return Response::nothing();
+  if (!(forward ? pager_.next() : pager_.previous())) {
+    if (pager_.failed()) {
+      readFailed_ = true;
+      return Response::redraw();  // shows "Can't read this book"
+    }
+    return Response::nothing();  // the start or end of the book
+  }
   if (++turnsSinceFull_ >= kFullRefreshEvery) {
     turnsSinceFull_ = 0;
     return Response::clean();
@@ -64,17 +68,19 @@ Response ReadingScreen::nextPage() {
 Response ReadingScreen::onEvent(const InputEvent& event) {
   switch (event.type) {
     case EventType::ButtonPress:
-      if (event.button == Button::Right) return nextPage();
-      return Response::nothing();  // Left = previous page: step 3
+      if (event.button == Button::Right) return turn(true);
+      if (event.button == Button::Left) return turn(false);
+      return Response::nothing();
     case EventType::Tap:
       switch (zoneAt(event.x, kScreenWidth)) {
-        case Zone::Next: return nextPage();
+        case Zone::Next: return turn(true);
+        case Zone::Previous: return turn(false);
         case Zone::Middle: return Response::back();  // the reader menu will open here
-        case Zone::Previous: return Response::nothing();  // step 3
       }
       return Response::nothing();
     case EventType::Swipe:
-      if (event.direction == SwipeDirection::Left) return nextPage();
+      if (event.direction == SwipeDirection::Left) return turn(true);
+      if (event.direction == SwipeDirection::Right) return turn(false);
       return Response::nothing();
     default:
       return Response::nothing();
@@ -82,15 +88,19 @@ Response ReadingScreen::onEvent(const InputEvent& event) {
 }
 
 void ReadingScreen::drawLine(Canvas& canvas, const LineSpan& line, int baseline) {
-  char text[1024];
+  // The line's bytes are in the section in memory: copy them out so they
+  // end in a 0, as drawText needs.
+  const TextSpan& text = pager_.text();
+  char buffer[1024];
   size_t length = line.end - line.start;
-  if (length >= sizeof(text)) length = sizeof(text) - 1;
-  length = book_->read(line.start, reinterpret_cast<uint8_t*>(text), length);
+  if (length >= sizeof(buffer)) length = sizeof(buffer) - 1;
+  const uint8_t* from = text.bytes + (line.start - text.base);
   for (size_t i = 0; i < length; ++i) {
-    if (text[i] == '\t' || text[i] == '\0') text[i] = ' ';  // as the layout measured them
+    const char c = static_cast<char>(from[i]);
+    buffer[i] = c == '\t' ? ' ' : c;  // as the layout measured it
   }
-  text[length] = '\0';
-  canvas.drawText(*glyphs_, kMarginX, baseline, text);
+  buffer[length] = '\0';
+  canvas.drawText(*glyphs_, kMarginX, baseline, buffer);
 }
 
 void ReadingScreen::drawFooter(Canvas& canvas) {
@@ -107,7 +117,8 @@ void ReadingScreen::drawFooter(Canvas& canvas) {
   canvas.drawText(NotoSans22Bold, kMarginX, baseline, text);
 
   const uint32_t size = book_->size();
-  const int percent = (size == 0 || page_.next >= size) ? 100 : static_cast<int>(uint64_t{page_.start} * 100 / size);
+  const Page& page = pager_.page();
+  const int percent = (size == 0 || page.next >= size) ? 100 : static_cast<int>(uint64_t{page.start} * 100 / size);
   snprintf(text, sizeof(text), "%d%%", percent);
   drawTextRight(canvas, NotoSans22Bold, canvas.width() - kMarginX, baseline, text);
 }
@@ -121,9 +132,10 @@ void ReadingScreen::draw(Canvas& canvas) {
     canvas.drawText(fonts::NotoSans24, kMarginX, 120, why);
     return;
   }
+  const Page& page = pager_.page();
   int baseline = kTextTop + glyphs_->ascender();
-  for (int i = 0; i < page_.lineCount; ++i) {
-    drawLine(canvas, page_.lines[i], baseline);
+  for (int i = 0; i < page.lineCount; ++i) {
+    drawLine(canvas, page.lines[i], baseline);
     baseline += glyphs_->lineHeight();
   }
   drawFooter(canvas);
