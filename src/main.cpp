@@ -298,18 +298,29 @@ void ioTask(void* startStatus) {
     }
 
     // Serial commands from the computer (tools/clock.py), one line at a time.
-    static char lineBuf[48];
+    // Same size as a command queue slot, so a forwarded line is never cut.
+    // A longer line is dropped with an error, not cut short: a cut line can
+    // still parse and do the wrong thing.
+    static char lineBuf[kCommandMax];
     static size_t lineLen = 0;
+    static bool tooLong = false;
     while (Serial.available()) {
       const char c = static_cast<char>(Serial.read());
       if (c == '\r') continue;
       if (c == '\n') {
         lineBuf[lineLen] = '\0';
-        handleSerialLine(lineBuf, reading);
+        if (tooLong) {
+          Serial.printf("ERR line too long (max %u characters)\n", static_cast<unsigned>(sizeof(lineBuf) - 1));
+        } else {
+          handleSerialLine(lineBuf, reading);
+        }
         lineLen = 0;
+        tooLong = false;
         lastClockRead = millis();
       } else if (lineLen < sizeof(lineBuf) - 1) {
         lineBuf[lineLen++] = c;
+      } else {
+        tooLong = true;
       }
     }
 

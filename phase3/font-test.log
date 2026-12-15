@@ -31,3 +31,29 @@ FONTTEST page: 89 glyphs (0 missing), 7 lines; pass 1 1977 ms, pass 2 1895 ms; s
 FONTTEST card: 20306 reads, 573 KB, 3830 ms in reads (all passes)
 FONTTEST memory used: internal 0 KB, PSRAM 276 KB (after open) / 0 KB, 422 KB (after page)
 OK FONTTEST (tap or press a button to go back)
+> FONTTEST /tome/fonts/Literata.ttf 30 aa latin
+FONTTEST /tome/fonts/Literata.ttf (932 KB) 30 px aa latin, weight 400, cut 50%
+FONTTEST open: 18 ms, 10 block reads, 40960 bytes from the card
+FONTTEST page: 366 glyphs (0 missing), 15 lines; pass 1 409 ms, pass 2 347 ms; slowest glyph 17932 us
+FONTTEST card: 15069 FreeType reads -> 69 block reads, 266 KB, 100 ms reading the card (all passes)
+FONTTEST memory used: internal 0 KB, PSRAM 155 KB (after open) / 0 KB, 190 KB (after page)
+OK FONTTEST (tap or press a button to go back)
+> FONTTEST /tome/fonts/NotoSerifJP.ttf 30 aa jp 500 35
+ERR want: FONTTEST /path/font.ttf SIZE mono|aa|both latin|jp [WEIGHT 100-900] [CUT% 1-99]
+
+=== 2026-12-14: Japanese with the 4 KB block read cache (after the serial line-length fix) ===
+> FONTTEST /tome/fonts/NotoSerifJP.ttf 30 aa jp
+FONTTEST /tome/fonts/NotoSerifJP.ttf (13256 KB) 30 px aa jp, weight 400, cut 50%
+FONTTEST open: 139 ms, 75 block reads, 307200 bytes from the card
+FONTTEST page: 89 glyphs (0 missing), 7 lines; pass 1 611 ms, pass 2 532 ms; slowest glyph 65260 us
+FONTTEST card: 20292 FreeType reads -> 338 block reads, 1352 KB, 842 ms reading the card (all passes)
+FONTTEST memory used: internal 0 KB, PSRAM 412 KB (after open) / 0 KB, 559 KB (after page)
+OK FONTTEST (tap or press a button to go back)
+
+> FONTTEST /tome/fonts/NotoSerifJP.ttf 30 aa jp 500 35
+FONTTEST /tome/fonts/NotoSerifJP.ttf (13256 KB) 30 px aa jp, weight 500, cut 35%
+FONTTEST open: 137 ms, 75 block reads, 307200 bytes from the card
+FONTTEST page: 89 glyphs (0 missing), 7 lines; pass 1 612 ms, pass 2 536 ms; slowest glyph 65372 us
+FONTTEST card: 20292 FreeType reads -> 338 block reads, 1352 KB, 843 ms reading the card (all passes)
+FONTTEST memory used: internal 0 KB, PSRAM 276 KB (after open) / 0 KB, 422 KB (after page)
+OK FONTTEST (tap or press a button to go back)
