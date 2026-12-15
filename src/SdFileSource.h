@@ -5,6 +5,9 @@
 // card that can't be read) the next list() tries again, so putting a card in
 // and reopening Files works without a restart.
 //
+// If a listing fails and even the card's top folder can't be read (the card
+// was swapped while Tome was awake), it reconnects once and tries again.
+//
 // Device only (FreeInk's SDCardManager). Called from loop() only.
 
 #pragma once
@@ -26,6 +29,8 @@ class SdFileSource : public FileSource {
   void unmount();
 
  private:
+  bool cardAnswers();
+  Status listOnce(const char* path, DirListing& out);
   bool mounted_ = false;
 };
 

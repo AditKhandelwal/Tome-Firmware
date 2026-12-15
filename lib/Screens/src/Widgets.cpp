@@ -1,6 +1,9 @@
 #include "Widgets.h"
 
 #include <cstdio>
+#include <cstring>
+
+#include "Utf8.h"
 
 #include "fonts/NotoSans22Bold.h"
 #include "fonts/NotoSerif32.h"
@@ -136,6 +139,36 @@ void fitText(const Font& font, const char* text, int maxWidth, char* out, unsign
     out[n++] = '.';
     out[n] = '\0';
   }
+}
+
+int drawTitleText(Canvas& canvas, GlyphCache* glyphs, const Font& fallback, int x, int baselineY, int maxWidth,
+                  const char* utf8) {
+  char out[256];
+  if (glyphs == nullptr) {
+    fitText(fallback, utf8, maxWidth, out, sizeof(out));
+    return canvas.drawText(fallback, x, baselineY, out) - x;
+  }
+  if (Canvas::textWidth(*glyphs, utf8) <= maxWidth) return canvas.drawText(*glyphs, x, baselineY, utf8) - x;
+  // Too wide: keep whole characters while they and the "..." fit.
+  const int dots = Canvas::textWidth(*glyphs, "...");
+  int width = 0;
+  size_t keep = 0;
+  const char* p = utf8;
+  while (true) {
+    const char* before = p;
+    const uint32_t cp = nextCodepoint(p);
+    if (cp == 0) break;
+    char one[5] = {};
+    memcpy(one, before, static_cast<size_t>(p - before));
+    const int w = Canvas::textWidth(*glyphs, one);
+    if (width + w + dots > maxWidth) break;
+    width += w;
+    keep = static_cast<size_t>(p - utf8);
+  }
+  if (keep > sizeof(out) - 4) keep = sizeof(out) - 4;
+  memcpy(out, utf8, keep);
+  strcpy(out + keep, "...");
+  return canvas.drawText(*glyphs, x, baselineY, out) - x;
 }
 
 }  // namespace tome

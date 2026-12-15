@@ -6,6 +6,7 @@
 
 #include "Canvas.h"
 #include "Font.h"
+#include "GlyphCache.h"
 #include "SystemStatus.h"
 
 namespace tome {
@@ -38,6 +39,13 @@ int drawTextRight(Canvas& canvas, const Font& font, int rightX, int baselineY, c
 // now) becomes one '?', and if it's still too wide it is cut and ends in
 // "...". `out` always ends in '\0'.
 void fitText(const Font& font, const char* text, int maxWidth, char* out, unsigned size);
+
+// Text in any language (UTF-8), e.g. a book title: drawn in `glyphs` (a card
+// font) cut to maxWidth with "..." if needed. If `glyphs` is nullptr (no card
+// font), falls back to `fallback` and fitText (non-ASCII shows as '?').
+// Returns the width drawn.
+int drawTitleText(Canvas& canvas, GlyphCache* glyphs, const Font& fallback, int x, int baselineY, int maxWidth,
+                  const char* utf8);
 
 // Battery icon size: a 30 x 18 body plus a 3 px tip on the right.
 constexpr int kBatteryIconWidth = 33;

@@ -1,0 +1,98 @@
+#include "BookState.h"
+
+#include <cstdio>
+#include <cstring>
+
+#include "Crc32.h"
+
+namespace tome {
+
+namespace {
+
+constexpr uint8_t kMagic[4] = {'T', 'B', 'K', '1'};
+
+void put32(uint8_t*& p, uint32_t v) {
+  for (int i = 0; i < 4; ++i) *p++ = static_cast<uint8_t>(v >> (8 * i));
+}
+
+uint32_t get32(const uint8_t*& p) {
+  uint32_t v = 0;
+  for (int i = 0; i < 4; ++i) v |= static_cast<uint32_t>(*p++) << (8 * i);
+  return v;
+}
+
+}  // namespace
+
+void bookId(const char* fileName, uint64_t size, uint32_t modified, char out[kBookIdChars]) {
+  // FNV-1a: a simple, well-known 32-bit hash. Name, then size, then time.
+  uint32_t h = 2166136261u;
+  auto mix = [&h](uint8_t byte) {
+    h ^= byte;
+    h *= 16777619u;
+  };
+  for (const char* c = fileName; *c; ++c) mix(static_cast<uint8_t>(*c));
+  for (int i = 0; i < 8; ++i) mix(static_cast<uint8_t>(size >> (8 * i)));
+  for (int i = 0; i < 4; ++i) mix(static_cast<uint8_t>(modified >> (8 * i)));
+  snprintf(out, kBookIdChars, "%08lx", static_cast<unsigned long>(h));
+}
+
+int BookState::percent() const {
+  if (bookSize == 0) return 0;
+  if (position >= bookSize) return 100;
+  return static_cast<int>(uint64_t{position} * 100 / bookSize);
+}
+
+void copyTitle(const char* title, char* out, size_t size) {
+  if (size == 0) return;
+  size_t n = strlen(title);
+  if (n > size - 1) {
+    n = size - 1;
+    // Don't end in the middle of a character: back up over follow-on bytes
+    // (10xxxxxx) and the first byte of the cut character.
+    while (n > 0 && (static_cast<uint8_t>(title[n]) & 0xC0) == 0x80) --n;
+  }
+  memcpy(out, title, n);
+  out[n] = '\0';
+}
+
+size_t encodeBookState(const BookState& state, uint8_t* out) {
+  uint8_t* p = out;
+  memcpy(p, kMagic, 4);
+  p += 4;
+  put32(p, state.position);
+  put32(p, state.bookSize);
+  put32(p, state.firstOpened);
+  put32(p, state.lastOpened);
+  char title[BookState::kTitleMax + 1];
+  copyTitle(state.title, title, sizeof(title));
+  const size_t titleLength = strlen(title);
+  *p++ = static_cast<uint8_t>(titleLength);
+  memcpy(p, title, titleLength);
+  p += titleLength;
+  const uint32_t crc = crc32(out, static_cast<size_t>(p - out));
+  put32(p, crc);
+  return static_cast<size_t>(p - out);
+}
+
+bool decodeBookState(const uint8_t* data, size_t length, BookState& out) {
+  constexpr size_t kFixed = 4 + 4 * 4 + 1;
+  if (length < kFixed + 4 || memcmp(data, kMagic, 4) != 0) return false;
+  const size_t titleLength = data[kFixed - 1];
+  if (titleLength > BookState::kTitleMax || length != kFixed + titleLength + 4) return false;
+  const uint8_t* crcAt = data + kFixed + titleLength;
+  const uint8_t* q = crcAt;
+  if (get32(q) != crc32(data, kFixed + titleLength)) return false;
+
+  const uint8_t* p = data + 4;
+  BookState s;
+  s.position = get32(p);
+  s.bookSize = get32(p);
+  s.firstOpened = get32(p);
+  s.lastOpened = get32(p);
+  memcpy(s.title, data + kFixed, titleLength);
+  s.title[titleLength] = '\0';
+  out = s;
+  return true;
+}
+
+}  // namespace tome

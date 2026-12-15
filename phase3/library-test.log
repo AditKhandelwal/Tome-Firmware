@@ -1,0 +1,588 @@
+[watching COM3, Ctrl+C to stop]
+[113674]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=0 fast: drawing 26 ms, panel 563 ms
+[172973]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast: drawing 26 ms, panel 563 ms
+[198783] [SD] SDMMC card mounted
+SD mount ok in 483 ms (error 0)
+SD list /tome/books: 3 entries (0 not shown) in 98 ms
+EVENT Tap 152,561 -> screen 2 (711 ms)
+[200655]   Wait complete:  8279x4_DRF (1361 ms)
+DRAW screen=2 full: drawing 211 ms, panel 1470 ms
+SD list /tome/fonts: 2 entries (0 not shown) in 3 ms
+READER font /tome/fonts/Literata.ttf 30 px opened in 21 ms (2796 cache slots)
+BOOK open /tome/books/Shadow Slave Vol1 - Guiltythree.txt (id 3bcac4af, 788987 bytes) at byte 0 in 1791 ms
+EVENT Tap 120,194 -> screen 10 (1900 ms)
+READER section 1/25 page 1 (2 known) at byte 0 of 788987; book reads 4 (16 ms); glyphs 116 hits 28 misses
+SD list /tome/books: 3 entries (0 not shown) in 4 ms
+EVENT Tap 193,182 -> screen 2 (9 ms)
+[224299]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=2 full: drawing 92 ms, panel 1472 ms
+BOOK open /tome/books/Shadow Slave Vol1 - Guiltythree.txt (id 3bcac4af, 788987 bytes) at byte 0 in 66 ms
+EVENT Tap 232,200 -> screen 10 (85 ms)
+READER section 1/25 page 1 (2 known) at byte 0 of 788987; book reads 4 (16 ms); glyphs 260 hits 28 misses
+[225871]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=10 full: drawing 6 ms, panel 1471 ms
+EVENT Tap 438,508 -> screen 10 (19 ms)
+READER section 1/25 page 2 (2 known) at byte 86 of 788987; book reads 4 (16 ms); glyphs 761 hits 36 misses
+BOOK saved byte 86 ok in 31 ms
+[226516]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=10 fast: drawing 21 ms, panel 564 ms
+EVENT Tap 403,490 -> screen 10 (11 ms)
+READER section 1/25 page 3 (3 known) at byte 454 of 788987; book reads 4 (16 ms); glyphs 1700 hits 39 misses
+BOOK saved byte 454 ok in 30 ms
+[227142]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=10 fast: drawing 8 ms, panel 565 ms
+EVENT Tap 411,500 -> screen 10 (11 ms)
+READER section 1/25 page 4 (4 known) at byte 604 of 788987; book reads 4 (16 ms); glyphs 2061 hits 44 misses
+BOOK saved byte 604 ok in 31 ms
+[227766]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=10 fast: drawing 6 ms, panel 565 ms
+EVENT Tap 419,515 -> screen 10 (8 ms)
+READER section 1/25 page 5 (5 known) at byte 701 of 788987; book reads 4 (16 ms); glyphs 2267 hits 48 misses
+BOOK saved byte 701 ok in 32 ms
+[228385]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=10 fast: drawing 5 ms, panel 564 ms
+EVENT Tap 419,512 -> screen 10 (6 ms)
+READER section 1/25 page 6 (6 known) at byte 765 of 788987; book reads 4 (16 ms); glyphs 2455 hits 51 misses
+BOOK saved byte 765 ok in 32 ms
+[229005]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=10 fast: drawing 7 ms, panel 564 ms
+SD list /tome/books: 3 entries (0 not shown) in 3 ms
+EVENT Tap 238,398 -> screen 2 (9 ms)
+[231590]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=2 full: drawing 15 ms, panel 1471 ms
+EVENT Press Home -> screen 0 (0 ms)
+[233097]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full: drawing 27 ms, panel 1470 ms
+[233698]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast: drawing 26 ms, panel 565 ms
+BOOK open /tome/books/Shadow Slave Vol1 - Guiltythree.txt (id 3bcac4af, 788987 bytes) at byte 765 in 69 ms
+EVENT Tap 169,461 -> screen 10 (92 ms)
+READER section 1/25 page 6 (7 known) at byte 765 of 788987; book reads 4 (18 ms); glyphs 3526 hits 51 misses
+[236868]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=10 full: drawing 7 ms, panel 1471 ms
+EVENT Tap 431,565 -> screen 10 (5 ms)
+READER section 1/25 page 7 (7 known) at byte 871 of 788987; book reads 4 (18 ms); glyphs 3667 hits 53 misses
+BOOK saved byte 871 ok in 33 ms
+[238327]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=10 fast: drawing 5 ms, panel 565 ms
+EVENT Tap 424,572 -> screen 10 (0 ms)
+READER section 1/25 page 8 (8 known) at byte 940 of 788987; book reads 4 (18 ms); glyphs 3857 hits 53 misses
+BOOK saved byte 940 ok in 33 ms
+EVENT Tap 425,580 -> screen 10 (1 ms)
+READER section 1/25 page 9 (9 known) at byte 1034 of 788987; book reads 4 (18 ms); glyphs 3993 hits 53 misses
+BOOK saved byte 1034 ok in 33 ms
+[238976]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=10 fast: drawing 5 ms, panel 565 ms
+EVENT Tap 426,579 -> screen 10 (2 ms)
+READER section 1/25 page 10 (10 known) at byte 1102 of 788987; book reads 4 (18 ms); glyphs 4176 hits 54 misses
+BOOK saved byte 1102 ok in 39 ms
+EVENT Tap 425,583 -> screen 10 (4 ms)
+READER section 1/25 page 11 (11 known) at byte 1194 of 788987; book reads 4 (18 ms); glyphs 4325 hits 55 misses
+BOOK saved byte 1194 ok in 30 ms
+EVENT Tap 426,580 -> screen 10 (3 ms)
+READER section 1/25 page 12 (12 known) at byte 1269 of 788987; book reads 4 (18 ms); glyphs 4486 hits 56 misses
+BOOK saved byte 1269 ok in 31 ms
+EVENT Tap 423,574 -> screen 10 (4 ms)
+READER section 1/25 page 13 (13 known) at byte 1371 of 788987; book reads 4 (18 ms); glyphs 4649 hits 57 misses
+BOOK saved byte 1371 ok in 30 ms
+EVENT Tap 422,575 -> screen 10 (1 ms)
+READER section 1/25 page 14 (14 known) at byte 1450 of 788987; book reads 4 (18 ms); glyphs 4809 hits 57 misses
+BOOK saved byte 1450 ok in 31 ms
+[239736]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=10 fast: drawing 6 ms, panel 565 ms
+EVENT Tap 418,573 -> screen 10 (3 ms)
+READER section 1/25 page 15 (15 known) at byte 1546 of 788987; book reads 4 (18 ms); glyphs 5035 hits 59 misses
+BOOK saved byte 1546 ok in 32 ms
+EVENT Tap 418,575 -> screen 10 (1 ms)
+READER section 1/25 page 16 (16 known) at byte 1619 of 788987; book reads 4 (18 ms); glyphs 5180 hits 59 misses
+BOOK saved byte 1619 ok in 32 ms
+EVENT Tap 405,556 -> screen 10 (1 ms)
+READER section 1/25 page 17 (17 known) at byte 1711 of 788987; book reads 4 (18 ms); glyphs 5345 hits 59 misses
+BOOK saved byte 1711 ok in 32 ms
+EVENT Tap 413,567 -> screen 10 (1 ms)
+READER section 1/25 page 18 (18 known) at byte 1799 of 788987; book reads 4 (18 ms); glyphs 5483 hits 59 misses
+BOOK saved byte 1799 ok in 33 ms
+EVENT Tap 417,571 -> screen 10 (5 ms)
+READER section 1/25 page 19 (19 known) at byte 1871 of 788987; book reads 4 (18 ms); glyphs 5628 hits 61 misses
+BOOK saved byte 1871 ok in 33 ms
+[240491]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=10 fast: drawing 7 ms, panel 564 ms
+EVENT Tap 399,544 -> screen 10 (0 ms)
+READER section 1/25 page 20 (20 known) at byte 1971 of 788987; book reads 4 (18 ms); glyphs 5872 hits 61 misses
+BOOK saved byte 1971 ok in 33 ms
+EVENT Tap 395,543 -> screen 10 (1 ms)
+READER section 1/25 page 21 (21 known) at byte 2045 of 788987; book reads 4 (18 ms); glyphs 6028 hits 61 misses
+BOOK saved byte 2045 ok in 34 ms
+EVENT Tap 401,548 -> screen 10 (0 ms)
+READER section 1/25 page 22 (22 known) at byte 2137 of 788987; book reads 4 (18 ms); glyphs 6151 hits 61 misses
+BOOK saved byte 2137 ok in 34 ms
+EVENT Tap 393,540 -> screen 10 (1 ms)
+READER section 1/25 page 23 (23 known) at byte 2191 of 788987; book reads 4 (18 ms); glyphs 6259 hits 61 misses
+BOOK saved byte 2191 ok in 34 ms
+[241212]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=10 fast: drawing 6 ms, panel 564 ms
+EVENT Tap 390,538 -> screen 10 (0 ms)
+READER section 1/25 page 24 (24 known) at byte 2277 of 788987; book reads 4 (18 ms); glyphs 6456 hits 61 misses
+BOOK saved byte 2277 ok in 34 ms
+EVENT Tap 392,537 -> screen 10 (3 ms)
+READER section 1/25 page 25 (25 known) at byte 2341 of 788987; book reads 4 (18 ms); glyphs 6587 hits 62 misses
+BOOK saved byte 2341 ok in 35 ms
+EVENT Tap 392,535 -> screen 10 (1 ms)
+READER section 1/25 page 26 (26 known) at byte 2432 of 788987; book reads 4 (18 ms); glyphs 6767 hits 62 misses
+BOOK saved byte 2432 ok in 35 ms
+EVENT Tap 391,535 -> screen 10 (1 ms)
+READER section 1/25 page 27 (27 known) at byte 2543 of 788987; book reads 4 (18 ms); glyphs 6944 hits 62 misses
+BOOK saved byte 2543 ok in 36 ms
+[242846]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=10 full: drawing 5 ms, panel 1471 ms
+EVENT Press Home -> screen 0 (0 ms)
+[245674]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full: drawing 27 ms, panel 1471 ms
+BOOK open /tome/books/Shadow Slave Vol1 - Guiltythree.txt (id 3bcac4af, 788987 bytes) at byte 2543 in 79 ms
+EVENT Tap 169,446 -> screen 10 (105 ms)
+READER section 1/25 page 27 (28 known) at byte 2543 of 788987; book reads 4 (20 ms); glyphs 9505 hits 62 misses
+[248406]   Wait complete:  8279x4_DRF (1361 ms)
+DRAW screen=10 full: drawing 6 ms, panel 1470 ms
+EVENT Press Home -> screen 0 (0 ms)
+[250354]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full: drawing 27 ms, panel 1471 ms
+EVENT Tap 431,579 -> screen 5 (0 ms)
+[251844]   Wait complete:  8279x4_DRF (1361 ms)
+DRAW screen=5 full: drawing 10 ms, panel 1470 ms
+SD list /tome/books: 3 entries (0 not shown) in 4 ms
+EVENT Tap 55,229 -> screen 2 (10 ms)
+[253350]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=2 full: drawing 16 ms, panel 1470 ms
+BOOK open /tome/books/Shadow Slave Vol1 - Guiltythree.txt (id 3bcac4af, 788987 bytes) at byte 2543 in 81 ms
+EVENT Tap 173,200 -> screen 10 (108 ms)
+READER section 1/25 page 27 (28 known) at byte 2543 of 788987; book reads 4 (20 ms); glyphs 12066 hits 62 misses
+[254945]   Wait complete:  8279x4_DRF (1361 ms)
+DRAW screen=10 full: drawing 5 ms, panel 1471 ms
+EVENT Press Home -> screen 0 (0 ms)
+[256563]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full: drawing 27 ms, panel 1471 ms
+[293704]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast: drawing 26 ms, panel 565 ms
+[353055]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast: drawing 26 ms, panel 565 ms
+[watching COM3, Ctrl+C to stop]
+[14160]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast: drawing 26 ms, panel 563 ms
+[74470]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast: drawing 26 ms, panel 563 ms
+[98438] [SD] SDMMC card mounted
+SD mount ok in 512 ms (error 0)
+SD list /tome/fonts: 2 entries (0 not shown) in 3 ms
+READER font /tome/fonts/Literata.ttf 30 px opened in 21 ms (2796 cache slots)
+BOOK open /tome/books/Shadow Slave Vol1 - Guiltythree.txt (id 3bcac4af, 788987 bytes) at byte 2543 in 123 ms
+EVENT Tap 113,444 -> screen 10 (814 ms)
+READER section 1/25 page 27 (28 known) at byte 2543 of 788987; book reads 4 (16 ms); glyphs 2432 hits 62 misses
+[100182]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=10 full: drawing 6 ms, panel 1471 ms
+EVENT Tap 426,551 -> screen 10 (0 ms)
+READER section 1/25 page 28 (28 known) at byte 2626 of 788987; book reads 4 (16 ms); glyphs 2571 hits 62 misses
+BOOK saved byte 2626 ok in 31 ms
+[101084]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=10 fast: drawing 5 ms, panel 565 ms
+EVENT Tap 420,545 -> screen 10 (0 ms)
+READER section 1/25 page 29 (29 known) at byte 2714 of 788987; book reads 4 (16 ms); glyphs 2788 hits 62 misses
+BOOK saved byte 2714 ok in 31 ms
+EVENT Tap 415,528 -> screen 10 (0 ms)
+READER section 1/25 page 30 (30 known) at byte 2791 of 788987; book reads 4 (16 ms); glyphs 2932 hits 62 misses
+BOOK saved byte 2791 ok in 31 ms
+[101729]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=10 fast: drawing 6 ms, panel 565 ms
+EVENT Tap 411,519 -> screen 10 (0 ms)
+READER section 1/25 page 31 (31 known) at byte 2870 of 788987; book reads 4 (16 ms); glyphs 3149 hits 62 misses
+BOOK saved byte 2870 ok in 32 ms
+EVENT Tap 407,528 -> screen 10 (1 ms)
+READER section 1/25 page 32 (32 known) at byte 2967 of 788987; book reads 4 (16 ms); glyphs 3293 hits 62 misses
+BOOK saved byte 2967 ok in 32 ms
+[102375]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=10 fast: drawing 5 ms, panel 565 ms
+EVENT Tap 439,570 -> screen 10 (0 ms)
+READER section 1/25 page 33 (33 known) at byte 3036 of 788987; book reads 4 (16 ms); glyphs 3494 hits 62 misses
+BOOK saved byte 3036 ok in 32 ms
+[102989]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=10 fast: drawing 7 ms, panel 564 ms
+EVENT Tap 440,569 -> screen 10 (0 ms)
+READER section 1/25 page 34 (34 known) at byte 3133 of 788987; book reads 4 (16 ms); glyphs 3705 hits 62 misses
+BOOK saved byte 3133 ok in 33 ms
+[103602]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=10 fast: drawing 4 ms, panel 565 ms
+EVENT Tap 420,542 -> screen 10 (0 ms)
+READER section 1/25 page 35 (35 known) at byte 3192 of 788987; book reads 4 (16 ms); glyphs 3875 hits 62 misses
+BOOK saved byte 3192 ok in 33 ms
+[104216]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=10 fast: drawing 5 ms, panel 565 ms
+EVENT Tap 442,544 -> screen 10 (0 ms)
+READER section 1/25 page 36 (36 known) at byte 3282 of 788987; book reads 4 (16 ms); glyphs 4094 hits 62 misses
+BOOK saved byte 3282 ok in 33 ms
+[104830]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=10 fast: drawing 5 ms, panel 565 ms
+EVENT Tap 436,535 -> screen 10 (0 ms)
+READER section 1/25 page 37 (37 known) at byte 3352 of 788987; book reads 4 (16 ms); glyphs 4281 hits 62 misses
+BOOK saved byte 3352 ok in 34 ms
+[105445]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=10 fast: drawing 6 ms, panel 564 ms
+EVENT Tap 436,532 -> screen 10 (0 ms)
+READER section 1/25 page 38 (38 known) at byte 3435 of 788987; book reads 4 (16 ms); glyphs 4493 hits 62 misses
+BOOK saved byte 3435 ok in 34 ms
+[106061]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=10 fast: drawing 6 ms, panel 565 ms
+EVENT Tap 436,603 -> screen 10 (0 ms)
+READER section 1/25 page 39 (39 known) at byte 3524 of 788987; book reads 4 (16 ms); glyphs 4685 hits 62 misses
+BOOK saved byte 3524 ok in 34 ms
+[106675]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=10 fast: drawing 5 ms, panel 564 ms
+EVENT Tap 424,535 -> screen 10 (0 ms)
+READER section 1/25 page 40 (40 known) at byte 3586 of 788987; book reads 4 (16 ms); glyphs 4853 hits 62 misses
+BOOK saved byte 3586 ok in 34 ms
+EVENT Tap 429,537 -> screen 10 (0 ms)
+READER section 1/25 page 41 (41 known) at byte 3676 of 788987; book reads 4 (16 ms); glyphs 4987 hits 62 misses
+BOOK saved byte 3676 ok in 35 ms
+[107327]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=10 fast: drawing 6 ms, panel 565 ms
+EVENT Tap 430,533 -> screen 10 (2 ms)
+READER section 1/25 page 42 (42 known) at byte 3744 of 788987; book reads 4 (16 ms); glyphs 5436 hits 63 misses
+BOOK saved byte 3744 ok in 36 ms
+EVENT Tap 432,535 -> screen 10 (13 ms)
+READER section 1/25 page 43 (43 known) at byte 4054 of 788987; book reads 4 (16 ms); glyphs 6151 hits 66 misses
+BOOK saved byte 4054 ok in 36 ms
+EVENT Tap 440,536 -> screen 10 (9 ms)
+READER section 1/25 page 44 (44 known) at byte 4410 of 788987; book reads 4 (16 ms); glyphs 6883 hits 69 misses
+BOOK saved byte 4410 ok in 40 ms
+EVENT Tap 433,534 -> screen 10 (1 ms)
+READER section 1/25 page 45 (45 known) at byte 4747 of 788987; book reads 4 (16 ms); glyphs 7604 hits 69 misses
+BOOK saved byte 4747 ok in 30 ms
+[108090]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=10 fast: drawing 19 ms, panel 565 ms
+EVENT Tap 432,524 -> screen 10 (1 ms)
+READER section 1/25 page 46 (46 known) at byte 5089 of 788987; book reads 4 (16 ms); glyphs 8709 hits 69 misses
+BOOK saved byte 5089 ok in 30 ms
+EVENT Tap 426,526 -> screen 10 (5 ms)
+READER section 1/25 page 47 (47 known) at byte 5487 of 788987; book reads 4 (16 ms); glyphs 9491 hits 70 misses
+BOOK saved byte 5487 ok in 31 ms
+EVENT Tap 422,515 -> screen 10 (2 ms)
+READER section 1/25 page 48 (48 known) at byte 5825 of 788987; book reads 4 (16 ms); glyphs 10148 hits 70 misses
+BOOK saved byte 5825 ok in 31 ms
+EVENT Tap 414,509 -> screen 10 (1 ms)
+READER section 1/25 page 49 (49 known) at byte 6115 of 788987; book reads 4 (16 ms); glyphs 10783 hits 70 misses
+BOOK saved byte 6115 ok in 32 ms
+[109725]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=10 full: drawing 18 ms, panel 1471 ms
+EVENT Tap 415,503 -> screen 10 (1 ms)
+READER section 1/25 page 50 (50 known) at byte 6434 of 788987; book reads 4 (16 ms); glyphs 11639 hits 70 misses
+BOOK saved byte 6434 ok in 32 ms
+EVENT Tap 409,492 -> screen 10 (2 ms)
+READER section 1/25 page 51 (51 known) at byte 6635 of 788987; book reads 4 (16 ms); glyphs 12220 hits 71 misses
+BOOK saved byte 6635 ok in 32 ms
+EVENT Tap 409,490 -> screen 10 (1 ms)
+READER section 1/25 page 52 (52 known) at byte 6966 of 788987; book reads 4 (16 ms); glyphs 13033 hits 71 misses
+BOOK saved byte 6966 ok in 32 ms
+EVENT Tap 411,496 -> screen 10 (1 ms)
+READER section 1/25 page 53 (53 known) at byte 7366 of 788987; book reads 4 (16 ms); glyphs 13860 hits 71 misses
+BOOK saved byte 7366 ok in 33 ms
+[110455]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=10 fast: drawing 19 ms, panel 564 ms
+EVENT Tap 400,505 -> screen 10 (1 ms)
+READER section 1/25 page 54 (54 known) at byte 7708 of 788987; book reads 4 (16 ms); glyphs 14982 hits 71 misses
+BOOK saved byte 7708 ok in 32 ms
+[111084]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=10 fast: drawing 20 ms, panel 564 ms
+EVENT Tap 410,510 -> screen 10 (1 ms)
+READER section 1/25 page 55 (55 known) at byte 8088 of 788987; book reads 4 (16 ms); glyphs 16205 hits 71 misses
+BOOK saved byte 8088 ok in 36 ms
+[111719]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=10 fast: drawing 21 ms, panel 565 ms
+EVENT Tap 248,441 -> screen 0 (0 ms)
+[113599]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full: drawing 110 ms, panel 1470 ms
+BOOK open /tome/books/Shadow Slave Vol1 - Guiltythree.txt (id 3bcac4af, 788987 bytes) at byte 8088 in 74 ms
+EVENT Tap 173,465 -> screen 10 (108 ms)
+READER section 1/25 page 55 (56 known) at byte 8088 of 788987; book reads 4 (19 ms); glyphs 25555 hits 71 misses
+[119850]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=10 full: drawing 22 ms, panel 1470 ms
+EVENT Tap 4,470 -> screen 10 (0 ms)
+READER section 1/25 page 54 (56 known) at byte 7708 of 788987; book reads 4 (19 ms); glyphs 26357 hits 71 misses
+BOOK saved byte 7708 ok in 37 ms
+EVENT Tap 4,467 -> screen 10 (1 ms)
+READER section 1/25 page 53 (56 known) at byte 7366 of 788987; book reads 4 (19 ms); glyphs 26746 hits 71 misses
+BOOK saved byte 7366 ok in 34 ms
+EVENT Tap 4,467 -> screen 10 (2 ms)
+READER section 1/25 page 52 (56 known) at byte 6966 of 788987; book reads 4 (19 ms); glyphs 27184 hits 71 misses
+BOOK saved byte 6966 ok in 35 ms
+EVENT Tap 4,465 -> screen 10 (0 ms)
+READER section 1/25 page 51 (56 known) at byte 6635 of 788987; book reads 4 (19 ms); glyphs 27559 hits 71 misses
+BOOK saved byte 6635 ok in 36 ms
+EVENT Tap 6,467 -> screen 10 (0 ms)
+READER section 1/25 page 50 (56 known) at byte 6434 of 788987; book reads 4 (19 ms); glyphs 27766 hits 71 misses
+BOOK saved byte 6434 ok in 35 ms
+EVENT Tap 7,467 -> screen 10 (1 ms)
+READER section 1/25 page 49 (56 known) at byte 6115 of 788987; book reads 4 (19 ms); glyphs 28112 hits 71 misses
+BOOK saved byte 6115 ok in 37 ms
+[120669]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=10 fast: drawing 17 ms, panel 566 ms
+EVENT Tap 9,465 -> screen 10 (1 ms)
+READER section 1/25 page 48 (56 known) at byte 5825 of 788987; book reads 4 (19 ms); glyphs 28704 hits 71 misses
+BOOK saved byte 5825 ok in 37 ms
+EVENT Tap 7,444 -> screen 10 (1 ms)
+READER section 1/25 page 47 (56 known) at byte 5487 of 788987; book reads 4 (19 ms); glyphs 29072 hits 71 misses
+BOOK saved byte 5487 ok in 38 ms
+[121339]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=10 fast: drawing 18 ms, panel 565 ms
+EVENT Tap 240,445 -> screen 0 (0 ms)
+[122887]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full: drawing 27 ms, panel 1471 ms
+[134808]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast: drawing 26 ms, panel 565 ms
+SD list /tome/books: 3 entries (0 not shown) in 4 ms
+EVENT Tap 143,592 -> screen 2 (11 ms)
+[168675]   Wait complete:  8279x4_DRF (1361 ms)
+DRAW screen=2 full: drawing 16 ms, panel 1470 ms
+EVENT Tap 19,99 -> screen 0 (0 ms)
+[171083]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full: drawing 27 ms, panel 1471 ms
+[connection dropped, waiting for it to come back]
+E (178008) sdmmc_cmd: sdmmc_read_sectors_dma: sdmmc_send_cmd returned 0x107, failed to get status (0x107)
+EVENT Tap 155,566 -> screen 2 (1 ms)
+[179452]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=2 full: drawing 6 ms, panel 1471 ms
+EVENT Long touch 370,699 -> screen 2 (0 ms)
+[connection dropped, waiting for it to come back]
+DRAW screen=2 fast: drawing 6 ms, panel 563 ms
+EVENT Tap 8,58 -> screen 0 (0 ms)
+[196270]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full: drawing 27 ms, panel 1471 ms
+E (196315) sdmmc_cmd: sdmmc_read_sectors_dma: sdmmc_send_cmd returned 0x107, failed to get status (0x107)
+EVENT Tap 141,591 -> screen 2 (2 ms)
+[197759]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=2 full: drawing 6 ms, panel 1471 ms
+EVENT Tap 4,90 -> screen 0 (0 ms)
+[199707]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full: drawing 27 ms, panel 1471 ms
+[connection dropped, waiting for it to come back]
+EVENT Tap 132,577 -> screen 2 (41 ms)
+[206165]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=2 full: drawing 6 ms, panel 1471 ms
+EVENT Tap 16,94 -> screen 0 (0 ms)
+[208923]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full: drawing 27 ms, panel 1471 ms
+E (208968) sdmmc_cmd: sdmmc_read_sectors_dma: sdmmc_send_cmd returned 0x107, failed to get status (0x107)
+E (208969) sdmmc_cmd: sdmmc_read_sectors_dma: sdmmc_send_cmd returned 0x107, failed to get status (0x107)
+EVENT Tap 248,436 -> screen 2 (9 ms)
+[210419]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=2 full: drawing 6 ms, panel 1471 ms
+EVENT Tap 8,103 -> screen 0 (0 ms)
+[212047]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full: drawing 27 ms, panel 1471 ms
+[connection dropped, waiting for it to come back]
+E (216852) sdmmc_cmd: sdmmc_read_sectors_dma: sdmmc_send_cmd returned 0x107, failed to get status (0x107)
+EVENT Tap 158,576 -> screen 2 (1 ms)
+[218296]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=2 full: drawing 5 ms, panel 1472 ms
+EVENT Tap 5,84 -> screen 0 (0 ms)
+[242015]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full: drawing 28 ms, panel 1471 ms
+EVENT Tap 411,580 -> screen 5 (0 ms)
+[243505]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=5 full: drawing 10 ms, panel 1470 ms
+E (243550) sdmmc_cmd: sdmmc_read_sectors_dma: sdmmc_send_cmd returned 0x107, failed to get status (0x107)
+SD list /: 0 entries (0 not shown) in 1 ms
+EVENT Tap 379,196 -> screen 1 (2 ms)
+[244992]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=1 full: drawing 4 ms, panel 1471 ms
+EVENT Tap 35,64 -> screen 5 (0 ms)
+[248563]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=5 full: drawing 10 ms, panel 1471 ms
+E (251848) sdmmc_cmd: sdmmc_read_sectors_dma: sdmmc_send_cmd returned 0x107, failed to get status (0x107)
+SD list /: 0 entries (0 not shown) in 1 ms
+EVENT Tap 380,199 -> screen 1 (1 ms)
+[253290]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=1 full: drawing 4 ms, panel 1471 ms
+EVENT Tap 4,72 -> screen 5 (0 ms)
+[254831]   Wait complete:  8279x4_DRF (1361 ms)
+DRAW screen=5 full: drawing 9 ms, panel 1471 ms
+E (254876) sdmmc_cmd: sdmmc_read_sectors_dma: sdmmc_send_cmd returned 0x107, failed to get status (0x107)
+EVENT Tap 64,200 -> screen 2 (2 ms)
+[256320]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=2 full: drawing 6 ms, panel 1471 ms
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+SLEEP (power button)
+PICTURES sleep loaded in 57 ms
+[275059]   Wait complete:  8279x4_DRF (1363 ms)
+[275134]   Wait complete:  8279x4 power-down (39 ms)
+[connection dropped, waiting for it to come back]
+oolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=50 level=127 totalDuty=325 coolDuty=162 warmDuty=163 lit=1
+[I][FrontlightMgr] apply: brightness=50 level=127 totalDuty=325 coolDuty=162 warmDuty=163 lit=1
+[718] [XTDET] NVS hw_calib/screenType: not set
+[837] [XTDET] bus probe VER=00 00 02 00 00 FLG=13 -> UltraChip
+[838] [XTDET] MTP[0x000..0x02F]: A5 A5 1F 00 25 25 3C 00 97 02 02 03 20 02 58 00 00 00 00 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 05 0A 0F 14 50 5F 64 7F
+[838] [XTDET] promoted SSD1677 -> UC8279 800x480 (LUT_VER=02)
+[1232]   Wait complete:  8279x4_PON (41 ms)
+[2594]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full: drawing 27 ms, panel 1510 ms
+SETTINGS loaded: ok in 723 us (light on 50% 50% warm, sleep choice 3)
+Tome: ready in 2630 ms (started by deep-sleep wake, reason 8; clock ok, battery 100%)
+[3346] [SD] SDMMC card mounted
+SD mount ok in 495 ms (error 0)
+SD list /tome/books: 3 entries (0 not shown) in 107 ms
+EVENT Tap 139,576 -> screen 2 (761 ms)
+[5270]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=2 full: drawing 223 ms, panel 1471 ms
+[watching COM3, Ctrl+C to stop]
+[84520]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast: drawing 26 ms, panel 564 ms
+[112740] [SD] SDMMC card mounted
+SD mount ok in 563 ms (error 0)
+SD list /tome/books: 3 entries (0 not shown) in 99 ms
+EVENT Tap 132,596 -> screen 2 (843 ms)
+[114701]   Wait complete:  8279x4_DRF (1361 ms)
+DRAW screen=2 full: drawing 247 ms, panel 1471 ms
+EVENT Tap 467,456 -> screen 2 (0 ms)
+EVENT Tap 4,27 -> screen 2 (0 ms)
+EVENT Tap 199,391 -> screen 2 (0 ms)
+EVENT Tap 250,445 -> screen 2 (0 ms)
+EVENT Tap 30,101 -> screen 0 (0 ms)
+[126179]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full: drawing 27 ms, panel 1471 ms
+E (126224) sdmmc_cmd: sdmmc_read_sectors_dma: sdmmc_send_cmd returned 0x107, failed to get status (0x107)
+E (126225) sdmmc_cmd: sdmmc_read_sectors_dma: sdmmc_send_cmd returned 0x107, failed to get status (0x107)
+SD list /tome/books: the card doesn't answer, reconnecting
+E (126461) sdmmc_common: sdmmc_init_ocr: send_op_cond (1) returned 0x107
+E (126690) sdmmc_common: sdmmc_init_ocr: send_op_cond (1) returned 0x107
+E (126918) sdmmc_common: sdmmc_init_ocr: send_op_cond (1) returned 0x107
+E (127146) sdmmc_common: sdmmc_init_ocr: send_op_cond (1) returned 0x107
+[127149] [SD] SDMMC mount failed after retries: ESP_ERR_TIMEOUT
+[127149] [SD] SDMMC init failed
+SD mount FAILED in 915 ms (error 1)
+EVENT Tap 132,564 -> screen 2 (924 ms)
+[128589]   Wait complete:  8279x4_DRF (1361 ms)
+DRAW screen=2 full: drawing 6 ms, panel 1470 ms
+EVENT Tap 146,580 -> screen 2 (0 ms)
+[connection dropped, waiting for it to come back]
+EVENT Swipe right -> screen 0 (0 ms)
+[137627]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full: drawing 27 ms, panel 1471 ms
+[138171] [SD] SDMMC card mounted
+SD mount ok in 498 ms (error 0)
+SD list /tome/books: 3 entries (0 not shown) in 96 ms
+EVENT Tap 146,566 -> screen 2 (776 ms)
+EVENT Tap 121,566 -> screen 2 (0 ms)
+[140141]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=2 full: drawing 256 ms, panel 1472 ms
+EVENT Tap 144,571 -> screen 2 (0 ms)
+[143852]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=2 fast: drawing 6 ms, panel 565 ms
+EVENT Tap 38,108 -> screen 0 (0 ms)
+[151210]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full: drawing 27 ms, panel 1471 ms
+[watching COM3, Ctrl+C to stop]
+SD list /tome/books: 4 entries (0 not shown) in 3 ms
+EVENT Tap 100,544 -> screen 2 (9 ms)
+[468355]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=2 full: drawing 24 ms, panel 1471 ms
+BOOK open /tome/books/Harry-Potter-and-the-Sorcerers-Stone.txt (id 90d33719, 460884 bytes) at byte 291 in 74 ms
+EVENT Tap 187,265 -> screen 10 (94 ms)
+READER section 1/15 page 3 (4 known) at byte 291 of 460884; book reads 4 (16 ms); glyphs 8264 hits 74 misses
+[471885]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=10 full: drawing 14 ms, panel 1471 ms
+EVENT Tap 418,423 -> screen 10 (6 ms)
+READER section 1/15 page 4 (4 known) at byte 523 of 460884; book reads 4 (16 ms); glyphs 8739 hits 76 misses
+BOOK saved byte 523 ok in 33 ms
+EVENT Tap 400,413 -> screen 10 (1 ms)
+READER section 1/15 page 5 (5 known) at byte 759 of 460884; book reads 4 (16 ms); glyphs 9362 hits 76 misses
+BOOK saved byte 759 ok in 32 ms
+[472551]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=10 fast: drawing 17 ms, panel 565 ms
+EVENT Tap 393,411 -> screen 10 (1 ms)
+READER section 1/15 page 6 (6 known) at byte 1065 of 460884; book reads 4 (16 ms); glyphs 10218 hits 76 misses
+BOOK saved byte 1065 ok in 33 ms
+EVENT Tap 385,418 -> screen 10 (4 ms)
+READER section 1/15 page 7 (7 known) at byte 1259 of 460884; book reads 4 (16 ms); glyphs 10707 hits 79 misses
+BOOK saved byte 1259 ok in 33 ms
+EVENT Tap 387,415 -> screen 10 (0 ms)
+READER section 1/15 page 8 (8 known) at byte 1532 of 460884; book reads 4 (16 ms); glyphs 11133 hits 79 misses
+BOOK saved byte 1532 ok in 34 ms
+[473242]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=10 fast: drawing 8 ms, panel 566 ms
+EVENT Tap 376,409 -> screen 10 (8 ms)
+READER section 1/15 page 9 (9 known) at byte 1677 of 460884; book reads 4 (16 ms); glyphs 11570 hits 80 misses
+BOOK saved byte 1677 ok in 34 ms
+EVENT Tap 384,422 -> screen 10 (0 ms)
+READER section 1/15 page 10 (10 known) at byte 1854 of 460884; book reads 4 (16 ms); glyphs 11935 hits 80 misses
+BOOK saved byte 1854 ok in 34 ms
+EVENT Tap 381,415 -> screen 10 (0 ms)
+READER section 1/15 page 11 (11 known) at byte 2052 of 460884; book reads 4 (16 ms); glyphs 12286 hits 80 misses
+BOOK saved byte 2052 ok in 34 ms
+[473940]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=10 fast: drawing 10 ms, panel 565 ms
+EVENT Tap 384,424 -> screen 10 (2 ms)
+READER section 1/15 page 12 (12 known) at byte 2205 of 460884; book reads 4 (16 ms); glyphs 12961 hits 81 misses
+BOOK saved byte 2205 ok in 35 ms
+EVENT Tap 377,415 -> screen 10 (1 ms)
+READER section 1/15 page 13 (13 known) at byte 2562 of 460884; book reads 4 (16 ms); glyphs 13780 hits 81 misses
+BOOK saved byte 2562 ok in 40 ms
+[474616]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=10 fast: drawing 22 ms, panel 565 ms
+EVENT Tap 387,439 -> screen 10 (1 ms)
+READER section 1/15 page 14 (14 known) at byte 2965 of 460884; book reads 4 (16 ms); glyphs 15090 hits 81 misses
+BOOK saved byte 2965 ok in 30 ms
+EVENT Tap 386,440 -> screen 10 (1 ms)
+READER section 1/15 page 15 (15 known) at byte 3398 of 460884; book reads 4 (16 ms); glyphs 16013 hits 81 misses
+BOOK saved byte 3398 ok in 30 ms
+[475276]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=10 fast: drawing 21 ms, panel 565 ms
+EVENT Tap 377,435 -> screen 10 (2 ms)
+READER section 1/15 page 16 (16 known) at byte 3803 of 460884; book reads 4 (16 ms); glyphs 17243 hits 81 misses
+BOOK saved byte 3803 ok in 31 ms
+EVENT Tap 390,447 -> screen 10 (4 ms)
+READER section 1/15 page 17 (17 known) at byte 4171 of 460884; book reads 4 (16 ms); glyphs 18055 hits 83 misses
+BOOK saved byte 4171 ok in 30 ms
+[475938]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=10 fast: drawing 19 ms, panel 565 ms
+EVENT Tap 381,433 -> screen 10 (1 ms)
+READER section 1/15 page 18 (18 known) at byte 4539 of 460884; book reads 4 (16 ms); glyphs 19303 hits 83 misses
+BOOK saved byte 4539 ok in 32 ms
+EVENT Tap 381,426 -> screen 10 (1 ms)
+READER section 1/15 page 19 (19 known) at byte 4990 of 460884; book reads 4 (16 ms); glyphs 20257 hits 83 misses
+BOOK saved byte 4990 ok in 34 ms
+EVENT Tap 378,441 -> screen 10 (2 ms)
+READER section 1/15 page 20 (20 known) at byte 5417 of 460884; book reads 4 (16 ms); glyphs 21200 hits 83 misses
+BOOK saved byte 5417 ok in 32 ms
+EVENT Tap 375,430 -> screen 10 (1 ms)
+READER section 1/15 page 21 (21 known) at byte 5854 of 460884; book reads 4 (16 ms); glyphs 22168 hits 83 misses
+BOOK saved byte 5854 ok in 33 ms
+[476676]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=10 fast: drawing 22 ms, panel 566 ms
+EVENT Tap 377,441 -> screen 10 (1 ms)
+READER section 1/15 page 22 (22 known) at byte 6282 of 460884; book reads 4 (16 ms); glyphs 23502 hits 83 misses
+BOOK saved byte 6282 ok in 33 ms
+EVENT Tap 380,439 -> screen 10 (2 ms)
+READER section 1/15 page 23 (23 known) at byte 6698 of 460884; book reads 4 (16 ms); glyphs 24379 hits 83 misses
+BOOK saved byte 6698 ok in 33 ms
+EVENT Tap 378,433 -> screen 10 (1 ms)
+READER section 1/15 page 24 (24 known) at byte 7091 of 460884; book reads 4 (16 ms); glyphs 25246 hits 83 misses
+BOOK saved byte 7091 ok in 34 ms
+EVENT Tap 376,430 -> screen 10 (1 ms)
+READER section 1/15 page 25 (25 known) at byte 7493 of 460884; book reads 4 (16 ms); glyphs 26043 hits 83 misses
+BOOK saved byte 7493 ok in 34 ms
+[478317]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=10 full: drawing 18 ms, panel 1472 ms
+EVENT Tap 372,428 -> screen 10 (1 ms)
+READER section 1/15 page 26 (26 known) at byte 7846 of 460884; book reads 4 (16 ms); glyphs 27203 hits 83 misses
+BOOK saved byte 7846 ok in 33 ms
+EVENT Tap 375,429 -> screen 10 (1 ms)
+READER section 1/15 page 27 (27 known) at byte 8283 of 460884; book reads 4 (16 ms); glyphs 28086 hits 83 misses
+BOOK saved byte 8283 ok in 35 ms
+SD list /tome/books: 4 entries (0 not shown) in 4 ms
+EVENT Tap 233,385 -> screen 2 (10 ms)
+[479906]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=2 full: drawing 26 ms, panel 1471 ms
+EVENT Press Home -> screen 0 (0 ms)
+[481414]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full: drawing 27 ms, panel 1471 ms
+EVENT Press Home -> screen 0 (0 ms)

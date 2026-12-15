@@ -10,6 +10,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <string>
+#include <vector>
 
 #include "AboutScreen.h"
 #include "AppsScreen.h"
@@ -18,6 +20,7 @@
 #include "PicturePickerScreen.h"
 #include "PictureKind.h"
 #include "HomeScreen.h"
+#include "LibraryScreen.h"
 #include "PlaceholderScreen.h"
 #include "QuickSettings.h"
 #include "ScreenIds.h"
@@ -29,6 +32,10 @@
 #include "fonts/NotoSans24Bold.h"
 
 using tome::AppsScreen;
+using tome::Bookshelf;
+using tome::LibraryScreen;
+using tome::ListLayout;
+using tome::SwipeDirection;
 using tome::Canvas;
 using tome::LightSettings;
 using tome::QuickSettings;
@@ -986,6 +993,175 @@ void test_files_draws() {
   savePreview(canvas, "files-books.pbm");
 }
 
+
+// ---------------------------------------------------------------- Library + Continue reading
+
+namespace {
+
+class FakeShelf : public Bookshelf {
+ public:
+  Status status = Status::Ok;
+  std::vector<std::string> titles;
+  std::vector<int> percents;
+  int opened = -1;
+  bool openWorks = true;
+  const char* current = nullptr;
+  int openCurrentCalls = 0;
+  int refreshes = 0;
+  int currentPct = -1;
+  const char* chapter = nullptr;
+
+  Status refresh() override {
+    ++refreshes;
+    return status;
+  }
+  int count() const override { return static_cast<int>(titles.size()); }
+  const char* title(int i) override { return titles[i].c_str(); }
+  int percent(int i) override { return percents[i]; }
+  bool open(int i) override {
+    if (!openWorks) return false;
+    opened = i;
+    return true;
+  }
+  const char* currentTitle() override { return current; }
+  int currentPercent() override { return currentPct; }
+  const char* currentChapter() override { return chapter; }
+  bool openCurrent() override {
+    ++openCurrentCalls;
+    return openWorks;
+  }
+};
+
+FakeShelf twelveBooks() {
+  FakeShelf shelf;
+  const char* names[] = {"Shadow Slave", "Pride and Prejudice", "A Very Long Book Title That Will Not Fit In The Row",
+                         "Dracula", "Emma", "Frankenstein", "Great Expectations", "Hamlet", "Ivanhoe", "Jane Eyre",
+                         "Kim", "Little Women"};
+  for (int i = 0; i < 12; ++i) {
+    shelf.titles.push_back(names[i]);
+    shelf.percents.push_back(i == 0 ? 37 : i == 1 ? 100 : -1);
+  }
+  return shelf;
+}
+
+}  // namespace
+
+void test_library_lists_books_and_opens_the_tapped_one() {
+  SystemStatus status = monday930pm();
+  FakeShelf shelf = twelveBooks();
+  LibraryScreen library(status, shelf, screens::kReading);
+  library.onEnter();
+  TEST_ASSERT_EQUAL(1, shelf.refreshes);
+  Canvas canvas = portrait();
+  library.draw(canvas);
+  savePreview(canvas, "library.pbm");
+
+  const ListLayout l = LibraryScreen::layout(12);
+  TEST_ASSERT_EQUAL(8, l.rowsPerPage);
+  const Response r = library.onEvent(InputEvent::tap(200, l.rowTop(1) + 30));
+  TEST_ASSERT_EQUAL(Response::Kind::Open, r.kind);
+  TEST_ASSERT_EQUAL(screens::kReading, r.target);
+  TEST_ASSERT_EQUAL(1, shelf.opened);
+
+  // Page 2 by swiping up; a tap there opens book 8 + slot.
+  TEST_ASSERT_EQUAL(Response::Kind::Redraw, library.onEvent(InputEvent::swipe(SwipeDirection::Up, 240, 600)).kind);
+  TEST_ASSERT_EQUAL(1, library.page());
+  library.onEvent(InputEvent::tap(200, l.rowTop(2) + 30));
+  TEST_ASSERT_EQUAL(10, shelf.opened);
+}
+
+void test_library_book_that_cant_open_says_so() {
+  SystemStatus status = monday930pm();
+  FakeShelf shelf = twelveBooks();
+  shelf.openWorks = false;
+  LibraryScreen library(status, shelf, screens::kReading);
+  library.onEnter();
+  const ListLayout l = LibraryScreen::layout(12);
+  TEST_ASSERT_EQUAL(Response::Kind::Redraw, library.onEvent(InputEvent::tap(200, l.rowTop(0) + 30)).kind);
+  TEST_ASSERT_TRUE(library.openFailed());
+  TEST_ASSERT_EQUAL(2, shelf.refreshes);  // re-read: the card may have changed
+}
+
+void test_library_card_problems_and_empty() {
+  SystemStatus status = monday930pm();
+  const Bookshelf::Status problems[] = {Bookshelf::Status::NoCard, Bookshelf::Status::CardError,
+                                        Bookshelf::Status::NoFolder, Bookshelf::Status::Ok};
+  for (const Bookshelf::Status st : problems) {
+    FakeShelf shelf;  // no books
+    shelf.status = st;
+    LibraryScreen library(status, shelf, screens::kReading);
+    library.onEnter();
+    Canvas canvas = portrait();
+    library.draw(canvas);
+    TEST_ASSERT_TRUE(anyBlack(canvas, Rect{24, 180, 432, 80}));  // the message
+    TEST_ASSERT_EQUAL(Response::Kind::Nothing, library.onEvent(InputEvent::tap(200, 300)).kind);
+    if (st == Bookshelf::Status::CardError) savePreview(canvas, "library-card-error.pbm");
+  }
+}
+
+void test_home_card_continues_the_current_book() {
+  SystemStatus status = monday930pm();
+  HomeScreen home(status);
+  FakeShelf shelf;
+  home.setBookshelf(&shelf, screens::kReading);
+  const Rect card = HomeScreen::bookCardArea();
+
+  // No current book: the card opens the Library.
+  Response r = home.onEvent(InputEvent::tap(middleX(card), middleY(card)));
+  TEST_ASSERT_EQUAL(screens::kLibrary, r.target);
+
+  // A current book: straight into the reader.
+  shelf.current = "Shadow Slave";
+  shelf.currentPct = 27;
+  r = home.onEvent(InputEvent::tap(middleX(card), middleY(card)));
+  TEST_ASSERT_EQUAL(Response::Kind::Open, r.kind);
+  TEST_ASSERT_EQUAL(screens::kReading, r.target);
+  Canvas canvas = portrait();
+  home.draw(canvas);
+  savePreview(canvas, "home-continue.pbm");
+
+  // The book is gone (other card): the Library instead.
+  shelf.openWorks = false;
+  r = home.onEvent(InputEvent::tap(middleX(card), middleY(card)));
+  TEST_ASSERT_EQUAL(screens::kLibrary, r.target);
+}
+
+void test_home_card_progress_and_chapter() {
+  SystemStatus status = monday930pm();
+  HomeScreen home(status);
+  FakeShelf shelf;
+  home.setBookshelf(&shelf, screens::kReading);
+  const Rect card = HomeScreen::bookCardArea();
+  const int textX = card.x + 76 + 16;
+  shelf.current = "Shadow Slave";
+
+  // The bar fills with the percent: at 0% its inside is white, at 100% black.
+  const Rect insideStart{textX + 4, card.y + 96, 8, 6};
+  shelf.currentPct = 0;
+  Canvas canvas = portrait();
+  home.draw(canvas);
+  TEST_ASSERT_FALSE(anyBlack(canvas, insideStart));
+  shelf.currentPct = 100;
+  canvas = portrait();
+  home.draw(canvas);
+  TEST_ASSERT_TRUE(anyBlack(canvas, insideStart));
+
+  // Unknown percent: no bar at all.
+  shelf.currentPct = -1;
+  canvas = portrait();
+  home.draw(canvas);
+  TEST_ASSERT_FALSE(anyBlack(canvas, Rect{textX, card.y + 86, card.right() - textX, 24}));
+
+  // With a chapter (EPUB): title, chapter, bar, all inside the card.
+  shelf.currentPct = 42;
+  shelf.chapter = "Chapter 12: The Dark Sea";
+  canvas = portrait();
+  home.draw(canvas);
+  TEST_ASSERT_TRUE(anyBlack(canvas, Rect{textX, card.y + 70, 200, 20}));  // the chapter line
+  TEST_ASSERT_FALSE(anyBlack(canvas, Rect{textX, card.bottom(), card.right() - textX, 6}));  // nothing below
+  savePreview(canvas, "home-chapter.pbm");
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_shortcuts_open_their_screens);
@@ -1035,5 +1211,10 @@ int main() {
   RUN_TEST(test_picker_preview_and_use);
   RUN_TEST(test_picker_use_can_fail);
   RUN_TEST(test_picker_without_pictures);
+  RUN_TEST(test_library_lists_books_and_opens_the_tapped_one);
+  RUN_TEST(test_library_book_that_cant_open_says_so);
+  RUN_TEST(test_library_card_problems_and_empty);
+  RUN_TEST(test_home_card_continues_the_current_book);
+  RUN_TEST(test_home_card_progress_and_chapter);
   return UNITY_END();
 }

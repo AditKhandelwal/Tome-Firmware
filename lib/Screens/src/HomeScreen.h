@@ -12,6 +12,8 @@
 #pragma once
 
 #include "Bitmap.h"
+#include "Bookshelf.h"
+#include "GlyphCache.h"
 #include "Rect.h"
 #include "Screen.h"
 #include "SystemStatus.h"
@@ -32,8 +34,21 @@ class HomeScreen : public Screen {
   static Rect readingTileArea();
   static Rect kiokuTileArea();
 
-  // The screen a tap at (x, y) opens, or -1 if the tap hits nothing.
+  // The screen a tap at (x, y) opens, or -1 if the tap hits nothing. The
+  // Continue reading card gives the Library here; onEvent opens the current
+  // book in the reader instead when there is one.
   static int targetAt(int x, int y);
+
+  // Where the Continue reading card gets the current book, and the screen
+  // that reads it. Without a shelf the card always opens the Library.
+  void setBookshelf(Bookshelf* shelf, ScreenId readerId) {
+    shelf_ = shelf;
+    readerId_ = readerId;
+  }
+  // The card font for the book's title (nullptr = built-in, English only).
+  void setTitleGlyphs(GlyphCache* glyphs) { titleGlyphs_ = glyphs; }
+
+  // The card's last line when there's a book (exposed for a width test).
 
   // The picture under the date (432 x 176): the one chosen in Settings, or
   // nullptr for the built-in one. The bits must stay alive (main.cpp keeps
@@ -43,8 +58,12 @@ class HomeScreen : public Screen {
   static const Bitmap& builtInPicture();
 
  private:
+  static void drawProgress(Canvas& canvas, int x, int baselineY, int width, int percent);
   const SystemStatus& status_;  // owned by main.cpp; read when drawing
   const Bitmap* picture_ = nullptr;
+  Bookshelf* shelf_ = nullptr;
+  ScreenId readerId_ = 0;
+  GlyphCache* titleGlyphs_ = nullptr;
 };
 
 }  // namespace tome

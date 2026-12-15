@@ -29,6 +29,8 @@ constexpr int kPictureTop = 196;      // 432 x 176 picture
 constexpr int kCardTop = 390;         // "continue reading", 120 tall
 constexpr int kCardHeight = 120;
 constexpr int kCoverW = 76, kCoverH = 112;
+constexpr int kProgressHeight = 14;  // the Continue reading bar
+constexpr int kProgressGap = 10;     // between the bar and its percent
 constexpr int kShortcutTop = 526;     // five shortcuts, 104 tall
 constexpr int kShortcutHeight = 104;
 constexpr int kShortcutsLeft = 0;     // 5 columns across the whole 480 px: "Settings" needs 93
@@ -58,6 +60,20 @@ Rect HomeScreen::shortcutArea(int index) {
   return {kShortcutsLeft + index * kShortcutWidth, kShortcutTop, kShortcutWidth, kShortcutHeight};
 }
 
+// A bar with the percent after it, on the text line ending at `baselineY`.
+// The bar's length doesn't change with the number ("100%" room is kept).
+void HomeScreen::drawProgress(Canvas& canvas, int x, int baselineY, int width, int percent) {
+  if (percent < 0) return;  // unknown: nothing rather than a wrong bar
+  char text[8];
+  snprintf(text, sizeof(text), "%d%%", percent > 100 ? 100 : percent);
+  const int barW = width - Canvas::textWidth(fonts::NotoSans22Bold, "100%") - kProgressGap;
+  const int barY = baselineY - 14;
+  canvas.drawRect(x, barY, barW, kProgressHeight, 2);
+  const int inside = barW - 4;
+  canvas.fillRect(x + 2, barY + 2, inside * (percent > 100 ? 100 : percent) / 100, kProgressHeight - 4);
+  canvas.drawText(fonts::NotoSans22Bold, x + barW + kProgressGap, baselineY, text);
+}
+
 Rect HomeScreen::bookCardArea() { return {kMargin, kCardTop, 480 - 2 * kMargin, kCardHeight}; }
 
 Rect HomeScreen::readingTileArea() { return {kMargin, kTileTop, kTileWidth, kTileHeight}; }
@@ -82,6 +98,11 @@ const Bitmap& HomeScreen::builtInPicture() { return images::HomeDefault; }
 
 Response HomeScreen::onEvent(const InputEvent& event) {
   if (event.type != EventType::Tap) return Response::nothing();
+  // The Continue reading card opens the current book at its saved page.
+  if (bookCardArea().contains(event.x, event.y) && shelf_ != nullptr && shelf_->currentTitle() != nullptr) {
+    if (shelf_->openCurrent()) return Response::open(readerId_);
+    // Gone (deleted, another card): the Library instead.
+  }
   const int target = targetAt(event.x, event.y);
   if (target < 0) return Response::nothing();
   return Response::open(static_cast<ScreenId>(target));
@@ -116,13 +137,28 @@ void HomeScreen::draw(Canvas& canvas) {
 
   canvas.drawBitmap(picture_ != nullptr ? *picture_ : images::HomeDefault, kMargin, kPictureTop);
 
-  // Continue reading (placeholder until Flyleaf exists).
+  // Continue reading: the current book (cover picture in Phase 5), or an
+  // invitation to the Library.
   const Rect card = bookCardArea();
   canvas.drawRect(card.x, card.y + (kCardHeight - kCoverH) / 2, kCoverW, kCoverH, 2);  // empty cover
   const int textX = card.x + kCoverW + 16;
   canvas.drawText(NotoSans22Bold, textX, card.y + 28, "CONTINUE READING");
-  canvas.drawText(NotoSans30Bold, textX, card.y + 70, "No book yet");
-  canvas.drawText(NotoSans24, textX, card.y + 106, "Tap to open the library");
+  const char* title = shelf_ != nullptr ? shelf_->currentTitle() : nullptr;
+  if (title != nullptr) {
+    const int textW = card.right() - textX;
+    const char* chapter = shelf_->currentChapter();
+    if (chapter == nullptr) {  // label / title / progress
+      drawTitleText(canvas, titleGlyphs_, NotoSans30Bold, textX, card.y + 70, textW, title);
+      drawProgress(canvas, textX, card.y + 106, textW, shelf_->currentPercent());
+    } else {  // a tighter four lines: the chapter under the title
+      drawTitleText(canvas, titleGlyphs_, NotoSans30Bold, textX, card.y + 62, textW, title);
+      drawTitleText(canvas, titleGlyphs_, NotoSans24, textX, card.y + 90, textW, chapter);
+      drawProgress(canvas, textX, card.y + 116, textW, shelf_->currentPercent());
+    }
+  } else {
+    canvas.drawText(NotoSans30Bold, textX, card.y + 70, "No book yet");
+    canvas.drawText(NotoSans24, textX, card.y + 106, "Tap to open the library");
+  }
 
   // Shortcuts: icon over label, centred in each column.
   for (int i = 0; i < kShortcutCount; ++i) {

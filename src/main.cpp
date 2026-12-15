@@ -51,7 +51,8 @@
 #include "FontTest.h"
 #include "FtGlyphSource.h"
 #include "GlyphCache.h"
-#include "LibraryStub.h"
+#include "LibraryScreen.h"
+#include "SdBookshelf.h"
 #include "ReadingScreen.h"
 #include "SdByteReader.h"
 #include "fonts/NotoSerif32.h"
@@ -397,26 +398,38 @@ tome::SdPictureLibrary pictureLibrary(sdFiles, pictures, tome::HomeScreen::built
                                       pictureChanged);
 tome::PicturePickerScreen homePicker(status, tome::PictureKind::Home, pictureLibrary, fileListing);
 tome::PicturePickerScreen sleepPicker(status, tome::PictureKind::Sleep, pictureLibrary, fileListing);
-// Flyleaf. The reader's font: the first time the Library is opened, a font
-// from /tome/fonts (Literata.ttf if it's there, else the first .ttf/.otf)
-// through FreeType, or the built-in serif (English only) if there's none.
-// Each has its own glyph cache in PSRAM, made in setup().
+// Flyleaf. The reader's font: the first time the Library or a book is
+// opened, a font from /tome/fonts (Literata.ttf if it's there, else the first
+// .ttf/.otf) through FreeType, or the built-in serif (English only) if there's
+// none. The same font is opened a second time at a fixed 26 px for book
+// titles (Library, Home), so titles show in any language. Each has its own
+// glyph cache in PSRAM, made in setup().
 constexpr char kFontsFolder[] = "/tome/fonts";
 constexpr int kReaderFontPx = 30;
+constexpr int kTitleFontPx = 26;
 constexpr size_t kReaderCacheBytes = 1024 * 1024;
+constexpr size_t kTitleCacheBytes = 256 * 1024;
 constexpr size_t kFallbackCacheBytes = 128 * 1024;
 tome::FtGlyphSource readerFontSource;
+tome::FtGlyphSource titleFontSource;
 tome::BitmapGlyphSource fallbackFontSource(tome::fonts::NotoSerif32);
 tome::GlyphCache* readerGlyphs = nullptr;    // made in setup()
+tome::GlyphCache* titleGlyphs = nullptr;     // made in setup()
 tome::GlyphCache* fallbackGlyphs = nullptr;  // made in setup()
-char readerFontName[tome::DirEntry::kNameMax] = "";
 bool readerFontTried = false;
 
 bool isFontFile(const tome::DirEntry& e) {
   return !e.isDir && (tome::hasExtension(e.name, ".ttf") || tome::hasExtension(e.name, ".otf"));
 }
 
-tome::GlyphCache* loadReaderFont(const char*& name) {
+tome::SdByteReader bookFile;
+tome::ReadingScreen readingScreen(status);
+tome::GlyphCache* loadReaderFont();
+tome::SdBookshelf bookshelf(status, sdFiles, fileListing, bookFile, readingScreen, loadReaderFont);
+tome::LibraryScreen libraryScreen(status, bookshelf, tome::screens::kReading);
+
+// Uses the shared fileListing: call it before listing anything else.
+tome::GlyphCache* loadReaderFont() {
   if (!readerFontTried) {
     readerFontTried = true;
     if (readerGlyphs != nullptr && sdFiles.list(kFontsFolder, fileListing) == tome::FileSource::Status::Ok) {
@@ -432,22 +445,20 @@ tome::GlyphCache* loadReaderFont(const char*& name) {
         const uint32_t start = millis();
         if (readerFontSource.open(path, kReaderFontPx, 400, 50)) {
           readerGlyphs->clear();  // slots sized for this font
-          snprintf(readerFontName, sizeof(readerFontName), "%s", fileListing.at(pick).name);
           Serial.printf("READER font %s %d px opened in %lu ms (%d cache slots)\n", path, kReaderFontPx,
                         static_cast<unsigned long>(millis() - start), readerGlyphs->slots());
         }
+        if (titleGlyphs != nullptr && titleFontSource.open(path, kTitleFontPx, 400, 50)) {
+          titleGlyphs->clear();
+          libraryScreen.setTitleGlyphs(titleGlyphs);
+          home.setTitleGlyphs(titleGlyphs);
+        }
       }
     }
-    if (readerFontName[0] == '\0') snprintf(readerFontName, sizeof(readerFontName), "built-in serif (English only)");
   }
-  name = readerFontName;
   return readerFontSource.isOpen() ? readerGlyphs : fallbackGlyphs;
 }
 
-tome::SdByteReader bookFile;
-tome::ReadingScreen readingScreen(status);
-tome::LibraryStub libraryScreen(status, sdFiles, fileListing, bookFile, readingScreen, tome::screens::kReading,
-                                loadReaderFont);
 tome::PlaceholderScreen kiokuScreen(status, "Kioku", "Flashcards come in Phase 4");
 tome::SettingsScreen settingsScreen(status, settings);
 tome::AppsScreen appsScreen(status);
@@ -588,11 +599,29 @@ void setup() {
   if (auto* room = static_cast<uint8_t*>(heap_caps_malloc(kFallbackCacheBytes, MALLOC_CAP_SPIRAM))) {
     fallbackGlyphs = new tome::GlyphCache(fallbackFontSource, room, kFallbackCacheBytes);
   }
-  if (readerGlyphs == nullptr || fallbackGlyphs == nullptr) Serial.println("Reader: no PSRAM for the glyph caches");
+  if (auto* room = static_cast<uint8_t*>(heap_caps_malloc(kTitleCacheBytes, MALLOC_CAP_SPIRAM))) {
+    titleGlyphs = new tome::GlyphCache(titleFontSource, room, kTitleCacheBytes);
+  }
+  if (readerGlyphs == nullptr || fallbackGlyphs == nullptr || titleGlyphs == nullptr) {
+    Serial.println("Reader: no PSRAM for the glyph caches");
+  }
   if (auto* room = static_cast<uint8_t*>(heap_caps_malloc(tome::BookPager::kMemoryBytes, MALLOC_CAP_SPIRAM))) {
     readingScreen.setSectionMemory(room, tome::BookPager::kMemoryBytes);
   } else {
     Serial.println("Reader: no PSRAM for the section");
+  }
+  // The current book (name + title) from NVS: Home's card needs no card read.
+  bookshelf.loadCurrent();
+  home.setBookshelf(&bookshelf, tome::screens::kReading);
+  // A title outside ASCII needs the card font on Home; plain ASCII titles use
+  // the built-in font, so boot stays quick and the card is left alone.
+  if (const char* t = bookshelf.currentTitle()) {
+    for (const char* c = t; *c; ++c) {
+      if (static_cast<uint8_t>(*c) >= 0x80) {
+        loadReaderFont();
+        break;
+      }
+    }
   }
   homeBits = static_cast<uint8_t*>(heap_caps_malloc(tome::pictureBytes(tome::PictureKind::Home), MALLOC_CAP_SPIRAM));
   sleepBits = static_cast<uint8_t*>(heap_caps_malloc(tome::pictureBytes(tome::PictureKind::Sleep), MALLOC_CAP_SPIRAM));
@@ -749,6 +778,7 @@ void loop() {
                     static_cast<unsigned long>(bookFile.size()),
                     static_cast<unsigned long>(bookFile.reads), static_cast<unsigned long>(bookFile.micros / 1000),
                     static_cast<unsigned long>(g.hits), static_cast<unsigned long>(g.misses));
+      bookshelf.savePosition(readingScreen.position());  // every turn: a power cut loses nothing
     }
     if (settings.light != lightApplied) {
       // Light first, before the ~0.5 s redraw: you see the change right away.
