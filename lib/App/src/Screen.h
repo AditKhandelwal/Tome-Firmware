@@ -91,6 +91,11 @@ class Screen {
   // (Widgets: drawTitle).
   virtual bool hasBackButton() const { return false; }
 
+  // Whether a new minute or battery % should redraw this screen. The reading
+  // page says no: refreshing the panel every minute would cost battery and
+  // add ghosting, so its footer clock updates on the next page turn instead.
+  virtual bool redrawsForStatus() const { return true; }
+
   // Draw the whole screen. The Navigator calls this after onEnter and after
   // a Redraw response; the caller then refreshes the panel.
   virtual void draw(Canvas& canvas) = 0;

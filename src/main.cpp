@@ -627,7 +627,7 @@ void loop() {
   while (xQueueReceive(queue, &m, 0) == pdTRUE) {
     if (m.kind == Message::Kind::Status) {
       status = m.status;
-      navigator.redrawCurrent();  // the time or battery shown has changed
+      navigator.statusChanged();  // the time or battery shown has changed
       continue;
     }
     idle.activity(millis());

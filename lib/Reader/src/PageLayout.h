@@ -50,22 +50,22 @@ class PageLayout {
  public:
   // The text area: `width` px wide, `height` px tall. Lines are spaced by the
   // font's line height; as many as fit go on a page (at least one).
-  PageLayout(GlyphCache& glyphs, int width, int height);
+  PageLayout(int width, int height) : width_(width), height_(height) {}
 
   // Lays out the page that starts at byte `start`, using bytes up to `limit`
-  // (the end of the section or file). Returns false if nothing could be read.
-  bool layout(ByteReader& book, uint32_t start, uint32_t limit, Page& page);
+  // (the end of the section or file), measured in the font `glyphs`.
+  // Returns false if nothing could be read.
+  bool layout(GlyphCache& glyphs, ByteReader& book, uint32_t start, uint32_t limit, Page& page);
 
-  int linesPerPage() const;
+  int linesPerPage(const GlyphCache& glyphs) const;
 
   // The most bytes one page may use. Far more than a page holds at any
   // readable size (Japanese at 16 px: ~1,500 characters = ~4.5 KB).
   static constexpr size_t kWindowBytes = 16 * 1024;
 
  private:
-  int advanceOf(uint32_t codepoint);
+  static int advanceOf(GlyphCache& glyphs, uint32_t codepoint);
 
-  GlyphCache& glyphs_;
   int width_;
   int height_;
   uint8_t window_[kWindowBytes + 1];  // the bytes being laid out, + a 0 at the end

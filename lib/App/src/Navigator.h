@@ -78,6 +78,9 @@ class Navigator {
   // Something outside the screen changed what it shows (the minute ticked
   // over, the battery % moved): redraw it with a fast refresh.
   void redrawCurrent();
+  // The same, but only if what's shown displays the time or battery
+  // (Screen::redrawsForStatus; an open overlay always does).
+  void statusChanged();
 
   ScreenId current() const { return current_; }
   bool currentIsMenu() const { return screens_[current_]->isMenu(); }

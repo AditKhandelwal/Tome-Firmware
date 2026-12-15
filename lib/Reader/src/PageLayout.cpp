@@ -58,25 +58,22 @@ bool canBreakBetween(uint32_t before, uint32_t after) {
   return !noBreakBefore(after) && !noBreakAfter(before);
 }
 
-PageLayout::PageLayout(GlyphCache& glyphs, int width, int height)
-    : glyphs_(glyphs), width_(width), height_(height) {}
-
-int PageLayout::linesPerPage() const {
-  const int lineHeight = glyphs_.lineHeight() > 0 ? glyphs_.lineHeight() : 1;
+int PageLayout::linesPerPage(const GlyphCache& glyphs) const {
+  const int lineHeight = glyphs.lineHeight() > 0 ? glyphs.lineHeight() : 1;
   int lines = height_ / lineHeight;
   if (lines < 1) lines = 1;
   if (lines > kMaxLinesPerPage) lines = kMaxLinesPerPage;
   return lines;
 }
 
-int PageLayout::advanceOf(uint32_t cp) {
+int PageLayout::advanceOf(GlyphCache& glyphs, uint32_t cp) {
   if (cp == '\t') cp = ' ';
-  const GlyphCache::Entry* e = glyphs_.find(cp);
-  if (e == nullptr) e = glyphs_.find('?');  // drawn as '?' (Canvas does the same)
+  const GlyphCache::Entry* e = glyphs.find(cp);
+  if (e == nullptr) e = glyphs.find('?');  // drawn as '?' (Canvas does the same)
   return e ? e->metrics.advance : 0;
 }
 
-bool PageLayout::layout(ByteReader& book, uint32_t start, uint32_t limit, Page& page) {
+bool PageLayout::layout(GlyphCache& glyphs, ByteReader& book, uint32_t start, uint32_t limit, Page& page) {
   page = Page{};
   page.start = page.next = start;
   if (limit > book.size()) limit = book.size();
@@ -103,7 +100,7 @@ bool PageLayout::layout(ByteReader& book, uint32_t start, uint32_t limit, Page& 
   const bool moreAfterWindow = start + length < limit;
 
   size_t lineStart = (start == 0 && startsWithBom(window_, length)) ? 3 : 0;
-  const int maxLines = linesPerPage();
+  const int maxLines = linesPerPage(glyphs);
   while (page.lineCount < maxLines && lineStart < length) {
     // Fill one line. A "break" is a place the line may end: lineEnd = where
     // its drawn text stops, nextStart = where the next line begins.
@@ -134,7 +131,7 @@ bool PageLayout::layout(ByteReader& book, uint32_t start, uint32_t limit, Page& 
         // Spaces never push a line over: they hang off its end.
         if (!inSpaces) spacesFrom = pos;
         inSpaces = true;
-        x += advanceOf(cp);
+        x += advanceOf(glyphs, cp);
         previous = cp;
         pos = after;
         continue;
@@ -146,7 +143,7 @@ bool PageLayout::layout(ByteReader& book, uint32_t start, uint32_t limit, Page& 
       }
       inSpaces = false;
 
-      const int advance = advanceOf(cp);
+      const int advance = advanceOf(glyphs, cp);
       if (x + advance > width_ && pos > lineStart) {
         if (haveBreak && breakNext > lineStart) {  // end at the last break
           lineEnd = breakEnd, nextStart = breakNext;

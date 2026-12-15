@@ -106,6 +106,10 @@ void Navigator::goHome() {
 
 void Navigator::redrawCurrent() { request(Refresh::Fast); }
 
+void Navigator::statusChanged() {
+  if (overlayOpen_ || screens_[current_]->redrawsForStatus()) redrawCurrent();
+}
+
 Refresh Navigator::takeRefresh() {
   const Refresh r = pending_;
   pending_ = Refresh::None;

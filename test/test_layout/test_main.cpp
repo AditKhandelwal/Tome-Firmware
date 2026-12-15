@@ -48,11 +48,11 @@ struct Fixture {
   GlyphCache glyphs{source, reinterpret_cast<uint8_t*>(memory.data()), 64 * 1024};
   PageLayout layout;
   Page page;
-  explicit Fixture(int width = 100, int height = 200) : layout(glyphs, width, height) {}
+  explicit Fixture(int width = 100, int height = 200) : layout(width, height) {}
 
   // Lays out from `start` and returns the page's lines as strings.
   std::vector<std::string> lines(StringBook& book, uint32_t start = 0) {
-    TEST_ASSERT_TRUE(layout.layout(book, start, book.size(), page));
+    TEST_ASSERT_TRUE(layout.layout(glyphs, book, start, book.size(), page));
     std::vector<std::string> out;
     for (int i = 0; i < page.lineCount; ++i)
       out.push_back(book.text_.substr(page.lines[i].start, page.lines[i].end - page.lines[i].start));
@@ -172,7 +172,7 @@ void test_pages_hold_as_many_lines_as_fit_and_chain() {
 void test_limit_stops_at_section_end() {
   Fixture f;
   StringBook book("first parts|second part");
-  TEST_ASSERT_TRUE(f.layout.layout(book, 0, 11, f.page));  // up to the '|'
+  TEST_ASSERT_TRUE(f.layout.layout(f.glyphs, book, 0, 11, f.page));  // up to the '|'
   TEST_ASSERT_EQUAL(11, f.page.next);
   TEST_ASSERT_EQUAL(2, f.page.lineCount);  // "first" / "parts" (11 characters don't fit in 10)
 }
@@ -180,7 +180,7 @@ void test_limit_stops_at_section_end() {
 void test_empty_page_at_end() {
   Fixture f;
   StringBook book("abc");
-  TEST_ASSERT_TRUE(f.layout.layout(book, 3, 3, f.page));
+  TEST_ASSERT_TRUE(f.layout.layout(f.glyphs, book, 3, 3, f.page));
   TEST_ASSERT_EQUAL(0, f.page.lineCount);
   TEST_ASSERT_EQUAL(3, f.page.next);
 }
@@ -193,7 +193,7 @@ void test_window_end_never_splits_a_character_or_line() {
   // so make the window the limit by using a very long single paragraph
   // instead: 20 KB of kanji with no newline.
   StringBook book(repeat(kKanji, 7000));  // 21,000 bytes > 16 KB window
-  TEST_ASSERT_TRUE(f.layout.layout(book, 0, book.size(), f.page));
+  TEST_ASSERT_TRUE(f.layout.layout(f.glyphs, book, 0, book.size(), f.page));
   TEST_ASSERT_EQUAL(kMaxLinesPerPage, f.page.lineCount);
   TEST_ASSERT_EQUAL(0, f.page.next % 3);  // on a character boundary
   TEST_ASSERT_EQUAL(kMaxLinesPerPage * 10 * 3, f.page.next);
