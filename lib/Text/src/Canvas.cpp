@@ -2,6 +2,8 @@
 
 #include <cstring>
 
+#include "Utf8.h"
+
 namespace tome {
 
 namespace {
@@ -9,6 +11,11 @@ namespace {
 const Glyph* findOrFallback(const Font& font, char c) {
   const Glyph* glyph = font.find(c);
   return glyph ? glyph : font.find('?');
+}
+
+const GlyphCache::Entry* findOrFallback(GlyphCache& glyphs, uint32_t codepoint) {
+  const GlyphCache::Entry* entry = glyphs.find(codepoint);
+  return entry ? entry : glyphs.find('?');
 }
 
 }  // namespace
@@ -127,22 +134,44 @@ bool Canvas::isBlack(int x, int y) const {
 }
 
 void Canvas::drawGlyph(const Font& font, const Glyph& glyph, int penX, int baselineY) {
-  const int bytesPerRow = (glyph.width + 7) / 8;
-  const uint8_t* image = font.bitmap + glyph.offset;
-
   // Top-left corner of the glyph's image on the canvas.
-  const int left = penX + glyph.left;
-  const int top = baselineY - glyph.top;
+  drawPackedBits(font.bitmap + glyph.offset, glyph.width, glyph.height, penX + glyph.left, baselineY - glyph.top);
+}
 
-  for (int row = 0; row < glyph.height; ++row) {
-    for (int col = 0; col < glyph.width; ++col) {
-      const uint8_t byte = image[row * bytesPerRow + col / 8];
+void Canvas::drawPackedBits(const uint8_t* bits, int w, int h, int left, int top) {
+  const int bytesPerRow = (w + 7) / 8;
+  for (int row = 0; row < h; ++row) {
+    for (int col = 0; col < w; ++col) {
+      const uint8_t byte = bits[row * bytesPerRow + col / 8];
       const bool ink = byte & (0x80 >> (col % 8));
       // Only draw ink. Paper pixels are left alone, so letters can overlap
       // slightly (as some italic or kerned pairs do) without erasing each other.
       if (ink) setPixel(left + col, top + row, true);
     }
   }
+}
+
+int Canvas::drawText(GlyphCache& glyphs, int x, int baselineY, const char* utf8) {
+  int penX = x;
+  const char* p = utf8;
+  while (const uint32_t codepoint = nextCodepoint(p)) {
+    const GlyphCache::Entry* entry = findOrFallback(glyphs, codepoint);
+    if (entry == nullptr) continue;  // font has no '?' either
+    const GlyphMetrics& m = entry->metrics;
+    if (entry->bits != nullptr) drawPackedBits(entry->bits, m.width, m.height, penX + m.left, baselineY - m.top);
+    penX += m.advance;
+  }
+  return penX;
+}
+
+int Canvas::textWidth(GlyphCache& glyphs, const char* utf8) {
+  int width = 0;
+  const char* p = utf8;
+  while (const uint32_t codepoint = nextCodepoint(p)) {
+    const GlyphCache::Entry* entry = findOrFallback(glyphs, codepoint);
+    if (entry != nullptr) width += entry->metrics.advance;
+  }
+  return width;
 }
 
 int Canvas::drawText(const Font& font, int x, int baselineY, const char* text) {

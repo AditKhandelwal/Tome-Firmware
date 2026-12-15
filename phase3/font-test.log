@@ -57,3 +57,35 @@ FONTTEST page: 89 glyphs (0 missing), 7 lines; pass 1 612 ms, pass 2 536 ms; slo
 FONTTEST card: 20292 FreeType reads -> 338 block reads, 1352 KB, 843 ms reading the card (all passes)
 FONTTEST memory used: internal 0 KB, PSRAM 276 KB (after open) / 0 KB, 422 KB (after page)
 OK FONTTEST (tap or press a button to go back)
+
+=== 2026-12-14: real text path (FtGlyphSource -> 1 MB GlyphCache -> Canvas::drawText), 3 passes ===
+> FONTTEST /tome/fonts/Literata.ttf 30 latin
+FONTTEST pass 1: 42 characters drawn by FreeType
+FONTTEST /tome/fonts/Literata.ttf (932 KB) 30 px latin, weight 400, cut 50%
+FONTTEST open: 238 ms, 10 block reads, 40960 bytes from the card
+FONTTEST page: 15 lines; pass 1 (empty cache) 621 ms, pass 2 20 ms, pass 3 20 ms
+FONTTEST glyph cache: 2796 slots (375 bytes each), 42 used; 2355 hits, 42 misses, 0 evictions, 0 too big
+FONTTEST card: 5921 FreeType reads -> 50 block reads, 196 KB, 694 ms reading the card
+FONTTEST memory used (not counting the 1 MB glyph cache): internal 0 KB, PSRAM 155 KB (after open) / 0 KB, 191 KB (after page)
+OK FONTTEST (tap or press a button to go back)
+
+> FONTTEST /tome/fonts/Literata.ttf 30 latin
+FONTTEST pass 1: 42 characters drawn by FreeType
+FONTTEST /tome/fonts/Literata.ttf (932 KB) 30 px latin, weight 400, cut 50%
+FONTTEST open: 224 ms, 10 block reads, 40960 bytes from the card
+FONTTEST page: 15 lines; pass 1 (empty cache) 522 ms, pass 2 20 ms, pass 3 20 ms
+FONTTEST glyph cache: 2796 slots (375 bytes each), 42 used; 2355 hits, 42 misses, 0 evictions, 0 too big
+FONTTEST card: 5921 FreeType reads -> 50 block reads, 196 KB, 594 ms reading the card
+FONTTEST memory used (not counting the 1 MB glyph cache): internal 0 KB, PSRAM 18 KB (after open) / 0 KB, 54 KB (after page)
+OK FONTTEST (tap or press a button to go back)
+
+> FONTTEST /tome/fonts/NotoSerifJP.ttf 30 jp 500 35
+FONTTEST pass 1: 51 characters drawn by FreeType
+FONTTEST /tome/fonts/NotoSerifJP.ttf (13256 KB) 30 px jp, weight 500, cut 35%
+FONTTEST open: 141 ms, 75 block reads, 307200 bytes from the card
+FONTTEST page: 7 lines; pass 1 (empty cache) 478 ms, pass 2 10 ms, pass 3 9 ms
+FONTTEST glyph cache: 2796 slots (375 bytes each), 51 used; 504 hits, 51 misses, 0 evictions, 0 too big
+FONTTEST card: 17909 FreeType reads -> 189 block reads, 756 KB, 426 ms reading the card
+FONTTEST memory used (not counting the 1 MB glyph cache): internal 0 KB, PSRAM 276 KB (after open) / 0 KB, 422 KB (after page)
+OK FONTTEST (tap or press a button to go back)
+

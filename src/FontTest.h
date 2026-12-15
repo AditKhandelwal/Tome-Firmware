@@ -1,18 +1,16 @@
 // FontTest: Phase 3 step 1, a measuring test (throwaway, device only).
 //
-// Draws a page of sample text from a .ttf/.otf on the SD card with FreeType
-// (FreeInk's FtFont, reading the font in pieces through initStream), and logs
+// Draws a page of sample text from a .ttf/.otf on the SD card through Tome's
+// real text path (FtGlyphSource -> GlyphCache -> Canvas::drawText), and logs
 // how long it takes and how much memory it uses. Started over serial:
-//   FONTTEST /tome/fonts/Literata.ttf 30 mono latin
-//   FONTTEST /tome/fonts/NotoSerifJP.ttf 30 aa jp
-// (size in px; mono = FreeType's 1-bit drawing, aa = grey edges cut at 50%, both =
-// top half mono and bottom half aa, to compare;
-// latin / jp = which sample text). The page stays on the screen until the
-// next tap or button.
+//   FONTTEST /tome/fonts/Literata.ttf 30 latin
+//   FONTTEST /tome/fonts/NotoSerifJP.ttf 30 jp 500 35
+// (size in px; latin / jp = which sample text; then optional weight 100-900
+// and cut 1-99%). The page is drawn 3 times: once with an empty glyph cache,
+// then twice from the cache. It stays on the screen until the next tap or
+// button.
 //
-// Decides between drawing book text with FreeType on the reader (fonts
-// dropped into /tome/fonts) and our own pre-converted format. Remove once the
-// real Flyleaf font code exists.
+// Remove once Flyleaf draws real book pages.
 
 #pragma once
 

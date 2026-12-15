@@ -17,6 +17,7 @@
 
 #include "Bitmap.h"
 #include "Font.h"
+#include "GlyphCache.h"
 
 namespace tome {
 
@@ -53,6 +54,12 @@ class Canvas {
   // Width in pixels that drawText would use for this text.
   static int textWidth(const Font& font, const char* text);
 
+  // The same for UTF-8 text in a font from the card (any language the font
+  // covers), through the glyph cache. Characters the font doesn't have are
+  // drawn as '?'.
+  int drawText(GlyphCache& glyphs, int x, int baselineY, const char* utf8);
+  static int textWidth(GlyphCache& glyphs, const char* utf8);
+
   // Draw a 1-bit picture with its top-left corner at (x, y). Only its ink
   // pixels are drawn (the rest leaves what is already there); parts off the
   // screen are cut off.
@@ -76,6 +83,8 @@ class Canvas {
 
  private:
   void drawGlyph(const Font& font, const Glyph& glyph, int penX, int baselineY);
+  // Draws a 1-bit picture (Font.h packing) of w x h with its top-left at (left, top).
+  void drawPackedBits(const uint8_t* bits, int w, int h, int left, int top);
 
   // Logical (x, y) -> index of the byte and the bit within it.
   bool locate(int x, int y, int& byteIndex, uint8_t& mask) const;
