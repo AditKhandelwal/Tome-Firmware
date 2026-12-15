@@ -53,6 +53,7 @@
 #include "Navigator.h"
 #include "LightSettings.h"
 #include "PlaceholderScreen.h"
+#include "PictureStore.h"
 #include "QuickSettings.h"
 #include "SdFileSource.h"
 #include "Settings.h"
@@ -134,6 +135,10 @@ QueueHandle_t queue = nullptr;
 // The other way, loop() -> I/O task: "set the clock to this time" (from the
 // Date and time page). The clock chip is on I2C, which only the I/O task uses.
 QueueHandle_t clockQueue = nullptr;
+// And I/O task -> loop(): serial commands that touch files (PICTURE ...),
+// since only loop() uses the SD card and the flash file system.
+constexpr size_t kCommandMax = 128;
+QueueHandle_t commandQueue = nullptr;
 TaskHandle_t ioTaskHandle = nullptr;
 tome::TouchMapper* touchMapper = nullptr;
 
@@ -217,6 +222,10 @@ void handleSerialLine(const char* line, tome::SystemStatus& reading) {
     } else {
       Serial.println("RTC NOTSET");
     }
+  } else if (strncmp(line, "PICTURE ", 8) == 0) {
+    char command[kCommandMax] = {};
+    strncpy(command, line, sizeof(command) - 1);
+    if (xQueueSend(commandQueue, command, 0) != pdTRUE) Serial.println("ERR busy");
   } else if (line[0] != '\0') {
     Serial.printf("ERR unknown command: %s\n", line);
   }
@@ -341,6 +350,18 @@ constexpr int kMaxListed = 1000;
 tome::DirListing fileListing(nullptr, 0);
 tome::SdFileSource sdFiles;
 tome::FilesScreen filesScreen(status, sdFiles, fileListing);
+
+// The chosen Home and sleep pictures (copies in flash; see PictureStore).
+// Their bits live in PSRAM, taken in setup(): Home's stays loaded for the
+// minute redraws, the sleep one is read just before sleeping.
+tome::PictureStore pictures;
+uint8_t* homeBits = nullptr;
+uint8_t* sleepBits = nullptr;
+tome::Bitmap homePicture{};
+
+void loadHomePicture() {
+  home.setPicture(pictures.load(tome::PictureKind::Home, homeBits, homePicture) ? &homePicture : nullptr);
+}
 tome::PlaceholderScreen libraryScreen(status, "Library", "Flyleaf comes in Phase 3");
 tome::PlaceholderScreen kiokuScreen(status, "Kioku", "Flashcards come in Phase 4");
 tome::SettingsScreen settingsScreen(status, settings);
@@ -402,11 +423,13 @@ void refreshIfNeeded() {
   vTaskSuspend(ioTaskHandle);
   sdFiles.unmount();  // the card's bus pins would otherwise feed it power while asleep
 
-  // Sleep screen (the real one, with settings, is step 6): just the picture,
-  // no text (user's choice, 2026-12-14).
+  // Sleep screen: just the picture, no text (user's choice, 2026-12-14): the
+  // one chosen (in flash), else the built-in one.
+  tome::Bitmap sleepPicture{};
+  if (!pictures.load(tome::PictureKind::Sleep, sleepBits, sleepPicture)) sleepPicture = TOME_SLEEP_PICTURE;
   tome::Canvas canvas = makeCanvas();
   canvas.clear();
-  canvas.drawBitmap(TOME_SLEEP_PICTURE, 0, 0);
+  canvas.drawBitmap(sleepPicture, 0, 0);
   display.displayBuffer(freeink::FreeInkDisplay::FULL_REFRESH);
 
   // Same order as the Phase 1 sleep test.
@@ -471,6 +494,10 @@ void setup() {
   } else {
     Serial.println("Files: no PSRAM for the listing");  // Files then shows every folder as empty
   }
+  homeBits = static_cast<uint8_t*>(heap_caps_malloc(tome::pictureBytes(tome::PictureKind::Home), MALLOC_CAP_SPIRAM));
+  sleepBits = static_cast<uint8_t*>(heap_caps_malloc(tome::pictureBytes(tome::PictureKind::Sleep), MALLOC_CAP_SPIRAM));
+  pictures.begin();
+  loadHomePicture();
 
   light.begin();
   if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT1) {  // woken by the Power button
@@ -511,6 +538,7 @@ void setup() {
 
   queue = xQueueCreate(32, sizeof(Message));
   clockQueue = xQueueCreate(2, sizeof(tome::CivilTime));
+  commandQueue = xQueueCreate(2, kCommandMax);
   static tome::SystemStatus startStatus = status;  // static: must outlive setup() for the task
   // Priority 2 is above loop()'s 1, so input is read even while loop() is busy.
   xTaskCreate(ioTask, "tome_io", 4096, &startStatus, 2, &ioTaskHandle);
@@ -527,6 +555,30 @@ void setup() {
                 static_cast<unsigned long>(esp_timer_get_time() / 1000), resetReasonName(),
                 static_cast<int>(esp_reset_reason()), status.timeValid ? "ok" : "NOT SET",
                 status.batteryPercent);
+}
+
+// "PICTURE home|sleep /tome/images/x.bmp" or "PICTURE home|sleep builtin",
+// sent over serial (the I/O task passes it here). For testing the picture
+// store before the picker screen exists, and handy from the computer later.
+void handlePictureCommand(const char* line) {
+  char which[8] = "", path[kCommandMax] = "";
+  if (sscanf(line, "PICTURE %7s %127s", which, path) != 2 ||
+      (strcmp(which, "home") != 0 && strcmp(which, "sleep") != 0)) {
+    Serial.println("ERR bad PICTURE (want: PICTURE home|sleep /path/on/card.bmp|builtin)");
+    return;
+  }
+  const tome::PictureKind kind = which[0] == 'h' ? tome::PictureKind::Home : tome::PictureKind::Sleep;
+  if (strcmp(path, "builtin") == 0) {
+    pictures.useBuiltIn(kind);
+  } else if (const char* why = pictures.use(kind, path, sdFiles)) {
+    Serial.printf("ERR PICTURE %s: %s\n", which, why);
+    return;
+  }
+  Serial.printf("OK PICTURE %s %s\n", which, path);
+  if (kind == tome::PictureKind::Home) {
+    loadHomePicture();
+    if (navigator.current() == tome::screens::kHome) navigator.redrawCurrent();
+  }
 }
 
 void loop() {
@@ -564,6 +616,9 @@ void loop() {
     }
     if (navigator.takeSleepRequest()) goToSleep("quick settings");
   }
+
+  char command[kCommandMax];
+  while (xQueueReceive(commandQueue, command, 0) == pdTRUE) handlePictureCommand(command);
 
   refreshIfNeeded();
   if (idle.expired(millis())) goToSleep("idle");

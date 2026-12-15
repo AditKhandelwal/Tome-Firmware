@@ -5,6 +5,8 @@ Usage:
     python tools/monitor.py --reset      # restart the reader first, then watch
     python tools/monitor.py --seconds 10 # stop after 10 seconds
     python tools/monitor.py --port COM3  # use a specific port
+    python tools/monitor.py --send "PICTURE sleep /tome/images/x.bmp" --seconds 5
+                                         # send a command line, then watch the reply
 
 Finds the reader by its Espressif USB ID (303A), and reconnects if the port
 drops (for example while the reader restarts).
@@ -71,6 +73,8 @@ def main():
     parser.add_argument("--port", help="serial port, e.g. COM3 (default: find the reader)")
     parser.add_argument("--reset", action="store_true", help="restart the reader first")
     parser.add_argument("--seconds", type=float, help="stop after this many seconds")
+    parser.add_argument("--send", action="append", default=[],
+                        help="a line to send once connected (repeat for several)")
     args = parser.parse_args()
 
     name = args.port or find_port()
@@ -91,6 +95,10 @@ def main():
                 except serial.SerialException:
                     time.sleep(0.1)  # port is gone for now (restarting or unplugged)
                     continue
+                for text in args.send:  # sent once, on the first connection
+                    port.write((text + "\n").encode("utf-8"))
+                    print(f"> {text}", flush=True)
+                args.send = []
             try:
                 line = port.readline()
             except serial.SerialException:

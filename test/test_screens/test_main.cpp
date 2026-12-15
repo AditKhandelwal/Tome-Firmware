@@ -15,6 +15,7 @@
 #include "AppsScreen.h"
 #include "DateTimeScreen.h"
 #include "FilesScreen.h"
+#include "PictureKind.h"
 #include "HomeScreen.h"
 #include "PlaceholderScreen.h"
 #include "QuickSettings.h"
@@ -101,6 +102,26 @@ void test_shortcuts_open_their_screens() {
     const Rect a = HomeScreen::shortcutArea(i);
     TEST_ASSERT_EQUAL(expected[i], HomeScreen::targetAt(middleX(a), middleY(a)));
   }
+}
+
+void test_home_draws_the_chosen_picture() {
+  SystemStatus status = monday930pm();
+  HomeScreen home(status);
+  Canvas canvas = portrait();
+  // The built-in picture is a drawing: it has white in its middle somewhere.
+  static uint8_t ink[tome::pictureBytes(tome::PictureKind::Home)];
+  memset(ink, 0xFF, sizeof(ink));
+  const tome::Bitmap allInk{432, 176, ink};
+  home.setPicture(&allInk);
+  home.draw(canvas);
+  for (int y = 196; y < 196 + 176; y += 7)
+    for (int x = 24; x < 24 + 432; x += 5) TEST_ASSERT_TRUE(canvas.isBlack(x, y));
+  home.setPicture(nullptr);  // back to the built-in one
+  home.draw(canvas);
+  bool anyWhite = false;
+  for (int y = 196; y < 196 + 176 && !anyWhite; ++y)
+    for (int x = 24; x < 24 + 432 && !anyWhite; ++x) anyWhite = !canvas.isBlack(x, y);
+  TEST_ASSERT_TRUE(anyWhite);
 }
 
 void test_card_and_tiles() {
@@ -819,6 +840,7 @@ int main() {
   UNITY_BEGIN();
   RUN_TEST(test_shortcuts_open_their_screens);
   RUN_TEST(test_card_and_tiles);
+  RUN_TEST(test_home_draws_the_chosen_picture);
   RUN_TEST(test_clock_and_empty_space_do_nothing);
   RUN_TEST(test_tap_areas_fit_and_do_not_overlap);
   RUN_TEST(test_events_become_responses);

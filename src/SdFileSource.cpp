@@ -9,20 +9,22 @@
 
 namespace tome {
 
+FileSource::Status SdFileSource::mount() {
+  if (mounted_) return Status::Ok;
+  SDCardManager& sd = SDCardManager::getInstance();
+  const uint32_t start = millis();
+  mounted_ = sd.begin();
+  Serial.printf("SD mount %s in %lu ms (error %d)\n", mounted_ ? "ok" : "FAILED",
+                static_cast<unsigned long>(millis() - start), static_cast<int>(sd.startupError()));
+  if (mounted_) return Status::Ok;
+  return sd.startupError() == SDCardManager::StartupError::CardNotDetected ? Status::NoCard : Status::CardError;
+}
+
 FileSource::Status SdFileSource::list(const char* path, DirListing& out) {
   out.clear();
   SDCardManager& sd = SDCardManager::getInstance();
-
-  if (!mounted_) {
-    const uint32_t start = millis();
-    mounted_ = sd.begin();
-    Serial.printf("SD mount %s in %lu ms (error %d)\n", mounted_ ? "ok" : "FAILED",
-                  static_cast<unsigned long>(millis() - start), static_cast<int>(sd.startupError()));
-    if (!mounted_) {
-      return sd.startupError() == SDCardManager::StartupError::CardNotDetected ? Status::NoCard
-                                                                                 : Status::CardError;
-    }
-  }
+  const Status mounted = mount();
+  if (mounted != Status::Ok) return mounted;
 
   const uint32_t start = millis();
   FsFile dir = sd.open(path);

@@ -1,0 +1,41 @@
+[reset sent to COM3]
+[watching COM3, Ctrl+C to stop]
+[657]   Wait complete:  8279x4_PON (40 ms)
+[2020]   Wait complete:  8279x4_DRF (1363 ms)
+DRAW screen=0 full 1511 ms
+SETTINGS loaded: ok in 774 us (light on 50% 50% warm, sleep choice 3)
+Tome: ready in 2056 ms (started by USB reset, reason 11; clock ok, battery 100%)
+[4090]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=0 fast 563 ms
+[watching COM3, Ctrl+C to stop]
+> PICTURE home /tome/images/cover-home.bmp
+> PICTURE sleep /tome/images/cover-sleep.bmp
+[15644] [SD] SDMMC card mounted
+SD mount ok in 357 ms (error 0)
+ERR PICTURE home: File not found
+ERR PICTURE sleep: File not found
+[watching COM3, Ctrl+C to stop]
+> PICTURE home /tome/images/cover-home.bmp
+> PICTURE sleep /tome/images/cover-sleep.bmp
+[84739] [SD] SDMMC card mounted
+SD mount ok in 368 ms (error 0)
+ERR PICTURE home: File not found
+ERR PICTURE sleep: File not found
+[watching COM3, Ctrl+C to stop]
+> PICTURE sleep /cover-sleep.bmp
+PICTURES sleep <- /cover-sleep.bmp in 294 ms
+OK PICTURE sleep /cover-sleep.bmp
+[watching COM3, Ctrl+C to stop]
+> PICTURE home /cover-home.bmp
+PICTURES home <- /cover-home.bmp in 82 ms
+OK PICTURE home /cover-home.bmp
+PICTURES home loaded in 12 ms
+[116973]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=0 fast 565 ms
+[watching COM3, Ctrl+C to stop]
+> PICTURE home builtin
+EVENT Tap 4,11 -> screen 0
+PICTURES home <- built-in
+OK PICTURE home builtin
+DRAW screen=0 fast 564 ms
+DRAW screen=0 fast 564 ms

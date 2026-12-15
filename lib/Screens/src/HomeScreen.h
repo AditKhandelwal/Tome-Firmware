@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include "Bitmap.h"
 #include "Rect.h"
 #include "Screen.h"
 #include "SystemStatus.h"
@@ -34,8 +35,14 @@ class HomeScreen : public Screen {
   // The screen a tap at (x, y) opens, or -1 if the tap hits nothing.
   static int targetAt(int x, int y);
 
+  // The picture under the date (432 x 176): the one chosen in Settings, or
+  // nullptr for the built-in one. The bits must stay alive (main.cpp keeps
+  // them in PSRAM).
+  void setPicture(const Bitmap* picture) { picture_ = picture; }
+
  private:
   const SystemStatus& status_;  // owned by main.cpp; read when drawing
+  const Bitmap* picture_ = nullptr;
 };
 
 }  // namespace tome

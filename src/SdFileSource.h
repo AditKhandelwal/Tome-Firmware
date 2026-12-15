@@ -17,6 +17,10 @@ class SdFileSource : public FileSource {
  public:
   Status list(const char* path, DirListing& out) override;
 
+  // Mount the card if it isn't yet (Ok if it already is). Also used by the
+  // picture store to copy a picture from the card.
+  Status mount();
+
   // Stop the card before deep sleep: otherwise the bus pins keep feeding it
   // power while the reader sleeps. Safe to call when it was never mounted.
   void unmount();

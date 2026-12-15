@@ -112,7 +112,7 @@ void HomeScreen::draw(Canvas& canvas) {
   canvas.drawText(NotoSans30, afterClock + kAmPmGap, kClockBaseline, suffix);
   drawTextCentered(canvas, NotoSans26, centerX, kDateBaseline, date);
 
-  canvas.drawBitmap(images::HomeDefault, kMargin, kPictureTop);
+  canvas.drawBitmap(picture_ != nullptr ? *picture_ : images::HomeDefault, kMargin, kPictureTop);
 
   // Continue reading (placeholder until Flyleaf exists).
   const Rect card = bookCardArea();
