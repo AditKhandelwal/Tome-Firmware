@@ -46,6 +46,7 @@
 #include "Canvas.h"
 #include "DateTimeScreen.h"
 #include "FilesScreen.h"
+#include "FontTest.h"
 #include "HoldDetector.h"
 #include "HomeScreen.h"
 #include "IdleTimer.h"
@@ -224,7 +225,7 @@ void handleSerialLine(const char* line, tome::SystemStatus& reading) {
     } else {
       Serial.println("RTC NOTSET");
     }
-  } else if (strncmp(line, "PICTURE ", 8) == 0) {
+  } else if (strncmp(line, "PICTURE ", 8) == 0 || strncmp(line, "FONTTEST ", 9) == 0) {
     char command[kCommandMax] = {};
     strncpy(command, line, sizeof(command) - 1);
     if (xQueueSend(commandQueue, command, 0) != pdTRUE) Serial.println("ERR busy");
@@ -576,6 +577,18 @@ void setup() {
 // "PICTURE home|sleep /tome/images/x.bmp" or "PICTURE home|sleep builtin",
 // sent over serial (the I/O task passes it here). For testing the picture
 // store before the picker screen exists, and handy from the computer later.
+// While a FONTTEST page is on the screen, normal redraws (clock ticks) wait
+// until the next tap or button.
+bool holdScreen = false;
+
+void handleFontTest(const char* line) {
+  tome::Canvas canvas = makeCanvas();
+  if (!tome::runFontTest(line, canvas, sdFiles)) return;
+  display.displayBuffer(freeink::FreeInkDisplay::FULL_REFRESH);
+  holdScreen = true;
+  Serial.println("OK FONTTEST (tap or press a button to go back)");
+}
+
 void handlePictureCommand(const char* line) {
   char which[8] = "", path[kCommandMax] = "";
   if (sscanf(line, "PICTURE %7s %127s", which, path) != 2 ||
@@ -607,6 +620,10 @@ void loop() {
       continue;
     }
     idle.activity(millis());
+    if (holdScreen) {  // any input ends the font test page
+      holdScreen = false;
+      navigator.redrawCurrent();
+    }
     if (m.event.type == tome::EventType::ButtonLongPress && m.event.button == tome::Button::Power) {
       goToSleep("power button");
     }
@@ -634,9 +651,20 @@ void loop() {
   }
 
   char command[kCommandMax];
-  while (xQueueReceive(commandQueue, command, 0) == pdTRUE) handlePictureCommand(command);
+  while (xQueueReceive(commandQueue, command, 0) == pdTRUE) {
+    if (strncmp(command, "FONTTEST ", 9) == 0) {
+      handleFontTest(command);
+    } else {
+      handlePictureCommand(command);
+    }
+  }
 
-  refreshIfNeeded();
+
+  if (holdScreen) {
+    navigator.takeRefresh();  // drop redraws while the font test page is up
+  } else {
+    refreshIfNeeded();
+  }
   if (idle.expired(millis())) goToSleep("idle");
   delay(10);
 }

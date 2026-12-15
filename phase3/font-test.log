@@ -1,0 +1,33 @@
+[watching COM3, Ctrl+C to stop]
+> FONTTEST /tome/fonts/Literata.ttf 30 mono latin
+[11570] [SD] SDMMC card mounted
+SD mount ok in 379 ms (error 0)
+FONTTEST /tome/fonts/Literata.ttf (932 KB) 30 px mono latin
+FONTTEST open: 20 ms, 133 reads, 16089 bytes from the card
+FONTTEST page: 366 glyphs (0 missing), 15 lines; pass 1 3646 ms, pass 2 3615 ms; slowest glyph 34726 us
+FONTTEST card: 15090 reads, 1154 KB, 5910 ms in reads (all passes)
+FONTTEST memory used: internal 0 KB, PSRAM 23 KB (after open) / 0 KB, 59 KB (after page)
+OK FONTTEST (tap or press a button to go back)
+> FONTTEST /tome/fonts/Literata.ttf 30 aa latin
+FONTTEST /tome/fonts/Literata.ttf (932 KB) 30 px aa latin
+FONTTEST open: 19 ms, 133 reads, 16089 bytes from the card
+FONTTEST page: 366 glyphs (0 missing), 15 lines; pass 1 3399 ms, pass 2 3374 ms; slowest glyph 34436 us
+FONTTEST card: 15076 reads, 1152 KB, 5797 ms in reads (all passes)
+FONTTEST memory used: internal 0 KB, PSRAM 18 KB (after open) / 0 KB, 54 KB (after page)
+OK FONTTEST (tap or press a button to go back)
+> FONTTEST /tome/fonts/Literata.ttf 30 both latin
+[18560] [SD] SDMMC card mounted
+SD mount ok in 379 ms (error 0)
+FONTTEST /tome/fonts/Literata.ttf (932 KB) 30 px mono latin
+FONTTEST open: 20 ms, 133 reads, 16089 bytes from the card
+FONTTEST page: 215 glyphs (0 missing), 9 lines; pass 1 3653 ms, pass 2 3628 ms; slowest glyph 34688 us
+FONTTEST card: 20164 reads, 1764 KB, 9022 ms in reads (all passes)
+FONTTEST memory used: internal 0 KB, PSRAM 23 KB (after open) / 0 KB, 59 KB (after page)
+OK FONTTEST (tap or press a button to go back)
+> FONTTEST /tome/fonts/NotoSerifJP.ttf 30 aa jp
+FONTTEST /tome/fonts/NotoSerifJP.ttf (13256 KB) 30 px aa jp
+FONTTEST open: 134 ms, 67 reads, 276325 bytes from the card
+FONTTEST page: 89 glyphs (0 missing), 7 lines; pass 1 1977 ms, pass 2 1895 ms; slowest glyph 89518 us
+FONTTEST card: 20306 reads, 573 KB, 3830 ms in reads (all passes)
+FONTTEST memory used: internal 0 KB, PSRAM 276 KB (after open) / 0 KB, 422 KB (after page)
+OK FONTTEST (tap or press a button to go back)
