@@ -53,9 +53,11 @@
 #include "Navigator.h"
 #include "LightSettings.h"
 #include "PlaceholderScreen.h"
+#include "PicturePickerScreen.h"
 #include "PictureStore.h"
 #include "QuickSettings.h"
 #include "SdFileSource.h"
+#include "SdPictureLibrary.h"
 #include "Settings.h"
 #include "SettingsScreen.h"
 #include "SettingsStore.h"
@@ -362,6 +364,18 @@ tome::Bitmap homePicture{};
 void loadHomePicture() {
   home.setPicture(pictures.load(tome::PictureKind::Home, homeBits, homePicture) ? &homePicture : nullptr);
 }
+
+// The pickers (Settings > Home picture / Sleep picture). They share the
+// Files listing (Files re-reads its folder whenever it's opened) and the
+// sleep picture's buffer for previews (only used again when going to sleep,
+// which reloads it).
+void pictureChanged(tome::PictureKind kind) {
+  if (kind == tome::PictureKind::Home) loadHomePicture();
+}
+tome::SdPictureLibrary pictureLibrary(sdFiles, pictures, tome::HomeScreen::builtInPicture(), TOME_SLEEP_PICTURE,
+                                      pictureChanged);
+tome::PicturePickerScreen homePicker(status, tome::PictureKind::Home, pictureLibrary, fileListing);
+tome::PicturePickerScreen sleepPicker(status, tome::PictureKind::Sleep, pictureLibrary, fileListing);
 tome::PlaceholderScreen libraryScreen(status, "Library", "Flyleaf comes in Phase 3");
 tome::PlaceholderScreen kiokuScreen(status, "Kioku", "Flashcards come in Phase 4");
 tome::SettingsScreen settingsScreen(status, settings);
@@ -382,7 +396,7 @@ tome::QuickSettings quickSettings(status, settings.light);  // the pull-down ove
 // In ScreenIds order: screens[kFiles] is the Files screen, and so on.
 tome::Screen* const screenList[tome::screens::kCount] = {
     &home, &filesScreen, &libraryScreen, &kiokuScreen, &settingsScreen, &appsScreen, &dateTimeScreen,
-    &aboutScreen,
+    &aboutScreen, &homePicker, &sleepPicker,
 };
 tome::Navigator navigator(screenList, tome::screens::kCount, tome::screens::kHome);
 
@@ -498,6 +512,8 @@ void setup() {
   sleepBits = static_cast<uint8_t*>(heap_caps_malloc(tome::pictureBytes(tome::PictureKind::Sleep), MALLOC_CAP_SPIRAM));
   pictures.begin();
   loadHomePicture();
+  homePicker.setPreviewBuffer(sleepBits);  // big enough for either kind
+  sleepPicker.setPreviewBuffer(sleepBits);
 
   light.begin();
   if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT1) {  // woken by the Power button

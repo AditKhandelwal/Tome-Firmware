@@ -40,6 +40,10 @@ class DirListing {
   // Folders first, then names A-Z ignoring case.
   void sort();
 
+  // Drop every entry `keep` says no to, keeping the order (e.g. only the
+  // .bmp files, for the picture picker).
+  void keepOnly(bool (*keep)(const DirEntry&));
+
   int count() const { return count_; }
   int skipped() const { return skipped_; }
   int capacity() const { return capacity_; }

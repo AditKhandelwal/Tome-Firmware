@@ -1,0 +1,180 @@
+[watching COM3, Ctrl+C to stop]
+[57367]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast 563 ms
+[connection dropped, waiting for it to come back]
+EVENT Tap 328,602 -> screen 4
+[84890]   Wait complete:  8279x4_DRF (1363 ms)
+DRAW screen=4 full 1472 ms
+[86909] [SD] SDMMC card mounted
+SD mount ok in 412 ms (error 0)
+SD list /tome/images/sleep: 3 entries (0 not shown) in 3 ms
+EVENT Tap 86,366 -> screen 9
+[connection dropped, waiting for it to come back]
+DRAW screen=9 full 1470 ms
+PICTURES preview /tome/images/sleep/cover-sleep.bmp: ok in 116 ms
+EVENT Tap 56,265 -> screen 9
+[100240]   Wait complete:  8279x4_DRF (1363 ms)
+DRAW screen=9 full 1471 ms
+EVENT Tap 118,756 -> screen 9
+[103630]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=9 full 1470 ms
+PICTURES preview /tome/images/sleep/plain-sleep.bmp: ok in 112 ms
+EVENT Tap 77,338 -> screen 9
+[105323]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=9 full 1470 ms
+EVENT Tap 126,783 -> screen 9
+[107053]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=9 full 1471 ms
+PICTURES preview /tome/images/sleep/cover-sleep.bmp: ok in 116 ms
+EVENT Tap 95,269 -> screen 9
+[108793]   Wait complete:  8279x4_DRF (1364 ms)
+DRAW screen=9 full 1471 ms
+PICTURES sleep <- /tome/images/sleep/cover-sleep.bmp in 305 ms
+EVENT Tap 330,771 -> screen 4
+[113931]   Wait complete:  8279x4_DRF (1363 ms)
+DRAW screen=4 full 1471 ms
+SD list /tome/images/home: 1 entries (0 not shown) in 3 ms
+EVENT Tap 74,298 -> screen 8
+[115539]   Wait complete:  8279x4_DRF (1363 ms)
+DRAW screen=8 full 1471 ms
+PICTURES preview /tome/images/home/cover-home.bmp: ok in 28 ms
+EVENT Tap 73,263 -> screen 8
+[117102]   Wait complete:  8279x4_DRF (1363 ms)
+DRAW screen=8 full 1470 ms
+[117790]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=8 fast 564 ms
+EVENT Tap 117,768 -> screen 8
+[122729]   Wait complete:  8279x4_DRF (1363 ms)
+DRAW screen=8 full 1471 ms
+EVENT Tap 8,59 -> screen 4
+[126471]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=4 full 1470 ms
+SD list /tome/images/home: 1 entries (0 not shown) in 3 ms
+EVENT Tap 95,293 -> screen 8
+[127968]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=8 full 1471 ms
+EVENT Tap 53,187 -> screen 8
+[129493]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=8 full 1471 ms
+EVENT Tap 96,276 -> screen 8
+EVENT Tap 125,772 -> screen 8
+[131721]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=8 full 1471 ms
+PICTURES preview /tome/images/home/cover-home.bmp: ok in 27 ms
+EVENT Tap 96,267 -> screen 8
+[133284]   Wait complete:  8279x4_DRF (1363 ms)
+DRAW screen=8 full 1471 ms
+PICTURES home <- /tome/images/home/cover-home.bmp in 101 ms
+PICTURES home loaded in 16 ms
+EVENT Tap 381,783 -> screen 4
+[135159]   Wait complete:  8279x4_DRF (1363 ms)
+DRAW screen=4 full 1471 ms
+SD list /tome/images/sleep: 3 entries (0 not shown) in 3 ms
+EVENT Tap 119,356 -> screen 9
+[138499]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=9 full 1470 ms
+PICTURES preview /tome/images/sleep/plain-sleep.bmp: ok in 112 ms
+EVENT Tap 76,349 -> screen 9
+[141863]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=9 full 1471 ms
+EVENT Tap 127,766 -> screen 9
+[143353]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=9 full 1471 ms
+EVENT Tap 119,409 -> screen 9
+EVENT Tap 156,397 -> screen 9
+PICTURES preview /tome/images/sleep/plain-sleep.bmp: ok in 112 ms
+EVENT Tap 123,317 -> screen 9
+[146987]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=9 full 1471 ms
+PICTURES sleep <- /tome/images/sleep/plain-sleep.bmp in 373 ms
+EVENT Tap 315,772 -> screen 4
+[148863]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=4 full 1470 ms
+[I][FrontlightMgr] apply: brightness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+SLEEP (power button)
+PICTURES sleep loaded in 50 ms
+[152240]   Wait complete:  8279x4_DRF (1362 ms)
+[152315]   Wait complete:  8279x4 power-down (39 ms)
+[connection dropped, waiting for it to come back]
+tness=0 level=0 totalDuty=0 coolDuty=0 warmDuty=0 lit=0
+[I][FrontlightMgr] apply: brightness=50 level=127 totalDuty=325 coolDuty=162 warmDuty=163 lit=1
+[I][FrontlightMgr] apply: brightness=50 level=127 totalDuty=325 coolDuty=162 warmDuty=163 lit=1
+[719] [XTDET] NVS hw_calib/screenType: not set
+[838] [XTDET] bus probe VER=00 00 02 00 00 FLG=13 -> UltraChip
+[839] [XTDET] MTP[0x000..0x02F]: A5 A5 1F 00 25 25 3C 00 97 02 02 03 20 02 58 00 00 00 00 00 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 05 0A 0F 14 50 5F 64 7F
+[839] [XTDET] promoted SSD1677 -> UC8279 800x480 (LUT_VER=02)
+[1241]   Wait complete:  8279x4_PON (41 ms)
+[2603]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full 1510 ms
+SETTINGS loaded: ok in 795 us (light on 50% 50% warm, sleep choice 3)
+Tome: ready in 2639 ms (started by deep-sleep wake, reason 8; clock ok, battery 100%)
+[connection dropped, waiting for it to come back]
+EVENT Tap 344,577 -> screen 4
+[13225]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=4 full 1471 ms
+[13731] [SD] SDMMC card mounted
+SD mount ok in 369 ms (error 0)
+SD list /tome/images/sleep: 3 entries (0 not shown) in 3 ms
+EVENT Tap 187,371 -> screen 9
+[15190]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=9 full 1470 ms
+EVENT Tap 47,67 -> screen 4
+[17562]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=4 full 1471 ms
+SD list /tome/images/home: 1 entries (0 not shown) in 3 ms
+EVENT Tap 202,281 -> screen 8
+[19060]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=8 full 1470 ms
+EVENT Tap 276,210 -> screen 8
+[20584]   Wait complete:  8279x4_DRF (1361 ms)
+DRAW screen=8 full 1470 ms
+PICTURES home <- built-in
+EVENT Tap 380,752 -> screen 4
+[22262]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=4 full 1471 ms
+SD list /tome/images/sleep: 3 entries (0 not shown) in 3 ms
+EVENT Tap 185,373 -> screen 9
+[23911]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=9 full 1471 ms
+PICTURES preview /tome/images/sleep/cover-sleep.bmp: ok in 116 ms
+EVENT Tap 205,262 -> screen 9
+[25650]   Wait complete:  8279x4_DRF (1363 ms)
+DRAW screen=9 full 1471 ms
+EVENT Tap 468,756 -> screen 9
+PICTURES sleep <- /tome/images/sleep/cover-sleep.bmp in 288 ms
+EVENT Tap 398,779 -> screen 4
+[28221]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=4 full 1470 ms
+SD list /tome/images/sleep: 3 entries (0 not shown) in 3 ms
+EVENT Tap 249,375 -> screen 9
+[42551]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=9 full 1470 ms
+[55984]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=9 fast 563 ms
+[115337]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=9 fast 564 ms
+[175700]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=9 fast 564 ms
+[235053]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=9 fast 564 ms
+EVENT Press Home -> screen 0
+[290411]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=0 full 1470 ms
+EVENT Tap 345,605 -> screen 4
+[293864]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=4 full 1471 ms
+[295429]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=4 fast 564 ms
+SD list /tome/images/sleep: 3 entries (0 not shown) in 4 ms
+EVENT Tap 108,355 -> screen 9
+[317250]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=9 full 1471 ms
+PICTURES preview /tome/images/sleep/plain-sleep.bmp: ok in 112 ms
+EVENT Tap 102,361 -> screen 9
+[318944]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=9 full 1470 ms
+EVENT Tap 116,781 -> screen 9
+[345844]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=9 full 1470 ms
+[355797]   Wait complete:  8279x4_DRF (488 ms)
+DRAW screen=9 fast 565 ms

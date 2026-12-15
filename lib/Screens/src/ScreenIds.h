@@ -16,6 +16,8 @@ enum : ScreenId {
   kApps,
   kDateTime,  // Settings > Date and time
   kAbout,     // Settings > About
+  kHomePicker,   // Settings > Home picture
+  kSleepPicker,  // Settings > Sleep picture
   kCount,  // keep last: how many screens there are
 };
 

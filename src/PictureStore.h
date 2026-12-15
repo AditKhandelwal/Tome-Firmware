@@ -37,6 +37,15 @@ class PictureStore {
   // and point `out` at it. False if there's none (use the built-in).
   bool load(PictureKind kind, uint8_t* bits, Bitmap& out);
 
+  // The card file name (no folder) of the stored picture, "" if built-in.
+  void current(PictureKind kind, char* out, size_t size);
+
+  // For the picker, straight from the card (the card must be mounted):
+  // why sdPath can't be this kind's picture (nullptr = it can), and reading
+  // it for the preview.
+  static const char* problemOnCard(PictureKind kind, const char* sdPath);
+  static bool loadFromCard(PictureKind kind, const char* sdPath, uint8_t* bits, Bitmap& out);
+
  private:
   bool mounted_ = false;
 };

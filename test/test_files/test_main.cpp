@@ -124,6 +124,19 @@ void test_listing_cuts_long_names() {
   TEST_ASSERT_EQUAL(tome::DirEntry::kNameMax - 1, strlen(list.at(0).name));
 }
 
+void test_listing_keep_only() {
+  tome::DirEntry storage[8];
+  tome::DirListing l(storage, 8);
+  l.add("b.bmp", false, 1);
+  l.add("Folder", true, 0);
+  l.add("a.txt", false, 1);
+  l.add("c.BMP", false, 1);
+  l.keepOnly([](const tome::DirEntry& e) { return !e.isDir && tome::hasExtension(e.name, ".bmp"); });
+  TEST_ASSERT_EQUAL(2, l.count());
+  TEST_ASSERT_EQUAL_STRING("b.bmp", l.at(0).name);  // order kept
+  TEST_ASSERT_EQUAL_STRING("c.BMP", l.at(1).name);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_extension_ignores_case);
@@ -138,5 +151,6 @@ int main() {
   RUN_TEST(test_listing_sorts_folders_first_then_a_to_z);
   RUN_TEST(test_listing_full_counts_skipped);
   RUN_TEST(test_listing_cuts_long_names);
+  RUN_TEST(test_listing_keep_only);
   return UNITY_END();
 }

@@ -19,4 +19,10 @@ constexpr int pictureBytes(PictureKind kind) { return (pictureWidth(kind) + 7) /
 
 constexpr const char* pictureName(PictureKind kind) { return kind == PictureKind::Home ? "home" : "sleep"; }
 
+// Where each kind's pictures go on the SD card (user's choice, 2026-12-14:
+// one folder per kind, so each picker lists only pictures that fit).
+constexpr const char* pictureFolder(PictureKind kind) {
+  return kind == PictureKind::Home ? "/tome/images/home" : "/tome/images/sleep";
+}
+
 }  // namespace tome

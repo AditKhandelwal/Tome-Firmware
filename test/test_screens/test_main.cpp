@@ -15,6 +15,7 @@
 #include "AppsScreen.h"
 #include "DateTimeScreen.h"
 #include "FilesScreen.h"
+#include "PicturePickerScreen.h"
 #include "PictureKind.h"
 #include "HomeScreen.h"
 #include "PlaceholderScreen.h"
@@ -600,6 +601,155 @@ void test_settings_date_row_opens_the_page() {
   savePreview(canvas, "settings.pbm");
 }
 
+void test_settings_picture_rows_open_the_pickers() {
+  SystemStatus status = monday930pm();
+  tome::Settings settings;
+  tome::SettingsScreen screen(status, settings);
+  Rect row = tome::SettingsScreen::homePictureRowArea();
+  Response r = screen.onEvent(InputEvent::tap(middleX(row), middleY(row)));
+  TEST_ASSERT_EQUAL(Response::Kind::Open, r.kind);
+  TEST_ASSERT_EQUAL(screens::kHomePicker, r.target);
+  row = tome::SettingsScreen::sleepPictureRowArea();
+  r = screen.onEvent(InputEvent::tap(middleX(row), middleY(row)));
+  TEST_ASSERT_EQUAL(screens::kSleepPicker, r.target);
+}
+
+// --- Picture pickers ---
+
+// A made-up /tome/images: two good sleep pictures, one wrong size, one not
+// black and white.
+class FakePictures : public tome::PictureLibrary {
+ public:
+  tome::FileSource::Status status = tome::FileSource::Status::Ok;
+  char inUse[64] = "";
+  int uses = 0;
+  const char* failUse = nullptr;  // make use() fail with this
+
+  tome::FileSource::Status list(tome::PictureKind, tome::DirListing& out) override {
+    out.clear();
+    if (status != tome::FileSource::Status::Ok) return status;
+    out.add("wide.bmp", false, 9918);
+    out.add("cover.bmp", false, 48062);
+    out.add("photo.bmp", false, 400000);
+    out.add("moon.bmp", false, 48062);
+    out.sort();  // cover, moon, photo, wide
+    return status;
+  }
+  const char* problem(tome::PictureKind kind, const char* name) override {
+    if (strcmp(name, "photo.bmp") == 0) return "Not black and white";
+    const bool wide = strcmp(name, "wide.bmp") == 0;
+    return wide == (kind == tome::PictureKind::Home) ? nullptr : "Wrong size";
+  }
+  bool load(tome::PictureKind kind, const char*, uint8_t* bits, tome::Bitmap& out) override {
+    memset(bits, 0xAA, tome::pictureBytes(kind));  // stripes
+    out = tome::Bitmap{tome::pictureWidth(kind), tome::pictureHeight(kind), bits};
+    return true;
+  }
+  tome::Bitmap builtIn(tome::PictureKind kind) override {
+    static uint8_t blank[tome::pictureBytes(tome::PictureKind::Sleep)] = {};
+    return tome::Bitmap{tome::pictureWidth(kind), tome::pictureHeight(kind), blank};
+  }
+  const char* use(tome::PictureKind, const char* name) override {
+    if (failUse != nullptr) return failUse;
+    ++uses;
+    snprintf(inUse, sizeof(inUse), "%s", name);
+    return nullptr;
+  }
+  void useBuiltIn(tome::PictureKind) override { inUse[0] = '\0'; }
+  void current(tome::PictureKind, char* out, size_t size) override { snprintf(out, size, "%s", inUse); }
+};
+
+tome::DirEntry pictureStorage[16];
+uint8_t previewBits[tome::pictureBytes(tome::PictureKind::Sleep)];
+
+Response tapPickerRow(tome::PicturePickerScreen& p, int slot) {
+  const tome::ListLayout l = tome::PicturePickerScreen::layout(1);
+  return p.onEvent(InputEvent::tap(240, l.rowTop(slot) + 30));
+}
+Response tapRect(tome::Screen& s, const Rect& r) { return s.onEvent(InputEvent::tap(middleX(r), middleY(r))); }
+
+void test_picker_preview_and_use() {
+  SystemStatus status = monday930pm();
+  FakePictures pics;
+  tome::DirListing listing(pictureStorage, 16);
+  tome::PicturePickerScreen picker(status, tome::PictureKind::Sleep, pics, listing);
+  picker.setPreviewBuffer(previewBits);
+  picker.onEnter();
+  // Rows: Built-in, cover, moon, photo (not 1-bit), wide (wrong size).
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing, tapPickerRow(picker, 3).kind);
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing, tapPickerRow(picker, 4).kind);
+  TEST_ASSERT_FALSE(picker.previewing());
+
+  Canvas canvas = portrait();
+  picker.draw(canvas);
+  savePreview(canvas, "picker.pbm");
+
+  TEST_ASSERT_EQUAL(Response::Kind::Clean, tapPickerRow(picker, 2).kind);  // moon: preview, full refresh
+  TEST_ASSERT_TRUE(picker.previewing());
+  TEST_ASSERT_FALSE(picker.hasBackButton());  // the picture covers the title
+  picker.draw(canvas);
+  savePreview(canvas, "picker-preview.pbm");
+  TEST_ASSERT_EQUAL(Response::Kind::Clean, tapRect(picker, tome::PicturePickerScreen::cancelArea()).kind);
+  TEST_ASSERT_FALSE(picker.previewing());
+  TEST_ASSERT_EQUAL(0, pics.uses);
+
+  tapPickerRow(picker, 2);
+  TEST_ASSERT_EQUAL(Response::Kind::Back, tapRect(picker, tome::PicturePickerScreen::useArea()).kind);
+  TEST_ASSERT_EQUAL_STRING("moon.bmp", pics.inUse);
+
+  // Coming back: the list again, Back while previewing returns to the list.
+  picker.onEnter();
+  tapPickerRow(picker, 0);  // Built-in
+  TEST_ASSERT_TRUE(picker.handleBack());
+  TEST_ASSERT_FALSE(picker.previewing());
+  TEST_ASSERT_FALSE(picker.handleBack());  // on the list: Back leaves
+  tapPickerRow(picker, 0);
+  tapRect(picker, tome::PicturePickerScreen::useArea());
+  TEST_ASSERT_EQUAL_STRING("", pics.inUse);  // built-in again
+}
+
+void test_picker_use_can_fail() {
+  SystemStatus status = monday930pm();
+  FakePictures pics;
+  pics.failUse = "Copy failed";
+  tome::DirListing listing(pictureStorage, 16);
+  tome::PicturePickerScreen picker(status, tome::PictureKind::Home, pics, listing);
+  picker.setPreviewBuffer(previewBits);
+  picker.onEnter();
+  // Home: wide.bmp is the only usable one (row 4).
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing, tapPickerRow(picker, 1).kind);
+  tapPickerRow(picker, 4);
+  TEST_ASSERT_TRUE(picker.previewing());
+  Canvas canvas = portrait();
+  picker.draw(canvas);
+  savePreview(canvas, "picker-home-preview.pbm");
+  TEST_ASSERT_EQUAL(Response::Kind::Clean, tapRect(picker, tome::PicturePickerScreen::useArea()).kind);
+  TEST_ASSERT_FALSE(picker.previewing());
+  TEST_ASSERT_EQUAL_STRING("Copy failed", picker.message());
+  picker.draw(canvas);
+  savePreview(canvas, "picker-failed.pbm");
+}
+
+void test_picker_without_pictures() {
+  SystemStatus status = monday930pm();
+  FakePictures pics;
+  pics.status = tome::FileSource::Status::NotFound;
+  tome::DirListing listing(pictureStorage, 16);
+  tome::PicturePickerScreen picker(status, tome::PictureKind::Sleep, pics, listing);
+  picker.setPreviewBuffer(previewBits);
+  picker.onEnter();
+  TEST_ASSERT_EQUAL(Response::Kind::Clean, tapPickerRow(picker, 0).kind);  // Built-in still works
+  picker.handleBack();
+  Canvas canvas = portrait();
+  picker.draw(canvas);
+  savePreview(canvas, "picker-empty.pbm");
+  // Every message line fits.
+  const char* lines[] = {"Put one in to use your own.", "Put them in the folder above.",
+                         "From /tome/images/sleep", "From /tome/images/home",
+                         "Couldn't use it: Not black and white"};
+  for (const char* line : lines) TEST_ASSERT_TRUE(Canvas::textWidth(tome::fonts::NotoSans24Bold, line) <= 432);
+}
+
 // --- About ---
 
 tome::AboutInfo sampleAbout() {
@@ -881,5 +1031,9 @@ int main() {
   RUN_TEST(test_files_card_problems);
   RUN_TEST(test_files_display_path);
   RUN_TEST(test_files_draws);
+  RUN_TEST(test_settings_picture_rows_open_the_pickers);
+  RUN_TEST(test_picker_preview_and_use);
+  RUN_TEST(test_picker_use_can_fail);
+  RUN_TEST(test_picker_without_pictures);
   return UNITY_END();
 }

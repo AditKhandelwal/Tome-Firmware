@@ -36,6 +36,8 @@ class SettingsScreen : public Screen {
   static Rect sleepPlusArea();
   static Rect dateTimeRowArea();
   static Rect aboutRowArea();
+  static Rect homePictureRowArea();
+  static Rect sleepPictureRowArea();
 
  private:
   const SystemStatus& status_;

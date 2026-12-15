@@ -8,7 +8,7 @@ Usage:
     python tools/imageconvert.py PICTURE WIDTH NAME [--gamma G]
     python tools/imageconvert.py photo.png 240 TestPhoto --gamma 3
 
-For the SD card (Tome's picture pickers, /tome/images on the card):
+For the SD card (Tome's picture pickers: /tome/images/home and /tome/images/sleep):
     python tools/imageconvert.py PICTURE --for sleep|home --bmp OUT.bmp [--gamma G]
 makes a 1-bit BMP of exactly the right size (sleep 480 x 800, home 432 x 176):
 scaled to fill it, then cut from the middle. (Fit with white bars and choosing
@@ -121,7 +121,7 @@ def main():
             parser.error("--for and --bmp go together")
         img = convert(args.picture, 0, args.gamma, SIZES[args.target])
         img.save(args.bmp, "BMP")  # Pillow writes mode "1" as a 1-bit BMP
-        print(f"Wrote {args.bmp} ({img.size[0]} x {img.size[1]}, for {args.target}). Copy it to /tome/images on the card.")
+        print(f"Wrote {args.bmp} ({img.size[0]} x {img.size[1]}, for {args.target}). Copy it to /tome/images/{args.target} on the card.")
         return
     if args.width is None or args.name is None:
         parser.error("give WIDTH and NAME (or --for and --bmp)")

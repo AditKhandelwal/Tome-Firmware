@@ -39,6 +39,8 @@ class HomeScreen : public Screen {
   // nullptr for the built-in one. The bits must stay alive (main.cpp keeps
   // them in PSRAM).
   void setPicture(const Bitmap* picture) { picture_ = picture; }
+  // The built-in one (so the picker can preview it without a second copy).
+  static const Bitmap& builtInPicture();
 
  private:
   const SystemStatus& status_;  // owned by main.cpp; read when drawing

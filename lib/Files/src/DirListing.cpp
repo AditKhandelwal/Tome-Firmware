@@ -30,6 +30,16 @@ bool listedBefore(const DirEntry& a, const DirEntry& b) {
   }
 }
 
+void DirListing::keepOnly(bool (*keep)(const DirEntry&)) {
+  int kept = 0;
+  for (int i = 0; i < count_; ++i) {
+    if (!keep(entries_[i])) continue;
+    if (kept != i) entries_[kept] = entries_[i];
+    ++kept;
+  }
+  count_ = kept;
+}
+
 void DirListing::sort() { std::sort(entries_, entries_ + count_, listedBefore); }
 
 }  // namespace tome

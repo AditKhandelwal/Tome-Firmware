@@ -78,6 +78,8 @@ int HomeScreen::targetAt(int x, int y) {
   return -1;
 }
 
+const Bitmap& HomeScreen::builtInPicture() { return images::HomeDefault; }
+
 Response HomeScreen::onEvent(const InputEvent& event) {
   if (event.type != EventType::Tap) return Response::nothing();
   const int target = targetAt(event.x, event.y);
