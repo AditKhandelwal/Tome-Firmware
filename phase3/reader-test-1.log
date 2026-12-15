@@ -1,0 +1,311 @@
+EVENT Tap 4,54 -> screen 0 (0 ms)
+DRAW screen=0 full: drawing 27 ms, panel 1471 ms
+DRAW screen=0 fast: drawing 27 ms, panel 563 ms
+DRAW screen=0 fast: drawing 26 ms, panel 564 ms
+DRAW screen=0 fast: drawing 27 ms, panel 563 ms
+EVENT Tap 44,750 -> screen 2 (1 ms)
+DRAW screen=2 full: drawing 4 ms, panel 1471 ms
+DRAW screen=0 full: drawing 27 ms, panel 1510 ms
+READER font /tome/fonts/Literata.ttf 30 px opened in 20 ms (2796 cache slots)
+EVENT Tap 52,695 -> screen 2 (440 ms)
+DRAW screen=2 full: drawing 6 ms, panel 1471 ms
+READER open /tome/books/Shadow Slave Vol1 - Guiltythree.txt (788987 bytes) in 3 ms
+EVENT Tap 107,211 -> screen 10 (99 ms)
+READER at byte 0 of 788987; book reads 1 (5 ms); glyphs 44 hits 28 misses
+DRAW screen=10 full: drawing 7 ms, panel 1471 ms
+EVENT Tap 474,518 -> screen 10 (25 ms)
+READER at byte 86 of 788987; book reads 18 (12 ms); glyphs 545 hits 36 misses
+DRAW screen=10 fast: drawing 22 ms, panel 565 ms
+EVENT Tap 16,490 -> screen 10 (0 ms)
+READER at byte 86 of 788987; book reads 34 (13 ms); glyphs 897 hits 36 misses
+EVENT Tap 84,453 -> screen 10 (0 ms)
+READER at byte 86 of 788987; book reads 34 (13 ms); glyphs 897 hits 36 misses
+EVENT Tap 5,532 -> screen 10 (0 ms)
+READER at byte 86 of 788987; book reads 34 (13 ms); glyphs 897 hits 36 misses
+EVENT Tap 15,526 -> screen 10 (0 ms)
+READER at byte 86 of 788987; book reads 34 (13 ms); glyphs 897 hits 36 misses
+EVENT Tap 35,533 -> screen 10 (0 ms)
+READER at byte 86 of 788987; book reads 34 (13 ms); glyphs 897 hits 36 misses
+EVENT Tap 9,534 -> screen 10 (0 ms)
+READER at byte 86 of 788987; book reads 34 (13 ms); glyphs 897 hits 36 misses
+EVENT Tap 58,428 -> screen 10 (0 ms)
+READER at byte 86 of 788987; book reads 34 (13 ms); glyphs 897 hits 36 misses
+EVENT Tap 18,428 -> screen 10 (0 ms)
+READER at byte 86 of 788987; book reads 34 (13 ms); glyphs 897 hits 36 misses
+EVENT Tap 475,520 -> screen 10 (16 ms)
+READER at byte 454 of 788987; book reads 35 (19 ms); glyphs 1045 hits 39 misses
+DRAW screen=10 fast: drawing 10 ms, panel 565 ms
+EVENT Tap 475,531 -> screen 10 (17 ms)
+READER at byte 604 of 788987; book reads 52 (26 ms); glyphs 1255 hits 44 misses
+DRAW screen=10 fast: drawing 7 ms, panel 565 ms
+EVENT Tap 473,501 -> screen 10 (15 ms)
+READER at byte 701 of 788987; book reads 69 (33 ms); glyphs 1380 hits 48 misses
+DRAW screen=10 fast: drawing 6 ms, panel 565 ms
+EVENT Tap 475,506 -> screen 10 (13 ms)
+READER at byte 765 of 788987; book reads 86 (40 ms); glyphs 1520 hits 51 misses
+DRAW screen=10 fast: drawing 7 ms, panel 565 ms
+EVENT Tap 460,498 -> screen 10 (12 ms)
+READER at byte 871 of 788987; book reads 103 (47 ms); glyphs 1661 hits 53 misses
+DRAW screen=10 fast: drawing 5 ms, panel 565 ms
+EVENT Tap 466,505 -> screen 10 (7 ms)
+READER at byte 940 of 788987; book reads 120 (53 ms); glyphs 1798 hits 53 misses
+DRAW screen=10 fast: drawing 7 ms, panel 565 ms
+EVENT Tap 470,509 -> screen 10 (7 ms)
+READER at byte 1034 of 788987; book reads 137 (61 ms); glyphs 1928 hits 53 misses
+DRAW screen=10 fast: drawing 5 ms, panel 565 ms
+EVENT Tap 467,504 -> screen 10 (10 ms)
+READER at byte 1102 of 788987; book reads 154 (67 ms); glyphs 2059 hits 54 misses
+DRAW screen=10 fast: drawing 7 ms, panel 565 ms
+EVENT Tap 451,528 -> screen 10 (11 ms)
+READER at byte 1194 of 788987; book reads 171 (74 ms); glyphs 2204 hits 55 misses
+DRAW screen=10 fast: drawing 7 ms, panel 565 ms
+EVENT Tap 454,493 -> screen 10 (11 ms)
+READER at byte 1269 of 788987; book reads 188 (82 ms); glyphs 2354 hits 56 misses
+DRAW screen=10 fast: drawing 8 ms, panel 565 ms
+EVENT Tap 458,499 -> screen 10 (10 ms)
+READER at byte 1371 of 788987; book reads 205 (88 ms); glyphs 2511 hits 57 misses
+DRAW screen=10 fast: drawing 7 ms, panel 565 ms
+EVENT Tap 472,505 -> screen 10 (7 ms)
+READER at byte 1450 of 788987; book reads 222 (95 ms); glyphs 2662 hits 57 misses
+DRAW screen=10 fast: drawing 8 ms, panel 565 ms
+EVENT Tap 468,517 -> screen 10 (10 ms)
+READER at byte 1546 of 788987; book reads 239 (103 ms); glyphs 2800 hits 59 misses
+DRAW screen=10 fast: drawing 7 ms, panel 564 ms
+EVENT Tap 470,519 -> screen 10 (8 ms)
+READER at byte 1619 of 788987; book reads 256 (110 ms); glyphs 2942 hits 59 misses
+DRAW screen=10 fast: drawing 7 ms, panel 565 ms
+EVENT Tap 466,493 -> screen 10 (8 ms)
+READER at byte 1711 of 788987; book reads 273 (116 ms); glyphs 3098 hits 59 misses
+DRAW screen=10 fast: drawing 6 ms, panel 566 ms
+EVENT Tap 473,506 -> screen 10 (8 ms)
+READER at byte 1799 of 788987; book reads 290 (123 ms); glyphs 3228 hits 59 misses
+DRAW screen=10 fast: drawing 6 ms, panel 565 ms
+EVENT Tap 470,470 -> screen 10 (12 ms)
+READER at byte 1871 of 788987; book reads 307 (130 ms); glyphs 3371 hits 61 misses
+DRAW screen=10 fast: drawing 7 ms, panel 565 ms
+EVENT Tap 475,496 -> screen 10 (7 ms)
+READER at byte 1971 of 788987; book reads 324 (137 ms); glyphs 3526 hits 61 misses
+DRAW screen=10 fast: drawing 6 ms, panel 565 ms
+EVENT Tap 263,476 -> screen 2 (4 ms)
+DRAW screen=2 full: drawing 5 ms, panel 1472 ms
+READER open /tome/books/Shadow Slave Vol1 - Guiltythree.txt (788987 bytes) in 3 ms
+EVENT Tap 177,181 -> screen 10 (10 ms)
+READER at byte 0 of 788987; book reads 1 (5 ms); glyphs 3656 hits 61 misses
+DRAW screen=10 full: drawing 6 ms, panel 1472 ms
+EVENT Tap 452,518 -> screen 10 (8 ms)
+READER at byte 86 of 788987; book reads 18 (12 ms); glyphs 4165 hits 61 misses
+DRAW screen=10 fast: drawing 22 ms, panel 565 ms
+EVENT Tap 464,507 -> screen 10 (7 ms)
+READER at byte 454 of 788987; book reads 35 (19 ms); glyphs 4668 hits 61 misses
+EVENT Tap 461,486 -> screen 10 (7 ms)
+READER at byte 604 of 788987; book reads 36 (25 ms); glyphs 4749 hits 61 misses
+EVENT Tap 447,475 -> screen 10 (7 ms)
+READER at byte 701 of 788987; book reads 37 (32 ms); glyphs 4797 hits 61 misses
+DRAW screen=10 fast: drawing 5 ms, panel 565 ms
+EVENT Tap 443,477 -> screen 10 (7 ms)
+READER at byte 765 of 788987; book reads 54 (39 ms); glyphs 4940 hits 61 misses
+EVENT Tap 437,470 -> screen 10 (7 ms)
+READER at byte 871 of 788987; book reads 55 (45 ms); glyphs 4993 hits 61 misses
+DRAW screen=10 fast: drawing 5 ms, panel 565 ms
+EVENT Tap 441,456 -> screen 10 (7 ms)
+READER at byte 940 of 788987; book reads 72 (52 ms); glyphs 5130 hits 61 misses
+EVENT Tap 442,454 -> screen 10 (8 ms)
+READER at byte 1034 of 788987; book reads 73 (59 ms); glyphs 5182 hits 61 misses
+EVENT Tap 423,418 -> screen 10 (8 ms)
+READER at byte 1102 of 788987; book reads 74 (65 ms); glyphs 5262 hits 61 misses
+DRAW screen=10 fast: drawing 7 ms, panel 565 ms
+EVENT Press Right -> screen 10 (8 ms)
+READER at byte 1194 of 788987; book reads 91 (72 ms); glyphs 5408 hits 61 misses
+DRAW screen=10 fast: drawing 6 ms, panel 565 ms
+EVENT Press Right -> screen 10 (7 ms)
+READER at byte 1269 of 788987; book reads 108 (79 ms); glyphs 5559 hits 61 misses
+DRAW screen=10 fast: drawing 7 ms, panel 565 ms
+EVENT Press Right -> screen 10 (8 ms)
+READER at byte 1371 of 788987; book reads 125 (86 ms); glyphs 5717 hits 61 misses
+DRAW screen=10 fast: drawing 6 ms, panel 565 ms
+EVENT Press Right -> screen 10 (8 ms)
+READER at byte 1450 of 788987; book reads 142 (93 ms); glyphs 5868 hits 61 misses
+DRAW screen=10 fast: drawing 8 ms, panel 565 ms
+EVENT Press Right -> screen 10 (7 ms)
+READER at byte 1546 of 788987; book reads 159 (100 ms); glyphs 6008 hits 61 misses
+DRAW screen=10 fast: drawing 5 ms, panel 565 ms
+EVENT Press Right -> screen 10 (7 ms)
+READER at byte 1619 of 788987; book reads 176 (107 ms); glyphs 6150 hits 61 misses
+DRAW screen=10 fast: drawing 6 ms, panel 565 ms
+EVENT Swipe left -> screen 10 (7 ms)
+READER at byte 1711 of 788987; book reads 193 (114 ms); glyphs 6306 hits 61 misses
+DRAW screen=10 fast: drawing 7 ms, panel 565 ms
+EVENT Swipe left -> screen 10 (7 ms)
+READER at byte 1799 of 788987; book reads 210 (121 ms); glyphs 6436 hits 61 misses
+DRAW screen=10 fast: drawing 6 ms, panel 565 ms
+EVENT Swipe left -> screen 10 (7 ms)
+READER at byte 1871 of 788987; book reads 227 (127 ms); glyphs 6581 hits 61 misses
+DRAW screen=10 fast: drawing 8 ms, panel 565 ms
+EVENT Swipe left -> screen 10 (7 ms)
+READER at byte 1971 of 788987; book reads 244 (134 ms); glyphs 6736 hits 61 misses
+DRAW screen=10 fast: drawing 6 ms, panel 565 ms
+EVENT Swipe right -> screen 10 (0 ms)
+READER at byte 1971 of 788987; book reads 260 (135 ms); glyphs 6794 hits 61 misses
+EVENT Swipe left -> screen 10 (7 ms)
+READER at byte 2045 of 788987; book reads 261 (142 ms); glyphs 6879 hits 61 misses
+DRAW screen=10 full: drawing 7 ms, panel 1472 ms
+EVENT Swipe left -> screen 10 (8 ms)
+READER at byte 2137 of 788987; book reads 278 (149 ms); glyphs 6993 hits 61 misses
+DRAW screen=10 fast: drawing 5 ms, panel 565 ms
+EVENT Swipe left -> screen 10 (8 ms)
+READER at byte 2191 of 788987; book reads 295 (156 ms); glyphs 7101 hits 61 misses
+DRAW screen=10 fast: drawing 7 ms, panel 565 ms
+EVENT Swipe left -> screen 10 (8 ms)
+READER at byte 2277 of 788987; book reads 312 (163 ms); glyphs 7228 hits 61 misses
+DRAW screen=10 fast: drawing 5 ms, panel 565 ms
+EVENT Swipe left -> screen 10 (9 ms)
+READER at byte 2341 of 788987; book reads 329 (170 ms); glyphs 7350 hits 62 misses
+DRAW screen=10 fast: drawing 8 ms, panel 565 ms
+EVENT Swipe left -> screen 10 (8 ms)
+READER at byte 2432 of 788987; book reads 346 (177 ms); glyphs 7530 hits 62 misses
+DRAW screen=10 fast: drawing 7 ms, panel 566 ms
+EVENT Press Right -> screen 10 (8 ms)
+READER at byte 2543 of 788987; book reads 363 (184 ms); glyphs 7697 hits 62 misses
+DRAW screen=10 fast: drawing 7 ms, panel 565 ms
+EVENT Press Right -> screen 10 (8 ms)
+READER at byte 2626 of 788987; book reads 380 (192 ms); glyphs 7836 hits 62 misses
+DRAW screen=10 fast: drawing 7 ms, panel 565 ms
+EVENT Press Right -> screen 10 (8 ms)
+READER at byte 2714 of 788987; book reads 397 (199 ms); glyphs 7981 hits 62 misses
+EVENT Press Right -> screen 10 (7 ms)
+READER at byte 2791 of 788987; book reads 398 (206 ms); glyphs 8052 hits 62 misses
+DRAW screen=10 fast: drawing 6 ms, panel 565 ms
+EVENT Press Right -> screen 10 (8 ms)
+READER at byte 2870 of 788987; book reads 415 (213 ms); glyphs 8198 hits 62 misses
+DRAW screen=10 fast: drawing 8 ms, panel 564 ms
+EVENT Press Right -> screen 10 (8 ms)
+READER at byte 2967 of 788987; book reads 432 (221 ms); glyphs 8340 hits 62 misses
+EVENT Press Right -> screen 10 (8 ms)
+READER at byte 3036 of 788987; book reads 433 (227 ms); glyphs 8427 hits 62 misses
+DRAW screen=10 fast: drawing 8 ms, panel 565 ms
+EVENT Press Right -> screen 10 (7 ms)
+READER at byte 3133 of 788987; book reads 450 (234 ms); glyphs 8551 hits 62 misses
+EVENT Press Right -> screen 10 (8 ms)
+READER at byte 3192 of 788987; book reads 451 (241 ms); glyphs 8635 hits 62 misses
+DRAW screen=10 fast: drawing 7 ms, panel 565 ms
+EVENT Tap 371,510 -> screen 10 (8 ms)
+READER at byte 3282 of 788987; book reads 468 (248 ms); glyphs 8770 hits 62 misses
+DRAW screen=10 fast: drawing 5 ms, panel 566 ms
+EVENT Swipe left -> screen 10 (7 ms)
+READER at byte 3352 of 788987; book reads 485 (255 ms); glyphs 8896 hits 62 misses
+DRAW screen=10 fast: drawing 6 ms, panel 566 ms
+EVENT Swipe left -> screen 10 (7 ms)
+READER at byte 3435 of 788987; book reads 502 (261 ms); glyphs 9036 hits 62 misses
+EVENT Swipe left -> screen 10 (7 ms)
+READER at byte 3524 of 788987; book reads 503 (267 ms); glyphs 9082 hits 62 misses
+DRAW screen=10 fast: drawing 5 ms, panel 565 ms
+EVENT Swipe left -> screen 10 (7 ms)
+READER at byte 3586 of 788987; book reads 520 (274 ms); glyphs 9204 hits 62 misses
+DRAW screen=10 fast: drawing 7 ms, panel 565 ms
+EVENT Swipe left -> screen 10 (7 ms)
+READER at byte 3676 of 788987; book reads 537 (281 ms); glyphs 9336 hits 62 misses
+DRAW screen=10 full: drawing 5 ms, panel 1471 ms
+EVENT Tap 475,475 -> screen 10 (8 ms)
+READER at byte 3744 of 788987; book reads 554 (287 ms); glyphs 9727 hits 63 misses
+DRAW screen=10 fast: drawing 18 ms, panel 565 ms
+EVENT Swipe left -> screen 10 (18 ms)
+READER at byte 4054 of 788987; book reads 571 (293 ms); glyphs 10394 hits 66 misses
+DRAW screen=10 fast: drawing 21 ms, panel 565 ms
+EVENT Swipe right -> screen 10 (0 ms)
+READER at byte 4054 of 788987; book reads 587 (295 ms); glyphs 10732 hits 66 misses
+EVENT Swipe right -> screen 10 (0 ms)
+READER at byte 4054 of 788987; book reads 587 (295 ms); glyphs 10732 hits 66 misses
+EVENT Tap 470,486 -> screen 10 (14 ms)
+READER at byte 4410 of 788987; book reads 588 (300 ms); glyphs 11086 hits 69 misses
+DRAW screen=10 fast: drawing 20 ms, panel 565 ms
+EVENT Tap 470,459 -> screen 10 (8 ms)
+READER at byte 4747 of 788987; book reads 605 (308 ms); glyphs 11769 hits 69 misses
+DRAW screen=10 fast: drawing 19 ms, panel 565 ms
+EVENT Tap 475,440 -> screen 10 (8 ms)
+READER at byte 5089 of 788987; book reads 622 (315 ms); glyphs 12510 hits 69 misses
+DRAW screen=10 fast: drawing 22 ms, panel 565 ms
+EVENT Tap 428,454 -> screen 10 (11 ms)
+READER at byte 5487 of 788987; book reads 639 (322 ms); glyphs 13259 hits 70 misses
+DRAW screen=10 fast: drawing 20 ms, panel 565 ms
+EVENT Tap 427,455 -> screen 10 (8 ms)
+READER at byte 5825 of 788987; book reads 656 (330 ms); glyphs 13870 hits 70 misses
+DRAW screen=10 fast: drawing 17 ms, panel 565 ms
+EVENT Tap 443,446 -> screen 10 (8 ms)
+READER at byte 6115 of 788987; book reads 673 (337 ms); glyphs 14490 hits 70 misses
+DRAW screen=10 fast: drawing 19 ms, panel 565 ms
+EVENT Tap 468,435 -> screen 10 (8 ms)
+READER at byte 6434 of 788987; book reads 690 (344 ms); glyphs 15000 hits 70 misses
+DRAW screen=10 fast: drawing 12 ms, panel 565 ms
+EVENT Tap 463,504 -> screen 10 (9 ms)
+READER at byte 6635 of 788987; book reads 707 (351 ms); glyphs 15559 hits 71 misses
+DRAW screen=10 fast: drawing 19 ms, panel 566 ms
+EVENT Tap 475,487 -> screen 10 (8 ms)
+READER at byte 6966 of 788987; book reads 724 (358 ms); glyphs 16312 hits 71 misses
+DRAW screen=10 fast: drawing 24 ms, panel 565 ms
+EVENT Tap 471,479 -> screen 10 (8 ms)
+READER at byte 7366 of 788987; book reads 741 (366 ms); glyphs 17083 hits 71 misses
+DRAW screen=10 fast: drawing 20 ms, panel 565 ms
+EVENT Tap 466,475 -> screen 10 (7 ms)
+READER at byte 7708 of 788987; book reads 758 (373 ms); glyphs 17816 hits 71 misses
+DRAW screen=10 fast: drawing 21 ms, panel 565 ms
+EVENT Tap 469,466 -> screen 10 (7 ms)
+READER at byte 8088 of 788987; book reads 775 (379 ms); glyphs 18628 hits 71 misses
+DRAW screen=10 fast: drawing 23 ms, panel 565 ms
+EVENT Tap 473,443 -> screen 10 (7 ms)
+READER at byte 8495 of 788987; book reads 792 (386 ms); glyphs 19346 hits 71 misses
+DRAW screen=10 fast: drawing 18 ms, panel 565 ms
+EVENT Tap 429,462 -> screen 10 (8 ms)
+READER at byte 8792 of 788987; book reads 809 (393 ms); glyphs 20110 hits 71 misses
+DRAW screen=10 fast: drawing 25 ms, panel 565 ms
+EVENT Tap 458,460 -> screen 10 (8 ms)
+READER at byte 9218 of 788987; book reads 826 (401 ms); glyphs 20903 hits 71 misses
+DRAW screen=10 fast: drawing 20 ms, panel 565 ms
+EVENT Tap 450,447 -> screen 10 (8 ms)
+READER at byte 9564 of 788987; book reads 843 (407 ms); glyphs 21494 hits 71 misses
+DRAW screen=10 fast: drawing 16 ms, panel 565 ms
+EVENT Tap 453,448 -> screen 10 (8 ms)
+READER at byte 9819 of 788987; book reads 860 (415 ms); glyphs 22009 hits 71 misses
+DRAW screen=10 fast: drawing 15 ms, panel 565 ms
+EVENT Tap 450,449 -> screen 10 (8 ms)
+READER at byte 10073 of 788987; book reads 877 (422 ms); glyphs 22608 hits 71 misses
+DRAW screen=10 full: drawing 19 ms, panel 1472 ms
+EVENT Tap 456,448 -> screen 10 (8 ms)
+READER at byte 10401 of 788987; book reads 894 (430 ms); glyphs 23162 hits 71 misses
+EVENT Tap 453,444 -> screen 10 (8 ms)
+READER at byte 10645 of 788987; book reads 895 (436 ms); glyphs 23446 hits 71 misses
+EVENT Tap 467,457 -> screen 10 (9 ms)
+READER at byte 10903 of 788987; book reads 896 (443 ms); glyphs 23722 hits 71 misses
+DRAW screen=10 fast: drawing 16 ms, panel 564 ms
+EVENT Tap 446,447 -> screen 10 (8 ms)
+READER at byte 11166 of 788987; book reads 913 (450 ms); glyphs 24347 hits 71 misses
+DRAW screen=10 fast: drawing 20 ms, panel 565 ms
+EVENT Tap 464,435 -> screen 10 (11 ms)
+READER at byte 11508 of 788987; book reads 930 (458 ms); glyphs 24971 hits 72 misses
+DRAW screen=10 fast: drawing 17 ms, panel 565 ms
+EVENT Tap 475,433 -> screen 10 (7 ms)
+READER at byte 11805 of 788987; book reads 947 (465 ms); glyphs 25588 hits 72 misses
+DRAW screen=10 fast: drawing 18 ms, panel 565 ms
+EVENT Tap 475,418 -> screen 10 (8 ms)
+READER at byte 12121 of 788987; book reads 964 (471 ms); glyphs 26296 hits 72 misses
+DRAW screen=10 fast: drawing 21 ms, panel 565 ms
+EVENT Tap 452,468 -> screen 10 (7 ms)
+READER at byte 12490 of 788987; book reads 981 (478 ms); glyphs 27040 hits 72 misses
+DRAW screen=10 fast: drawing 21 ms, panel 565 ms
+EVENT Tap 452,465 -> screen 10 (8 ms)
+READER at byte 12847 of 788987; book reads 998 (486 ms); glyphs 27810 hits 72 misses
+DRAW screen=10 fast: drawing 21 ms, panel 565 ms
+EVENT Tap 458,459 -> screen 10 (8 ms)
+READER at byte 13238 of 788987; book reads 1015 (492 ms); glyphs 28574 hits 72 misses
+DRAW screen=10 fast: drawing 20 ms, panel 566 ms
+EVENT Tap 467,454 -> screen 10 (8 ms)
+READER at byte 13597 of 788987; book reads 1032 (500 ms); glyphs 29301 hits 72 misses
+DRAW screen=10 fast: drawing 19 ms, panel 566 ms
+EVENT Tap 444,458 -> screen 10 (7 ms)
+READER at byte 13939 of 788987; book reads 1049 (507 ms); glyphs 29934 hits 72 misses
+DRAW screen=10 fast: drawing 16 ms, panel 566 ms
+EVENT Tap 434,440 -> screen 10 (10 ms)
+READER at byte 14234 of 788987; book reads 1066 (514 ms); glyphs 30369 hits 74 misses
+DRAW screen=10 fast: drawing 11 ms, panel 565 ms
+EVENT Tap 242,397 -> screen 2 (25 ms)
+DRAW screen=2 full: drawing 6 ms, panel 1472 ms
+DRAW screen=2 fast: drawing 5 ms, panel 565 ms

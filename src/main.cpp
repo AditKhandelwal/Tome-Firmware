@@ -46,7 +46,15 @@
 #include "Canvas.h"
 #include "DateTimeScreen.h"
 #include "FilesScreen.h"
+#include "BitmapGlyphSource.h"
+#include "FileNames.h"
 #include "FontTest.h"
+#include "FtGlyphSource.h"
+#include "GlyphCache.h"
+#include "LibraryStub.h"
+#include "ReadingScreen.h"
+#include "SdByteReader.h"
+#include "fonts/NotoSerif32.h"
 #include "HoldDetector.h"
 #include "HomeScreen.h"
 #include "IdleTimer.h"
@@ -388,7 +396,57 @@ tome::SdPictureLibrary pictureLibrary(sdFiles, pictures, tome::HomeScreen::built
                                       pictureChanged);
 tome::PicturePickerScreen homePicker(status, tome::PictureKind::Home, pictureLibrary, fileListing);
 tome::PicturePickerScreen sleepPicker(status, tome::PictureKind::Sleep, pictureLibrary, fileListing);
-tome::PlaceholderScreen libraryScreen(status, "Library", "Flyleaf comes in Phase 3");
+// Flyleaf. The reader's font: the first time the Library is opened, a font
+// from /tome/fonts (Literata.ttf if it's there, else the first .ttf/.otf)
+// through FreeType, or the built-in serif (English only) if there's none.
+// Each has its own glyph cache in PSRAM, made in setup().
+constexpr char kFontsFolder[] = "/tome/fonts";
+constexpr int kReaderFontPx = 30;
+constexpr size_t kReaderCacheBytes = 1024 * 1024;
+constexpr size_t kFallbackCacheBytes = 128 * 1024;
+tome::FtGlyphSource readerFontSource;
+tome::BitmapGlyphSource fallbackFontSource(tome::fonts::NotoSerif32);
+tome::GlyphCache* readerGlyphs = nullptr;    // made in setup()
+tome::GlyphCache* fallbackGlyphs = nullptr;  // made in setup()
+char readerFontName[tome::DirEntry::kNameMax] = "";
+bool readerFontTried = false;
+
+bool isFontFile(const tome::DirEntry& e) {
+  return !e.isDir && (tome::hasExtension(e.name, ".ttf") || tome::hasExtension(e.name, ".otf"));
+}
+
+tome::GlyphCache* loadReaderFont(const char*& name) {
+  if (!readerFontTried) {
+    readerFontTried = true;
+    if (readerGlyphs != nullptr && sdFiles.list(kFontsFolder, fileListing) == tome::FileSource::Status::Ok) {
+      fileListing.keepOnly(isFontFile);
+      int pick = -1;
+      for (int i = 0; i < fileListing.count(); ++i) {
+        if (strcasecmp(fileListing.at(i).name, "Literata.ttf") == 0) pick = i;
+      }
+      if (pick < 0 && fileListing.count() > 0) pick = 0;
+      if (pick >= 0) {
+        char path[200];
+        snprintf(path, sizeof(path), "%s/%s", kFontsFolder, fileListing.at(pick).name);
+        const uint32_t start = millis();
+        if (readerFontSource.open(path, kReaderFontPx, 400, 50)) {
+          readerGlyphs->clear();  // slots sized for this font
+          snprintf(readerFontName, sizeof(readerFontName), "%s", fileListing.at(pick).name);
+          Serial.printf("READER font %s %d px opened in %lu ms (%d cache slots)\n", path, kReaderFontPx,
+                        static_cast<unsigned long>(millis() - start), readerGlyphs->slots());
+        }
+      }
+    }
+    if (readerFontName[0] == '\0') snprintf(readerFontName, sizeof(readerFontName), "built-in serif (English only)");
+  }
+  name = readerFontName;
+  return readerFontSource.isOpen() ? readerGlyphs : fallbackGlyphs;
+}
+
+tome::SdByteReader bookFile;
+tome::ReadingScreen readingScreen(status);
+tome::LibraryStub libraryScreen(status, sdFiles, fileListing, bookFile, readingScreen, tome::screens::kReading,
+                                loadReaderFont);
 tome::PlaceholderScreen kiokuScreen(status, "Kioku", "Flashcards come in Phase 4");
 tome::SettingsScreen settingsScreen(status, settings);
 tome::AppsScreen appsScreen(status);
@@ -408,7 +466,7 @@ tome::QuickSettings quickSettings(status, settings.light);  // the pull-down ove
 // In ScreenIds order: screens[kFiles] is the Files screen, and so on.
 tome::Screen* const screenList[tome::screens::kCount] = {
     &home, &filesScreen, &libraryScreen, &kiokuScreen, &settingsScreen, &appsScreen, &dateTimeScreen,
-    &aboutScreen, &homePicker, &sleepPicker,
+    &aboutScreen, &homePicker, &sleepPicker, &readingScreen,
 };
 tome::Navigator navigator(screenList, tome::screens::kCount, tome::screens::kHome);
 
@@ -431,12 +489,14 @@ void refreshIfNeeded() {
   if (refresh != tome::Refresh::None && navigator.current() == tome::screens::kAbout) updateAboutInfo();
   if (refresh == tome::Refresh::None) return;
   tome::Canvas canvas = makeCanvas();
+  const uint32_t drawStart = millis();
   navigator.draw(canvas);
+  const uint32_t drawMs = millis() - drawStart;
   const uint32_t start = millis();
   display.displayBuffer(refresh == tome::Refresh::Full ? freeink::FreeInkDisplay::FULL_REFRESH
                                                        : freeink::FreeInkDisplay::FAST_REFRESH);
-  Serial.printf("DRAW screen=%u %s %lu ms\n", navigator.current(),
-                refresh == tome::Refresh::Full ? "full" : "fast",
+  Serial.printf("DRAW screen=%u %s: drawing %lu ms, panel %lu ms\n", navigator.current(),
+                refresh == tome::Refresh::Full ? "full" : "fast", static_cast<unsigned long>(drawMs),
                 static_cast<unsigned long>(millis() - start));
 }
 
@@ -520,6 +580,14 @@ void setup() {
   } else {
     Serial.println("Files: no PSRAM for the listing");  // Files then shows every folder as empty
   }
+  // The reader's glyph caches (made once, kept for good).
+  if (auto* room = static_cast<uint8_t*>(heap_caps_malloc(kReaderCacheBytes, MALLOC_CAP_SPIRAM))) {
+    readerGlyphs = new tome::GlyphCache(readerFontSource, room, kReaderCacheBytes);
+  }
+  if (auto* room = static_cast<uint8_t*>(heap_caps_malloc(kFallbackCacheBytes, MALLOC_CAP_SPIRAM))) {
+    fallbackGlyphs = new tome::GlyphCache(fallbackFontSource, room, kFallbackCacheBytes);
+  }
+  if (readerGlyphs == nullptr || fallbackGlyphs == nullptr) Serial.println("Reader: no PSRAM for the glyph caches");
   homeBits = static_cast<uint8_t*>(heap_caps_malloc(tome::pictureBytes(tome::PictureKind::Home), MALLOC_CAP_SPIRAM));
   sleepBits = static_cast<uint8_t*>(heap_caps_malloc(tome::pictureBytes(tome::PictureKind::Sleep), MALLOC_CAP_SPIRAM));
   pictures.begin();
@@ -640,9 +708,19 @@ void loop() {
     }
     char text[40];
     tome::describe(m.event, text, sizeof(text));
+    const uint32_t handleStart = millis();
     navigator.handle(m.event);
-    Serial.printf("EVENT %s -> screen %u%s\n", text, navigator.current(),
-                  navigator.overlayOpen() ? " (quick settings)" : "");
+    Serial.printf("EVENT %s -> screen %u%s (%lu ms)\n", text, navigator.current(),
+                  navigator.overlayOpen() ? " (quick settings)" : "",
+                  static_cast<unsigned long>(millis() - handleStart));
+    if (navigator.current() == tome::screens::kReading) {
+      const tome::GlyphCache* cache = readerFontSource.isOpen() ? readerGlyphs : fallbackGlyphs;
+      const tome::GlyphCache::Stats g = cache ? cache->stats() : tome::GlyphCache::Stats{};
+      Serial.printf("READER at byte %lu of %lu; book reads %lu (%lu ms); glyphs %lu hits %lu misses\n",
+                    static_cast<unsigned long>(readingScreen.position()), static_cast<unsigned long>(bookFile.size()),
+                    static_cast<unsigned long>(bookFile.reads), static_cast<unsigned long>(bookFile.micros / 1000),
+                    static_cast<unsigned long>(g.hits), static_cast<unsigned long>(g.misses));
+    }
     if (settings.light != lightApplied) {
       // Light first, before the ~0.5 s redraw: you see the change right away.
       applyLight();
