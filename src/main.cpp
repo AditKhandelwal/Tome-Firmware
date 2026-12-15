@@ -469,7 +469,7 @@ tome::AboutScreen aboutScreen(status, aboutInfo);
 
 // Tome's version, set by hand (0.2 = Phase 2); the git commit comes from
 // tools/version.py at build time.
-constexpr char kVersion[] = "0.2";
+constexpr char kVersion[] = "0.3.4";  // 0.{phase}.{step}: Phase 3 (Flyleaf), step 4 done
 #ifndef TOME_COMMIT
 #define TOME_COMMIT "unknown"
 #endif
