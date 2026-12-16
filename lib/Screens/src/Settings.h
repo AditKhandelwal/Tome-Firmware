@@ -14,6 +14,7 @@
 #include <cstdint>
 
 #include "LightSettings.h"
+#include "ReadingSettings.h"
 #include "TextSettings.h"
 
 namespace tome {
@@ -21,6 +22,7 @@ namespace tome {
 struct Settings {
   LightSettings light;
   TextSettings text;  // the reading text (reading menu > Text)
+  ReadingSettings reading;  // the reading page (reading menu > Settings)
 
   // "Sleep after": an index into the choices below (not minutes), so -/+ just
   // move along the list. Default 2 = 5 minutes.
@@ -34,7 +36,8 @@ struct Settings {
   uint32_t sleepMs() const;
 
   bool operator==(const Settings& o) const {
-    return light == o.light && sleepChoice == o.sleepChoice && text == o.text;
+    return light == o.light && sleepChoice == o.sleepChoice && text == o.text &&
+           reading == o.reading;
   }
   bool operator!=(const Settings& o) const { return !(*this == o); }
 };

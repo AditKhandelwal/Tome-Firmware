@@ -109,6 +109,10 @@ bool anyBlack(const Canvas& c, int x0, int y0, int x1, int y1) {
 
 void test_first_page_draws_text_and_footer() {
   Fixture f;
+  ReadingSettings reading;
+  reading.footerChoice = ReadingSettings::kFooterTimePercent;
+  f.screen.setReadingSettings(&reading);
+  f.screen.onEnter();
   f.screen.draw(f.canvas);
   savePreview(f.canvas, "reading-1.pbm");
   TEST_ASSERT_GREATER_THAN(10, f.screen.page().lineCount);
@@ -300,6 +304,9 @@ void test_text_changes_keep_one_anchor_until_a_page_turn() {
   FakeFontLoader loader;
   loader.usual = &f.glyphs;
   f.screen.setTextSettings(&text, &loader);
+  StringBook book(std::string(kText) + kText);  // pages to spare after the last turn
+  f.screen.openBook(&book, "Twice", 0);
+  f.screen.onEnter();
   for (int i = 0; i < 3; ++i) f.screen.onEvent(InputEvent::press(Button::Right));
   const uint32_t at = f.screen.position();
   const uint32_t pageEnd = f.screen.page().next;
@@ -610,6 +617,99 @@ void test_bookmarks_in_chapters() {
   TEST_ASSERT_TRUE(f.screen.pageMarked());
 }
 
+namespace {
+struct SavingLoader : TextFontLoader {
+  int readingSaves = 0;
+  GlyphCache* loadTextFont(const TextSettings&) override { return nullptr; }
+  void readingChanged() override { ++readingSaves; }
+};
+void tapIn(Fixture& f, const ReadingMenu::Area& a) { f.screen.onEvent(InputEvent::tap(a.x + a.w / 2, a.y + a.h / 2)); }
+}  // namespace
+
+void test_settings_panel_footer_refresh_buttons_corner() {
+  Fixture f;
+  ReadingSettings reading;  // defaults: no footer
+  SavingLoader loader;
+  TextSettings text;
+  f.screen.setTextSettings(&text, &loader);
+  f.screen.setReadingSettings(&reading);
+  f.screen.onEnter();
+  f.screen.draw(f.canvas);
+  TEST_ASSERT_FALSE(anyBlack(f.canvas, 24, 772, 456, 800));  // no footer
+  const int linesWithout = f.screen.page().lineCount;
+
+  // Menu > Settings.
+  f.screen.onEvent(InputEvent::tap(240, 400));
+  tapIn(f, ReadingMenu::buttonArea(3));
+  TEST_ASSERT_TRUE(ReadingMenu::Panel::Settings == f.screen.menuPanel());
+  f.screen.draw(f.canvas);
+  savePreview(f.canvas, "reading-settings.pbm");
+  constexpr auto kSet = ReadingMenu::Panel::Settings;
+
+  // Footer: Time + %. The text loses its room at the bottom; same first page.
+  tapIn(f, ReadingMenu::choiceArea(0, 2, ReadingSettings::kFooterChoices, kSet));
+  TEST_ASSERT_EQUAL(ReadingSettings::kFooterTimePercent, reading.footerChoice);
+  TEST_ASSERT_EQUAL(1, loader.readingSaves);
+  TEST_ASSERT_LESS_THAN(linesWithout, f.screen.page().lineCount);
+  TEST_ASSERT_EQUAL(0, f.screen.page().start);
+  // Refresh: - goes to every 10 pages.
+  tapIn(f, ReadingMenu::minusArea(1, kSet));
+  TEST_ASSERT_EQUAL(10, reading.refreshEvery());
+  // Next page: Left. Corner: Next page.
+  tapIn(f, ReadingMenu::choiceArea(2, 1, ReadingSettings::kNextButtonChoices, kSet));
+  tapIn(f, ReadingMenu::choiceArea(3, 1, ReadingSettings::kCornerChoices, kSet));
+  TEST_ASSERT_TRUE(reading.nextIsLeft());
+  TEST_ASSERT_FALSE(reading.cornerMarks());
+  TEST_ASSERT_EQUAL(4, loader.readingSaves);
+  // The same choice again changes nothing (and saves nothing).
+  tapIn(f, ReadingMenu::choiceArea(3, 1, ReadingSettings::kCornerChoices, kSet));
+  TEST_ASSERT_EQUAL(4, loader.readingSaves);
+  // Done, then close.
+  tapIn(f, ReadingMenu::doneArea(kSet));
+  TEST_ASSERT_TRUE(ReadingMenu::Panel::Main == f.screen.menuPanel());
+  f.screen.onEvent(InputEvent::tap(240, 400));
+  TEST_ASSERT_FALSE(f.screen.menuOpen());
+  f.screen.draw(f.canvas);
+  TEST_ASSERT_TRUE(anyBlack(f.canvas, 24, 772, 160, 800));  // the time is back
+
+  // Left turns forward now, Right back.
+  f.screen.onEvent(InputEvent::press(Button::Left));
+  const uint32_t second = f.screen.position();
+  TEST_ASSERT_GREATER_THAN(0, second);
+  f.screen.onEvent(InputEvent::press(Button::Right));
+  TEST_ASSERT_EQUAL(0, f.screen.position());
+  // The corner turns the page (no bookmark) even with a list set.
+  gMarks.clear();
+  f.screen.setBookmarks(&gMarks, nullptr);
+  f.screen.onEvent(InputEvent::tap(460, 20));
+  TEST_ASSERT_EQUAL(second, f.screen.position());
+  TEST_ASSERT_EQUAL(0, gMarks.count());
+  // Every 10 turns now asks for a full refresh (a long book: the sample 10 times).
+  std::string longText;
+  for (int i = 0; i < 10; ++i) longText += kText;
+  StringBook book(longText);
+  f.screen.openBook(&book, "Long", 0);
+  f.screen.onEnter();
+  for (int i = 1; i < 10; ++i) {
+    TEST_ASSERT_EQUAL(Response::Kind::Redraw, f.screen.onEvent(InputEvent::press(Button::Left)).kind);
+  }
+  TEST_ASSERT_EQUAL(Response::Kind::Clean, f.screen.onEvent(InputEvent::press(Button::Left)).kind);
+}
+
+void test_reading_settings_sanitize() {
+  ReadingSettings r;
+  r.footerChoice = 9;
+  r.refreshChoice = 9;
+  r.nextButtonChoice = 9;
+  r.cornerChoice = 9;
+  TEST_ASSERT_TRUE(sanitize(r));
+  TEST_ASSERT_TRUE(r == ReadingSettings{});
+  TEST_ASSERT_FALSE(sanitize(r));
+  r.refreshChoice = 4;
+  TEST_ASSERT_EQUAL(0, r.refreshEvery());
+  TEST_ASSERT_EQUAL_STRING("Chapters", ReadingSettings::refreshName(4));
+}
+
 void test_middle_tap_without_a_book_goes_back() {
   Fixture f;
   f.screen.openBook(nullptr, "", 0);
@@ -625,7 +725,7 @@ void test_every_20th_turn_asks_for_a_full_refresh() {
   StringBook book(longText);
   f.screen.openBook(&book, "Long", 0);
   f.screen.onEnter();
-  for (int i = 1; i < ReadingScreen::kFullRefreshEvery; ++i)
+  for (int i = 1; i < 20; ++i)  // the default: every 20
     TEST_ASSERT_EQUAL(Response::Kind::Redraw, f.screen.onEvent(InputEvent::press(Button::Right)).kind);
   TEST_ASSERT_EQUAL(Response::Kind::Clean, f.screen.onEvent(InputEvent::press(Button::Right)).kind);
   TEST_ASSERT_EQUAL(Response::Kind::Redraw, f.screen.onEvent(InputEvent::press(Button::Right)).kind);
@@ -753,6 +853,8 @@ int main() {
   RUN_TEST(test_contents_screen_from_the_menu);
   RUN_TEST(test_contents_greyed_out_for_txt);
   RUN_TEST(test_corner_tap_marks_and_unmarks_the_page);
+  RUN_TEST(test_settings_panel_footer_refresh_buttons_corner);
+  RUN_TEST(test_reading_settings_sanitize);
   RUN_TEST(test_without_bookmarks_the_corner_turns_the_page);
   RUN_TEST(test_bookmarks_screen_lists_jumps_and_deletes);
   RUN_TEST(test_bookmarks_in_chapters);

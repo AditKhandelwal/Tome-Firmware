@@ -22,6 +22,7 @@ bool sanitize(Settings& s) {
   if (s.light.warmth > 100) s.light.warmth = defaults.warmth;
   if (s.sleepChoice >= Settings::kSleepChoices) s.sleepChoice = Settings::kDefaultSleepChoice;
   sanitize(s.text);
+  sanitize(s.reading);
   return s != before;
 }
 

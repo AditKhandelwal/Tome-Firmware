@@ -42,6 +42,8 @@ constexpr int kTabTop = ReadingMenu::kTextPanelTop + 12;
 constexpr int kTabW = 124;
 constexpr int kTabH = 48;
 constexpr int kRowTop = ReadingMenu::kTextPanelTop + 72;
+constexpr int kSettingsRowTop = ReadingMenu::kSettingsPanelTop + 72;
+int rowTopOf(ReadingMenu::Panel panel) { return panel == ReadingMenu::Panel::Settings ? kSettingsRowTop : kRowTop; }
 constexpr int kRowHeight = 76;
 constexpr int kStepW = 64;  // the - / + buttons
 constexpr int kStepH = 56;
@@ -72,20 +74,21 @@ void drawChoice(Canvas& canvas, const ReadingMenu::Area& a, const char* label, b
 
 }  // namespace
 
-ReadingMenu::Area ReadingMenu::doneArea() { return {kWidth - 130, kTextPanelTop + 2, 130, 66}; }
+ReadingMenu::Area ReadingMenu::doneArea(Panel panel) { return {kWidth - 130, panelTop(panel) + 2, 130, 66}; }
 ReadingMenu::Area ReadingMenu::tabArea(int i) { return {kMargin + i * (kTabW + 8), kTabTop, kTabW, kTabH}; }
-ReadingMenu::Area ReadingMenu::minusArea(int row) {
-  return {kControlLeft, kRowTop + row * kRowHeight + (kRowHeight - kStepH) / 2, kStepW, kStepH};
+ReadingMenu::Area ReadingMenu::minusArea(int row, Panel panel) {
+  return {kControlLeft, rowTopOf(panel) + row * kRowHeight + (kRowHeight - kStepH) / 2, kStepW, kStepH};
 }
-ReadingMenu::Area ReadingMenu::choiceArea(int row, int i, int count) {
-  // The Margins row starts sooner ("Margins" is a short name): its words are long.
-  const int left = row == 2 ? 124 : kControlLeft;
+ReadingMenu::Area ReadingMenu::choiceArea(int row, int i, int count, Panel panel) {
+  // Rows with a short name and long words start sooner: Margins, Footer.
+  const bool wide = panel == Panel::Settings ? row == 0 : row == 2;
+  const int left = wide ? 124 : kControlLeft;
   const int gap = 8;
   const int w = (kWidth - kMargin - left - (count - 1) * gap) / count;
-  return {left + i * (w + gap), kRowTop + row * kRowHeight + (kRowHeight - kStepH) / 2, w, kStepH};
+  return {left + i * (w + gap), rowTopOf(panel) + row * kRowHeight + (kRowHeight - kStepH) / 2, w, kStepH};
 }
-ReadingMenu::Area ReadingMenu::plusArea(int row) {
-  return {kWidth - kMargin - kStepW, kRowTop + row * kRowHeight + (kRowHeight - kStepH) / 2, kStepW, kStepH};
+ReadingMenu::Area ReadingMenu::plusArea(int row, Panel panel) {
+  return {kWidth - kMargin - kStepW, rowTopOf(panel) + row * kRowHeight + (kRowHeight - kStepH) / 2, kStepW, kStepH};
 }
 
 ReadingMenu::Area ReadingMenu::buttonArea(int i) {
@@ -117,6 +120,10 @@ void ReadingMenu::draw(Canvas& canvas, const SystemStatus& status, const Info& i
                   info.chapter);
   }
 
+  if (panel == Panel::Settings) {
+    drawSettingsPanel(canvas, info);
+    return;
+  }
   if (panel != Panel::Main) {
     drawTabsPanel(canvas, info, panel);
     return;
@@ -134,6 +141,43 @@ void ReadingMenu::draw(Canvas& canvas, const SystemStatus& status, const Info& i
     drawTextCentered(canvas, fonts::NotoSans22Bold, a.x + a.w / 2, a.y + 78, kOptions[i].label);
     // Greyed out (dashed, Tome's "not here"): Contents for a book without one (.txt).
     if (i == 0 && !info.hasContents) canvas.drawDashedRect(a.x + 1, a.y + 2, a.w - 2, a.h - 6, 2);
+  }
+}
+
+// Settings: a heading + "Done", then Footer, Refresh, Next page, Corner.
+void ReadingMenu::drawSettingsPanel(Canvas& canvas, const Info& info) {
+  const ReadingSettings& r = info.reading;
+  constexpr Panel kPanel = Panel::Settings;
+  canvas.fillRect(0, kSettingsPanelTop, kWidth, kHeight - kSettingsPanelTop, false);
+  canvas.fillRect(0, kSettingsPanelTop, kWidth, 2);
+  canvas.drawText(fonts::NotoSans22Bold, kMargin, kTabTop - kTextPanelTop + kSettingsPanelTop + 34, "Reading settings");
+  drawTextRight(canvas, fonts::NotoSans24, kWidth - kMargin, kTabTop - kTextPanelTop + kSettingsPanelTop + 34, "Done");
+
+  auto name = [&canvas](int row, const char* text) {
+    canvas.drawText(fonts::NotoSans24, kMargin, choiceArea(row, 0, 1, kPanel).y + kStepH / 2 + 9, text);
+  };
+  name(0, "Footer");
+  for (int i = 0; i < ReadingSettings::kFooterChoices; ++i) {
+    drawChoice(canvas, choiceArea(0, i, ReadingSettings::kFooterChoices, kPanel), ReadingSettings::footerName(i),
+               r.footerChoice == i);
+  }
+  // Full refresh: - every N pages +
+  const Area minus = minusArea(1, kPanel), plus = plusArea(1, kPanel);
+  const int baseline = minus.y + minus.h / 2 + 9;
+  name(1, "Refresh");
+  drawStep(canvas, minus, false, r.refreshChoice > 0);
+  drawStep(canvas, plus, true, r.refreshChoice + 1 < ReadingSettings::kRefreshChoices);
+  drawTextCentered(canvas, fonts::NotoSans24, (minus.x + minus.w + plus.x) / 2, baseline,
+                   ReadingSettings::refreshName(r.refreshChoice));
+  name(2, "Next page");
+  for (int i = 0; i < ReadingSettings::kNextButtonChoices; ++i) {
+    drawChoice(canvas, choiceArea(2, i, ReadingSettings::kNextButtonChoices, kPanel),
+               ReadingSettings::nextButtonName(i), r.nextButtonChoice == i);
+  }
+  name(3, "Corner");
+  for (int i = 0; i < ReadingSettings::kCornerChoices; ++i) {
+    drawChoice(canvas, choiceArea(3, i, ReadingSettings::kCornerChoices, kPanel), ReadingSettings::cornerName(i),
+               r.cornerChoice == i);
   }
 }
 
@@ -185,7 +229,27 @@ ReadingMenu::Tap ReadingMenu::tap(int x, int y, bool hasChapter, Panel panel, bo
     if (buttonArea(0).contains(x, y)) return {Action::OpenContents};
     if (buttonArea(1).contains(x, y)) return {Action::OpenLayout};
     if (buttonArea(2).contains(x, y)) return {Action::OpenBookmarks};
-    return {};  // the other options come in later pieces
+    if (buttonArea(3).contains(x, y)) return {Action::OpenSettings};
+    return {};
+  }
+  if (panel == Panel::Settings) {
+    constexpr Panel kPanel = Panel::Settings;
+    if (y < kSettingsPanelTop) return {Action::Close};
+    if (doneArea(kPanel).contains(x, y)) return {Action::Done};
+    for (int i = 0; i < ReadingSettings::kFooterChoices; ++i) {
+      if (choiceArea(0, i, ReadingSettings::kFooterChoices, kPanel).contains(x, y)) return {Action::SetFooter, i};
+    }
+    if (minusArea(1, kPanel).contains(x, y)) return {Action::RefreshDown};
+    if (plusArea(1, kPanel).contains(x, y)) return {Action::RefreshUp};
+    for (int i = 0; i < ReadingSettings::kNextButtonChoices; ++i) {
+      if (choiceArea(2, i, ReadingSettings::kNextButtonChoices, kPanel).contains(x, y)) {
+        return {Action::SetNextButton, i};
+      }
+    }
+    for (int i = 0; i < ReadingSettings::kCornerChoices; ++i) {
+      if (choiceArea(3, i, ReadingSettings::kCornerChoices, kPanel).contains(x, y)) return {Action::SetCorner, i};
+    }
+    return {};
   }
   if (y < kTextPanelTop) return {Action::Close};
   if (doneArea().contains(x, y)) return {Action::Done};

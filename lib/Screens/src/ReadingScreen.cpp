@@ -21,7 +21,12 @@ constexpr int kScreenHeight = 800;
 }  // namespace
 
 ReadingScreen::ReadingScreen(const SystemStatus& status)
-    : status_(status), pager_(kScreenWidth - 2 * kMarginX, kScreenHeight - kTextTop - kFooterHeight) {}
+    : status_(status), pager_(kScreenWidth - 2 * kMarginX, kScreenHeight - kTextTop - kBottomMargin) {}
+
+// With the footer off the text runs on into its room.
+int ReadingScreen::textHeight() const {
+  return kScreenHeight - kTextTop - (reading().footerShown() ? kFooterHeight : kBottomMargin);
+}
 
 void ReadingScreen::setGlyphs(GlyphCache* glyphs) {
   startAt_ = position();  // lay out again (in the new font) from the same place
@@ -65,7 +70,7 @@ void ReadingScreen::openPager() {
     indent = m != nullptr ? m->metrics.advance * 6 / 5 : 0;  // ~1 em
   }
   const int lineHeight = glyphs_->lineHeight();
-  pager_.setSize(kScreenWidth - 2 * marginX(), kScreenHeight - kTextTop - kFooterHeight);
+  pager_.setSize(kScreenWidth - 2 * marginX(), textHeight());
   pager_.setSpacing(spacing, gap ? lineHeight * spacing / 200 : 0);  // a gap of half a line
   pager_.setParagraphIndent(indent);
   readFailed_ = !pager_.open(*glyphs_, *book_, startAt_);
@@ -96,7 +101,8 @@ Response ReadingScreen::turn(bool forward) {
     anchored_ = wasAnchored;  // the start or end of the book: didn't move
     return Response::nothing();
   }
-  if (++turnsSinceFull_ >= kFullRefreshEvery) {
+  const int every = reading().refreshEvery();  // 0: only at chapters
+  if (every > 0 && ++turnsSinceFull_ >= every) {
     turnsSinceFull_ = 0;
     return Response::clean();
   }
@@ -286,14 +292,39 @@ Response ReadingScreen::changeText(const ReadingMenu::Tap& tap) {
   } else if (loader_ != nullptr) {
     loader_->textChanged(next);  // only the layout: no new font, but save the choice
   }
-  if (glyphs != nullptr) {
-    if (!anchored_ && laidOut_) {  // the first change since a page turn: fix the anchor
-      anchor_ = pager_.position();
-      anchored_ = true;
-    }
-    setGlyphs(glyphs);  // lays out again from position(): the anchor
-    openPager();
+  if (glyphs != nullptr) relayout(glyphs);
+  return Response::redraw();
+}
+
+// Lays the page out again (new font, margins, footer...) from the anchor.
+void ReadingScreen::relayout(GlyphCache* glyphs) {
+  if (!anchored_ && laidOut_) {  // the first change since a page turn: fix the anchor
+    anchor_ = pager_.position();
+    anchored_ = true;
   }
+  setGlyphs(glyphs);  // lays out again from position(): the anchor
+  openPager();
+}
+
+// A Settings panel choice: change it, save it; the footer changes the text's room.
+Response ReadingScreen::changeReading(const ReadingMenu::Tap& tap) {
+  if (reading_ == nullptr) return Response::nothing();
+  ReadingSettings next = *reading_;
+  switch (tap.action) {
+    case ReadingMenu::Action::SetFooter: next.footerChoice = static_cast<uint8_t>(tap.value); break;
+    case ReadingMenu::Action::RefreshDown: if (next.refreshChoice > 0) --next.refreshChoice; break;
+    case ReadingMenu::Action::RefreshUp:
+      if (next.refreshChoice + 1 < ReadingSettings::kRefreshChoices) ++next.refreshChoice;
+      break;
+    case ReadingMenu::Action::SetNextButton: next.nextButtonChoice = static_cast<uint8_t>(tap.value); break;
+    case ReadingMenu::Action::SetCorner: next.cornerChoice = static_cast<uint8_t>(tap.value); break;
+    default: break;
+  }
+  if (next == *reading_) return Response::nothing();
+  const bool roomChanged = next.footerShown() != reading_->footerShown();
+  *reading_ = next;
+  if (loader_ != nullptr) loader_->readingChanged();
+  if (roomChanged && glyphs_ != nullptr && book_ != nullptr) relayout(glyphs_);
   return Response::redraw();
 }
 
@@ -305,6 +336,7 @@ ReadingMenu::Info ReadingScreen::menuInfo() const {
   if (text_ != nullptr) info.text = *text_;
   info.paragraphsApply = indentParagraphs_;  // EPUBs; a .txt keeps its own
   info.hasContents = hasContents();
+  info.reading = reading();
   return info;
 }
 
@@ -336,6 +368,15 @@ Response ReadingScreen::menuEvent(const InputEvent& event) {
           if (marks_ == nullptr) return Response::nothing();
           menuOpen_ = false;
           return Response::open(bookmarksId_);
+        case ReadingMenu::Action::OpenSettings:
+          panel_ = ReadingMenu::Panel::Settings;
+          return Response::redraw();
+        case ReadingMenu::Action::SetFooter:
+        case ReadingMenu::Action::RefreshDown:
+        case ReadingMenu::Action::RefreshUp:
+        case ReadingMenu::Action::SetNextButton:
+        case ReadingMenu::Action::SetCorner:
+          return changeReading(tap);
         case ReadingMenu::Action::OpenLayout:
         case ReadingMenu::Action::ShowFont:
           panel_ = ReadingMenu::Panel::Font;
@@ -362,11 +403,12 @@ Response ReadingScreen::onEvent(const InputEvent& event) {
   if (menuOpen_) return menuEvent(event);
   switch (event.type) {
     case EventType::ButtonPress:
-      if (event.button == Button::Right) return turn(true);
-      if (event.button == Button::Left) return turn(false);
+      if (event.button == Button::Right || event.button == Button::Left) {
+        return turn((event.button == Button::Right) != reading().nextIsLeft());  // Settings > Next page
+      }
       return Response::nothing();
     case EventType::Tap:
-      if (marks_ != nullptr && event.x >= kScreenWidth - kMarkCorner && event.y < kMarkCorner) {
+      if (marks_ != nullptr && reading().cornerMarks() && event.x >= kScreenWidth - kMarkCorner && event.y < kMarkCorner) {
         return toggleMark() ? Response::redraw() : Response::nothing();  // the ribbon corner
       }
       switch (zoneAt(event.x, kScreenWidth)) {
@@ -411,6 +453,8 @@ void ReadingScreen::drawLine(Canvas& canvas, const LineSpan& line, int baseline)
 
 void ReadingScreen::drawFooter(Canvas& canvas) {
   using fonts::NotoSans22Bold;
+  const ReadingSettings r = reading();
+  if (!r.footerShown()) return;
   const int baseline = canvas.height() - 18;
   char text[24];
   if (status_.timeValid) {
@@ -420,7 +464,7 @@ void ReadingScreen::drawFooter(Canvas& canvas) {
   } else {
     snprintf(text, sizeof(text), "--:--");
   }
-  canvas.drawText(NotoSans22Bold, kMarginX, baseline, text);
+  if (r.footerTime()) canvas.drawText(NotoSans22Bold, kMarginX, baseline, text);
 
   snprintf(text, sizeof(text), "%d%%", bookPercent());
   drawTextRight(canvas, NotoSans22Bold, canvas.width() - kMarginX, baseline, text);

@@ -506,6 +506,7 @@ class ReaderFontLoader : public tome::TextFontLoader {
     return readerGlyphs;
   }
   void textChanged(const tome::TextSettings&) override { saveSettingsNow("layout"); }
+  void readingChanged() override { saveSettingsNow("reading"); }
 };
 ReaderFontLoader readerFontLoader;
 
@@ -662,6 +663,7 @@ void setup() {
   if (auto* room = static_cast<uint8_t*>(heap_caps_malloc(tome::BookPager::kMemoryBytes, MALLOC_CAP_SPIRAM))) {
     readingScreen.setSectionMemory(room, tome::BookPager::kMemoryBytes);
     readingScreen.setTextSettings(&settings.text, &readerFontLoader);
+    readingScreen.setReadingSettings(&settings.reading);
     readingScreen.setContentsScreen(tome::screens::kContents);
     readingScreen.setBookmarks(bookshelf.marks(), &marksSaver);  // nullptr (no PSRAM): no bookmarks
     readingScreen.setBookmarksScreen(tome::screens::kBookmarks);

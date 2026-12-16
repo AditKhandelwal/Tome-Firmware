@@ -77,6 +77,9 @@ class TextFontLoader {
   // A change that needs no new font (spacing, paragraphs, margins): only to
   // save it.
   virtual void textChanged(const TextSettings&) {}
+  // The Settings panel changed something (footer, refresh, buttons, corner):
+  // only to save it.
+  virtual void readingChanged() {}
 };
 
 }  // namespace tome

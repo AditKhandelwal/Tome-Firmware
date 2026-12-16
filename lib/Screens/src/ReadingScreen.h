@@ -44,7 +44,7 @@ class ReadingScreen : public Screen {
   static constexpr int kMarginX = 24;
   static constexpr int kTextTop = 28;
   static constexpr int kFooterHeight = 52;
-  static constexpr int kFullRefreshEvery = 20;  // page turns
+  static constexpr int kBottomMargin = 20;  // under the text when the footer is off
 
   explicit ReadingScreen(const SystemStatus& status);
 
@@ -126,6 +126,10 @@ class ReadingScreen : public Screen {
     text_ = text;
     loader_ = loader;
   }
+  // The Settings panel changes `reading` (main.cpp's, saved through the
+  // loader's readingChanged). Without it: the defaults (no footer, a full
+  // refresh every 20 turns, Right = next, the corner marks).
+  void setReadingSettings(ReadingSettings* reading) { reading_ = reading; }
 
   bool isMenu() const override { return menuOpen_; }
   bool handleBack() override;
@@ -145,6 +149,10 @@ class ReadingScreen : public Screen {
   Response menuEvent(const InputEvent& event);
   ReadingMenu::Info menuInfo() const;
   Response changeText(const ReadingMenu::Tap& tap);
+  Response changeReading(const ReadingMenu::Tap& tap);
+  void relayout(GlyphCache* glyphs);
+  ReadingSettings reading() const { return reading_ != nullptr ? *reading_ : ReadingSettings{}; }
+  int textHeight() const;
   int marginX() const { return text_ != nullptr ? text_->marginPx() : kMarginX; }
   void openPager();
   void drawLine(Canvas& canvas, const LineSpan& line, int baseline);
@@ -177,6 +185,7 @@ class ReadingScreen : public Screen {
   uint32_t anchor_ = 0;
   TextSettings* text_ = nullptr;
   TextFontLoader* loader_ = nullptr;
+  ReadingSettings* reading_ = nullptr;
 };
 
 }  // namespace tome

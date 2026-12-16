@@ -16,6 +16,10 @@ constexpr char kTextWeight[] = "text_weight";
 constexpr char kTextSpacing[] = "text_spacing";
 constexpr char kTextParagraph[] = "text_para";
 constexpr char kTextMargin[] = "text_margin";
+constexpr char kReadFooter[] = "read_footer";
+constexpr char kReadRefresh[] = "read_refresh";
+constexpr char kReadButtons[] = "read_buttons";
+constexpr char kReadCorner[] = "read_corner";
 }  // namespace
 
 bool loadSettings(Settings& out) {
@@ -33,6 +37,10 @@ bool loadSettings(Settings& out) {
   out.text.spacingChoice = store.getUChar(kTextSpacing, out.text.spacingChoice);
   out.text.paragraphChoice = store.getUChar(kTextParagraph, out.text.paragraphChoice);
   out.text.marginChoice = store.getUChar(kTextMargin, out.text.marginChoice);
+  out.reading.footerChoice = store.getUChar(kReadFooter, out.reading.footerChoice);
+  out.reading.refreshChoice = store.getUChar(kReadRefresh, out.reading.refreshChoice);
+  out.reading.nextButtonChoice = store.getUChar(kReadButtons, out.reading.nextButtonChoice);
+  out.reading.cornerChoice = store.getUChar(kReadCorner, out.reading.cornerChoice);
   store.end();
   sanitize(out);
   return true;
@@ -52,6 +60,10 @@ bool saveSettings(const Settings& s) {
   ok = store.putUChar(kTextSpacing, s.text.spacingChoice) == 1 && ok;
   ok = store.putUChar(kTextParagraph, s.text.paragraphChoice) == 1 && ok;
   ok = store.putUChar(kTextMargin, s.text.marginChoice) == 1 && ok;
+  ok = store.putUChar(kReadFooter, s.reading.footerChoice) == 1 && ok;
+  ok = store.putUChar(kReadRefresh, s.reading.refreshChoice) == 1 && ok;
+  ok = store.putUChar(kReadButtons, s.reading.nextButtonChoice) == 1 && ok;
+  ok = store.putUChar(kReadCorner, s.reading.cornerChoice) == 1 && ok;
   store.end();
   return ok;
 }
