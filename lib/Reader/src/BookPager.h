@@ -38,6 +38,9 @@ class BookPager {
     capacity_ = capacity;
   }
 
+  // Paragraph first-line indent in px (see PageLayout). Set before open().
+  void setParagraphIndent(int px) { layout_.setParagraphIndent(px); }
+
   // Opens `book` at the page holding byte `position`, measured in `glyphs`.
   // Returns false if the book couldn't be read.
   bool open(GlyphCache& glyphs, ByteReader& book, uint32_t position);

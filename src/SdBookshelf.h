@@ -52,6 +52,10 @@ class SdBookshelf : public Bookshelf {
   // After a page turn: save the reader's position if it moved.
   void savePosition(uint32_t position);
 
+  // The reader now shows something else (a test command): stop saving
+  // positions into the current book until one is opened again.
+  void detach() { bookOpen_ = false; }
+
  private:
   bool openByName(const char* name);
   bool readState(const char* id, BookState& out);

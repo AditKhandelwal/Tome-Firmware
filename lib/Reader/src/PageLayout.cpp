@@ -1,5 +1,6 @@
 #include "PageLayout.h"
 
+#include "TextMarks.h"
 #include "Utf8.h"
 
 namespace tome {
@@ -66,6 +67,28 @@ int PageLayout::linesPerPage(const GlyphCache& glyphs) const {
   return lines;
 }
 
+// The indent for a line starting at book offset `at` (see setParagraphIndent).
+int PageLayout::indentFor(const TextSpan& text, uint32_t at) const {
+  if (indent_ <= 0 || at == 0) return 0;  // off, or the very start of the text
+  const uint8_t* b = text.bytes;
+  const uint32_t i = at - text.base;  // index in the span
+  if (i > 0 && b[i - 1] != '\n' && b[i - 1] != '\r') return 0;  // not a paragraph's first line
+  const uint8_t first = b[i];
+  if (first == '\n' || first == static_cast<uint8_t>(mark::kHeading) ||
+      first == static_cast<uint8_t>(mark::kSceneBreak)) {
+    return 0;  // an empty line, a heading, a scene break
+  }
+  if (i < 2) return indent_;  // the paragraph before isn't in memory: indent
+  if (b[i - 2] == '\n') return 0;  // after an empty line
+  // The paragraph before: is it a heading or a scene break?
+  uint32_t j = i - 2;
+  while (j > 0 && b[j - 1] != '\n') --j;
+  if (j == 0 && text.base != 0) return indent_;  // its start isn't in memory
+  const uint8_t before = b[j];
+  if (before == static_cast<uint8_t>(mark::kHeading) || before == static_cast<uint8_t>(mark::kSceneBreak)) return 0;
+  return indent_;
+}
+
 int PageLayout::advanceOf(GlyphCache& glyphs, uint32_t cp) {
   if (cp == '\t') cp = ' ';
   const GlyphCache::Entry* e = glyphs.find(cp);
@@ -95,7 +118,8 @@ bool PageLayout::layout(GlyphCache& glyphs, const TextSpan& text, uint32_t start
     size_t spacesFrom = 0;  // where the current run of spaces began
     bool inSpaces = false;
     uint32_t previous = 0;
-    int x = 0;
+    const int indent = indentFor(text, start + static_cast<uint32_t>(lineStart));
+    int x = indent;
     size_t lineEnd = length, nextStart = length;
     bool newline = false;
     bool hitTextEnd = true;
@@ -105,12 +129,20 @@ bool PageLayout::layout(GlyphCache& glyphs, const TextSpan& text, uint32_t start
       const uint32_t cp = nextCodepoint(p);
       const size_t after = reinterpret_cast<const uint8_t*>(p) - w;
 
-      if (cp == '\n' || cp == '\r') {
+      if (mark::endsLine(cp)) {
         lineEnd = inSpaces ? spacesFrom : pos;
         nextStart = (cp == '\r' && w[after] == '\n') ? after + 1 : after;
         newline = true;
         hitTextEnd = false;
         break;
+      }
+      if (mark::isInvisible(cp)) {
+        // A style mark: no width. After spaces it belongs to the next word
+        // ("a [b]bold": a break here keeps [b] with "bold").
+        if (inSpaces && pos > lineStart) haveBreak = true, breakEnd = spacesFrom, breakNext = pos;
+        inSpaces = false;
+        pos = after;
+        continue;
       }
       if (isSpace(cp)) {
         // Spaces never push a line over: they hang off its end.
@@ -144,7 +176,8 @@ bool PageLayout::layout(GlyphCache& glyphs, const TextSpan& text, uint32_t start
     }
     if (hitTextEnd) lineEnd = inSpaces ? spacesFrom : length;
 
-    page.lines[page.lineCount++] = {start + static_cast<uint32_t>(lineStart), start + static_cast<uint32_t>(lineEnd)};
+    page.lines[page.lineCount++] = {start + static_cast<uint32_t>(lineStart), start + static_cast<uint32_t>(lineEnd),
+                                    static_cast<int16_t>(indent)};
     // Wrapped lines drop the spaces they broke at; after a newline,
     // leading spaces (indentation) are kept.
     if (!newline) {

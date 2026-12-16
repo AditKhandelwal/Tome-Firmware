@@ -157,6 +157,16 @@ bool hasWord(const char* list, const char* word) {
 
 bool XmlReader::nameIs(const char* localName) const { return localEquals(name_, nameLength_, localName); }
 
+void XmlReader::localName(char* out, size_t outSize) const {
+  if (outSize == 0) return;
+  const char* local;
+  size_t length;
+  localPart(name_, nameLength_, &local, &length);
+  if (length >= outSize) length = outSize - 1;
+  memcpy(out, local, length);
+  out[length] = '\0';
+}
+
 XmlReader::Token XmlReader::next() {
   selfClosing_ = false;
   cdata_ = false;

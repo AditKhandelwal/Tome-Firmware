@@ -18,6 +18,10 @@ const GlyphCache::Entry* findOrFallback(GlyphCache& glyphs, uint32_t codepoint) 
   return entry ? entry : glyphs.find('?');
 }
 
+// Control characters (the reader's style marks, see lib/Reader TextMarks.h)
+// and soft hyphens are never drawn: without this they'd show as '?'.
+bool isInvisible(uint32_t codepoint) { return (codepoint < 0x20 && codepoint != '\t') || codepoint == 0xAD; }
+
 }  // namespace
 
 Canvas::Canvas(uint8_t* buffer, int physicalWidth, int physicalHeight, Rotation rotation)
@@ -154,7 +158,9 @@ void Canvas::drawPackedBits(const uint8_t* bits, int w, int h, int left, int top
 int Canvas::drawText(GlyphCache& glyphs, int x, int baselineY, const char* utf8) {
   int penX = x;
   const char* p = utf8;
-  while (const uint32_t codepoint = nextCodepoint(p)) {
+  while (uint32_t codepoint = nextCodepoint(p)) {
+    if (isInvisible(codepoint)) continue;
+    if (codepoint == '\t') codepoint = ' ';
     const GlyphCache::Entry* entry = findOrFallback(glyphs, codepoint);
     if (entry == nullptr) continue;  // font has no '?' either
     const GlyphMetrics& m = entry->metrics;
@@ -167,7 +173,9 @@ int Canvas::drawText(GlyphCache& glyphs, int x, int baselineY, const char* utf8)
 int Canvas::textWidth(GlyphCache& glyphs, const char* utf8) {
   int width = 0;
   const char* p = utf8;
-  while (const uint32_t codepoint = nextCodepoint(p)) {
+  while (uint32_t codepoint = nextCodepoint(p)) {
+    if (isInvisible(codepoint)) continue;
+    if (codepoint == '\t') codepoint = ' ';
     const GlyphCache::Entry* entry = findOrFallback(glyphs, codepoint);
     if (entry != nullptr) width += entry->metrics.advance;
   }

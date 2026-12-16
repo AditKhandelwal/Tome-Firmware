@@ -15,7 +15,10 @@
 //     never starts a line and opening brackets (「『 ...) never end one
 //     (the Japanese rule called kinsoku).
 //   - A word wider than the whole line is split between characters.
-//   - A newline ends the line (\n, \r\n or \r); an empty line stays empty.
+//   - A newline ends the line (\n, \r\n or \r, or the line-break mark);
+//     an empty line stays empty.
+//   - Marks (bold, italic, heading ... see TextMarks.h) and soft hyphens take
+//     no room.
 //   - A UTF-8 byte-order mark at the start of the file is skipped.
 //
 // It works on text already in memory (a section of the book, see
@@ -37,6 +40,7 @@ namespace tome {
 struct LineSpan {
   uint32_t start = 0;
   uint32_t end = 0;
+  int16_t indent = 0;  // px from the left edge (a paragraph's first line)
 };
 
 // Text in memory: `length` bytes that are the book's bytes from offset
@@ -70,11 +74,21 @@ class PageLayout {
 
   int linesPerPage(const GlyphCache& glyphs) const;
 
+  // First-line indent for paragraphs, in px (0 = none, as for .txt books).
+  // Not indented, as in printed books: the first paragraph of the text, and
+  // one right after a heading, a scene break or an empty line; headings and
+  // scene breaks themselves; lines after a line break.
+  void setParagraphIndent(int px) { indent_ = px; }
+  int paragraphIndent() const { return indent_; }
+
  private:
   static int advanceOf(GlyphCache& glyphs, uint32_t codepoint);
 
+  int indentFor(const TextSpan& text, uint32_t at) const;
+
   int width_;
   int height_;
+  int indent_ = 0;
 };
 
 // Line-breaking rules, exposed for tests.

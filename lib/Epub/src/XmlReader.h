@@ -38,6 +38,8 @@ class XmlReader {
   bool isEnd(const char* localName) const { return token_ == Token::EndTag && nameIs(localName); }
   bool nameIs(const char* localName) const;
   bool selfClosing() const { return selfClosing_; }  // <item ... />: no EndTag follows
+  // The current tag's local name ("dc:title" -> "title"), cut to fit.
+  void localName(char* out, size_t outSize) const;
 
   // An attribute of the current start tag, entities decoded, cut to fit
   // `out` (always '\0'-terminated). False if the tag has no such attribute.

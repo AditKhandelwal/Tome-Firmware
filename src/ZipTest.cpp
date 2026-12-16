@@ -6,6 +6,7 @@
 #include "SdByteReader.h"
 #include "Arena.h"
 #include "EpubInfo.h"
+#include "HtmlToText.h"
 #include "ZipArchive.h"
 
 namespace tome {
@@ -134,6 +135,95 @@ void runEpubInfo(const char* path, SdFileSource& card) {
   heap_caps_free(bookMem);
   heap_caps_free(scratchMem);
   file.close();
+}
+
+const uint8_t* loadEpubChapter(const char* line, uint32_t* length, char* title, size_t titleSize) {
+  // Kept between calls: the reading screen reads the converted text.
+  static uint8_t* text = nullptr;
+  if (text != nullptr) {
+    heap_caps_free(text);
+    text = nullptr;
+  }
+  int chapterNumber = -1, consumed = 0;
+  if (sscanf(line, "EPUBREAD %d %n", &chapterNumber, &consumed) != 1 || consumed == 0 || line[consumed] == '\0') {
+    Serial.println("ERR want: EPUBREAD <chapter> <path>");
+    return nullptr;
+  }
+  const char* path = line + consumed;
+  static SdByteReader file;
+  if (!file.open(path)) {
+    Serial.printf("ERR EPUBREAD: can't open %s\n", path);
+    return nullptr;
+  }
+  constexpr size_t kBookBytes = 256 * 1024, kScratchBytes = 256 * 1024;
+  auto* list = static_cast<uint8_t*>(heap_caps_malloc(kListBytes, MALLOC_CAP_SPIRAM));
+  auto* bookMem = static_cast<uint8_t*>(heap_caps_malloc(kBookBytes, MALLOC_CAP_SPIRAM));
+  auto* scratchMem = static_cast<uint8_t*>(heap_caps_malloc(kScratchBytes, MALLOC_CAP_SPIRAM));
+  uint8_t* html = nullptr;
+  ZipArchive zip;
+  static EpubInfo info;
+  Arena book(bookMem, kBookBytes), scratch(scratchMem, kScratchBytes);
+  if (list == nullptr || bookMem == nullptr || scratchMem == nullptr) {
+    Serial.println("ERR EPUBREAD: no PSRAM");
+  } else if (zip.open(file, list, kListBytes) != ZipArchive::Status::Ok ||
+             info.read(zip, book, scratch) != EpubInfo::Status::Ok) {
+    Serial.println("ERR EPUBREAD: can't read the book");
+  } else if (chapterNumber < 0 || chapterNumber >= info.chapterCount()) {
+    Serial.printf("ERR EPUBREAD: chapter 0-%d\n", info.chapterCount() - 1);
+  } else {
+    const int zipIndex = info.chapter(chapterNumber).zipIndex;
+    const uint32_t htmlSize = zip.entry(zipIndex).size;
+    html = static_cast<uint8_t*>(heap_caps_malloc(htmlSize + 1, MALLOC_CAP_SPIRAM));
+    const size_t room = convertedRoom(htmlSize);
+    text = static_cast<uint8_t*>(heap_caps_malloc(room, MALLOC_CAP_SPIRAM));
+    if (html == nullptr || text == nullptr) {
+      Serial.println("ERR EPUBREAD: no PSRAM for the chapter");
+    } else {
+      uint32_t t0 = micros();
+      const ZipArchive::Status zs = zip.extract(zipIndex, html, htmlSize);
+      const uint32_t unzipped = micros();
+      if (zs != ZipArchive::Status::Ok) {
+        Serial.printf("ERR EPUBREAD: chapter %s\n", ZipArchive::describe(zs));
+      } else {
+        scratch.reset();
+        const ConvertedText r = htmlToText(reinterpret_cast<const char*>(html), htmlSize,
+                                           reinterpret_cast<char*>(text), room, &scratch);
+        const uint32_t converted = micros();
+        int paragraphs = 0, marks = 0;
+        for (uint32_t i = 0; i < r.length; ++i) {
+          if (text[i] == '\n') ++paragraphs;
+          else if (text[i] < 0x20) ++marks;
+        }
+        Serial.printf("EPUBREAD ch %d %s: html %lu bytes -> text %lu bytes (%d paragraphs, %d marks, %d anchors%s%s); "
+                      "unzip %lu us, convert %lu us\n",
+                      chapterNumber, zip.name(zipIndex), static_cast<unsigned long>(htmlSize),
+                      static_cast<unsigned long>(r.length), paragraphs, marks, r.anchorCount,
+                      r.truncated ? ", CUT" : "", r.anchorsDropped ? ", anchors dropped" : "",
+                      static_cast<unsigned long>(unzipped - t0), static_cast<unsigned long>(converted - unzipped));
+        // The first 300 bytes, marks shown as <1> <2> ..., to check by eye.
+        char preview[400];
+        size_t n = 0;
+        for (uint32_t i = 0; i < r.length && i < 300 && n + 6 < sizeof(preview); ++i) {
+          if (text[i] < 0x20) n += snprintf(preview + n, sizeof(preview) - n, "<%u>", text[i]);
+          else preview[n++] = static_cast<char>(text[i]);
+        }
+        preview[n] = '\0';
+        Serial.printf("EPUBREAD text: %s\n", preview);
+        snprintf(title, titleSize, "%s", info.title());
+        *length = r.length;
+      }
+    }
+  }
+  heap_caps_free(html);
+  heap_caps_free(list);
+  heap_caps_free(bookMem);
+  heap_caps_free(scratchMem);
+  file.close();
+  if (*length == 0 && text != nullptr) {
+    heap_caps_free(text);
+    text = nullptr;
+  }
+  return text;
 }
 
 }  // namespace tome

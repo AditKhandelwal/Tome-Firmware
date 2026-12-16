@@ -1,5 +1,7 @@
 #include "ReadingScreen.h"
 
+#include "TextMarks.h"
+
 #include <cstdio>
 
 #include "Widgets.h"
@@ -38,6 +40,12 @@ void ReadingScreen::onEnter() {
 
 void ReadingScreen::openPager() {
   if (book_ == nullptr || glyphs_ == nullptr) return;
+  int indent = 0;
+  if (indentParagraphs_) {
+    const GlyphCache::Entry* m = glyphs_->find('M');
+    indent = m != nullptr ? m->metrics.advance * 6 / 5 : 0;  // ~1 em
+  }
+  pager_.setParagraphIndent(indent);
   readFailed_ = !pager_.open(*glyphs_, *book_, startAt_);
   laidOut_ = true;
 }
@@ -95,12 +103,17 @@ void ReadingScreen::drawLine(Canvas& canvas, const LineSpan& line, int baseline)
   size_t length = line.end - line.start;
   if (length >= sizeof(buffer)) length = sizeof(buffer) - 1;
   const uint8_t* from = text.bytes + (line.start - text.base);
+  if (length == 1 && from[0] == static_cast<uint8_t>(mark::kSceneBreak)) {  // <hr> in an EPUB
+    const char* stars = "*   *   *";
+    canvas.drawText(*glyphs_, (canvas.width() - Canvas::textWidth(*glyphs_, stars)) / 2, baseline, stars);
+    return;
+  }
   for (size_t i = 0; i < length; ++i) {
     const char c = static_cast<char>(from[i]);
     buffer[i] = c == '\t' ? ' ' : c;  // as the layout measured it
   }
   buffer[length] = '\0';
-  canvas.drawText(*glyphs_, kMarginX, baseline, buffer);
+  canvas.drawText(*glyphs_, kMarginX + line.indent, baseline, buffer);
 }
 
 void ReadingScreen::drawFooter(Canvas& canvas) {

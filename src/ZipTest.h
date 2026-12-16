@@ -19,4 +19,10 @@ void runZipTest(const char* path, SdFileSource& card);
 // contents and prints title, author, cover, chapters and contents, timed.
 void runEpubInfo(const char* path, SdFileSource& card);
 
+// EPUB step 6c: EPUBREAD <chapter> <path> unzips one chapter, converts its
+// HTML to marked text (logging the time and what came out) and returns it in
+// PSRAM for the reading screen. nullptr (reason logged) if it couldn't.
+// The text stays valid until the next call.
+const uint8_t* loadEpubChapter(const char* line, uint32_t* length, char* title, size_t titleSize);
+
 }  // namespace tome

@@ -148,6 +148,7 @@ bool SdBookshelf::openByName(const char* name) {
   rememberPercent();
 
   reader_.setGlyphs(loadFont_());
+  reader_.setIndentParagraphs(false);  // .txt: as the file has it
   reader_.openBook(&book_, currentTitle_, state_.position);
   bookOpen_ = true;
   Serial.printf("BOOK open %s (id %s, %lu bytes) at byte %lu in %lu ms\n", path, currentId_,

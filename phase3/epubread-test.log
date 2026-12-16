@@ -1,0 +1,22 @@
+[watching COM3, Ctrl+C to stop]
+> EPUBREAD 3 /tome/books/Shadow Slave Vol1 - Guiltythree.epub
+[87840] [SD] SDMMC card mounted
+SD mount ok in 411 ms (error 0)
+EPUBREAD ch 3 OEBPS/page-0.html: html 11793 bytes -> text 10532 bytes (92 paragraphs, 1 marks, 0 anchors); unzip 5438 us, convert 13686 us
+EPUBREAD text: <5>Chapter 1: Nightmare Begins<10>A frail-looking young man with pale skin and dark circles under his eyes was sitting on a rusty bench across from the police station. He was cradling a cup of coffee in his hands — not the cheap synthetic type slum rats like him had access to, but the real deal. This c
+SD list /tome/fonts: 2 entries (0 not shown) in 2 ms
+READER font /tome/fonts/Literata.ttf 30 px opened in 21 ms (2796 cache slots)
+OK EPUBREAD
+[89524]   Wait complete:  8279x4_DRF (1362 ms)
+DRAW screen=10 full: drawing 23 ms, panel 1470 ms
+[watching COM3, Ctrl+C to stop]
+> EPUBREAD 3 /tome/books/Shadow Slave Vol1 - Guiltythree.epub
+[9332] [SD] SDMMC card mounted
+SD mount ok in 412 ms (error 0)
+EPUBREAD ch 3 OEBPS/page-0.html: html 11793 bytes -> text 10532 bytes (92 paragraphs, 1 marks, 0 anchors); unzip 5257 us, convert 13646 us
+EPUBREAD text: <5>Chapter 1: Nightmare Begins<10>A frail-looking young man with pale skin and dark circles under his eyes was sitting on a rusty bench across from the police station. He was cradling a cup of coffee in his hands — not the cheap synthetic type slum rats like him had access to, but the real deal. This c
+SD list /tome/fonts: 2 entries (0 not shown) in 2 ms
+READER font /tome/fonts/Literata.ttf 30 px opened in 21 ms (2796 cache slots)
+OK EPUBREAD
+[11016]   Wait complete:  8279x4_DRF (1363 ms)
+DRAW screen=10 full: drawing 23 ms, panel 1470 ms

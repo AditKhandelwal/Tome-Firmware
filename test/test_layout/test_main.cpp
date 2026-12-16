@@ -209,6 +209,51 @@ void test_break_rules() {
 void setUp() {}
 void tearDown() {}
 
+
+void test_marks_take_no_room() {
+  // "\x01" bold on, "\x02" bold off: no width, so 10 characters still fit.
+  Fixture f;
+  StringBook book("ab\x01" "cdefgh\x02" "ij klm");
+  assertLines({"ab\x01" "cdefgh\x02" "ij", "klm"}, f.lines(book));
+  // A soft hyphen (C2 AD) takes no room either.
+  StringBook soft("abcde\xC2\xAD" "fghij");
+  assertLines({"abcde\xC2\xAD" "fghij"}, f.lines(soft));
+}
+
+void test_line_break_mark_ends_a_line() {
+  Fixture f;
+  StringBook book("one\x0Btwo\nthree");
+  assertLines({"one", "two", "three"}, f.lines(book));
+}
+
+void test_mark_after_space_goes_with_the_next_word() {
+  // "aaaa bbbb [b]cccc": the break before "cccc" keeps its bold mark.
+  Fixture f;
+  StringBook book("aaaa bbbb \x01" "cccc");
+  assertLines({"aaaa bbbb", "\x01" "cccc"}, f.lines(book));
+}
+
+
+void test_paragraph_indent() {
+  // 100 px lines, 20 px indent: an indented first line holds 8 characters.
+  Fixture f;
+  f.layout.setParagraphIndent(20);
+  StringBook book("first par\nsecond paragraph\n\x05Heading\nafter heading\nnext\n\nafter empty\none\x0Btwo");
+  const std::vector<std::string> lines = f.lines(book);
+  assertLines({"first par", "second", "paragraph", "\x05Heading", "after", "heading", "next", "", "after", "empty"},
+              lines);
+  const int expected[] = {0, 20, 0, 0, 0, 0, 20, 0, 0, 0};
+  for (int i = 0; i < 10; ++i) TEST_ASSERT_EQUAL_MESSAGE(expected[i], f.page.lines[i].indent, lines[i].c_str());
+  // The rest: "one" indented (a new paragraph), "two" after a line break isn't.
+  assertLines({"one", "two"}, f.lines(book, f.page.next));
+  TEST_ASSERT_EQUAL(20, f.page.lines[0].indent);
+  TEST_ASSERT_EQUAL(0, f.page.lines[1].indent);
+  // Indent off (.txt): nothing moves.
+  f.layout.setParagraphIndent(0);
+  f.lines(book);
+  TEST_ASSERT_EQUAL(0, f.page.lines[1].indent);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_wraps_at_spaces);
@@ -229,5 +274,9 @@ int main() {
   RUN_TEST(test_empty_page_at_end);
   RUN_TEST(test_a_page_never_holds_more_lines_than_fit);
   RUN_TEST(test_break_rules);
+  RUN_TEST(test_marks_take_no_room);
+  RUN_TEST(test_line_break_mark_ends_a_line);
+  RUN_TEST(test_mark_after_space_goes_with_the_next_word);
+  RUN_TEST(test_paragraph_indent);
   return UNITY_END();
 }

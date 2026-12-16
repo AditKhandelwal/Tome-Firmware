@@ -49,6 +49,10 @@ class ReadingScreen : public Screen {
   // the screen. `title` must stay valid while the book is open.
   void openBook(ByteReader* book, const char* title, uint32_t position);
 
+  // Indent each paragraph's first line (EPUBs: yes, .txt: no). About one
+  // "M" wide in the reading font. Set before openBook().
+  void setIndentParagraphs(bool on) { indentParagraphs_ = on; }
+
   // Where the reader is (the first byte of the page shown): saved per book.
   uint32_t position() const { return laidOut_ ? pager_.position() : startAt_; }
   const Page& page() const { return pager_.page(); }
@@ -75,6 +79,7 @@ class ReadingScreen : public Screen {
   ByteReader* book_ = nullptr;
   const char* title_ = "";
   BookPager pager_;
+  bool indentParagraphs_ = false;
   uint32_t startAt_ = 0;  // where to open (before the first layout)
   bool laidOut_ = false;
   bool readFailed_ = false;

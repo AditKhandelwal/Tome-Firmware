@@ -53,6 +53,7 @@
 #include "GlyphCache.h"
 #include "LibraryScreen.h"
 #include "SdBookshelf.h"
+#include "MemoryByteReader.h"
 #include "ZipTest.h"
 #include "ReadingScreen.h"
 #include "SdByteReader.h"
@@ -237,7 +238,7 @@ void handleSerialLine(const char* line, tome::SystemStatus& reading) {
     }
   } else if (strncmp(line, "PICTURE ", 8) == 0 || strncmp(line, "FONTTEST ", 9) == 0 ||
              strncmp(line, "READAT ", 7) == 0 || strncmp(line, "ZIPTEST ", 8) == 0 ||
-             strncmp(line, "EPUBINFO ", 9) == 0) {
+             strncmp(line, "EPUBINFO ", 9) == 0 || strncmp(line, "EPUBREAD ", 9) == 0) {
     char command[kCommandMax] = {};
     strncpy(command, line, sizeof(command) - 1);
     if (xQueueSend(commandQueue, command, 0) != pdTRUE) Serial.println("ERR busy");
@@ -726,6 +727,32 @@ void handlePictureCommand(const char* line) {
   }
 }
 
+// EPUBREAD <chapter> <path>: one EPUB chapter, converted, in the reading
+// screen (EPUB step 6c test; the real EPUB opening is step 6d).
+void handleEpubRead(const char* line) {
+  if (sdFiles.mount() != tome::FileSource::Status::Ok) {
+    Serial.println("ERR EPUBREAD: no card");
+    return;
+  }
+  static tome::MemoryByteReader chapterText;
+  static char title[128];
+  uint32_t length = 0;
+  const uint8_t* text = tome::loadEpubChapter(line, &length, title, sizeof(title));
+  if (text == nullptr) return;
+  bookshelf.detach();  // don't save this test's place into the current book
+  chapterText.set(text, length);
+  readingScreen.setGlyphs(loadReaderFont());
+  readingScreen.setIndentParagraphs(true);
+  readingScreen.openBook(&chapterText, title, 0);
+  if (navigator.current() == tome::screens::kReading) {
+    readingScreen.onEnter();
+    navigator.redrawCurrent();
+  } else {
+    navigator.open(tome::screens::kReading);
+  }
+  Serial.println("OK EPUBREAD");
+}
+
 // READAT <byte>: jump the open book to the page holding that byte (a test
 // command, to measure opening at a saved place without paging there).
 void handleReadAt(const char* line) {
@@ -810,6 +837,8 @@ void loop() {
       tome::runZipTest(command + 8, sdFiles);
     } else if (strncmp(command, "EPUBINFO ", 9) == 0) {
       tome::runEpubInfo(command + 9, sdFiles);
+    } else if (strncmp(command, "EPUBREAD ", 9) == 0) {
+      handleEpubRead(command);
     } else {
       handlePictureCommand(command);
     }
