@@ -53,6 +53,7 @@
 #include "GlyphCache.h"
 #include "LibraryScreen.h"
 #include "SdBookshelf.h"
+#include "ZipTest.h"
 #include "ReadingScreen.h"
 #include "SdByteReader.h"
 #include "fonts/NotoSerif32.h"
@@ -235,7 +236,7 @@ void handleSerialLine(const char* line, tome::SystemStatus& reading) {
       Serial.println("RTC NOTSET");
     }
   } else if (strncmp(line, "PICTURE ", 8) == 0 || strncmp(line, "FONTTEST ", 9) == 0 ||
-             strncmp(line, "READAT ", 7) == 0) {
+             strncmp(line, "READAT ", 7) == 0 || strncmp(line, "ZIPTEST ", 8) == 0) {
     char command[kCommandMax] = {};
     strncpy(command, line, sizeof(command) - 1);
     if (xQueueSend(commandQueue, command, 0) != pdTRUE) Serial.println("ERR busy");
@@ -804,6 +805,8 @@ void loop() {
       handleFontTest(command);
     } else if (strncmp(command, "READAT ", 7) == 0) {
       handleReadAt(command);
+    } else if (strncmp(command, "ZIPTEST ", 8) == 0) {
+      tome::runZipTest(command + 8, sdFiles);
     } else {
       handlePictureCommand(command);
     }
