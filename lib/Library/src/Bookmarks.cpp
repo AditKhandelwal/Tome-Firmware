@@ -97,23 +97,27 @@ bool decodeBookmarks(const uint8_t* data, size_t length, Bookmarks& out) {
   if (length < 4 + 1 + 4 || memcmp(data, kMagic, 4) != 0) return false;
   const uint8_t* crcAt = data + length - 4;
   if (get(crcAt, 4) != crc32(data, length - 4)) return false;
-  const uint8_t* p = data + 4;
   const uint8_t* end = data + length - 4;
-  const int count = *p++;
+  const int count = data[4];
   if (count > Bookmarks::kMax) return false;
-  Bookmarks result;
-  for (int i = 0; i < count; ++i) {
-    if (end - p < 11) return false;
-    Bookmark m;
-    m.chapter = static_cast<uint16_t>(get(p, 2));
-    m.position = get(p, 4);
-    m.created = get(p, 4);
-    m.percent = *p++;
-    if (!getText(p, end, m.chapterName) || !getText(p, end, m.snippet)) return false;
-    result.add(m);
+  // Two passes: check every record first, then fill `out`. (A whole
+  // Bookmarks as a local copy is ~14 KB: more than loop()'s 8 KB stack,
+  // which crashed the reader on opening a book with marks.)
+  for (int pass = 0; pass < 2; ++pass) {
+    if (pass == 1) out.clear();
+    const uint8_t* p = data + 5;
+    for (int i = 0; i < count; ++i) {
+      if (end - p < 11) return false;  // (pass 0 only: pass 1 reads what pass 0 checked)
+      Bookmark m;
+      m.chapter = static_cast<uint16_t>(get(p, 2));
+      m.position = get(p, 4);
+      m.created = get(p, 4);
+      m.percent = *p++;
+      if (!getText(p, end, m.chapterName) || !getText(p, end, m.snippet)) return false;
+      if (pass == 1) out.add(m);
+    }
+    if (p != end) return false;
   }
-  if (p != end) return false;
-  out = result;
   return true;
 }
 
