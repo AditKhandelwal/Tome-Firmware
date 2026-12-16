@@ -7,6 +7,8 @@
 
 #include <new>  // placement new
 
+#include "SdSafeWrite.h"
+
 #include <cstdio>
 #include <cstring>
 
@@ -353,37 +355,12 @@ void SdBookshelf::saveRecent() {
 
 bool SdBookshelf::ensureStateFolder() {
   if (stateFolderReady_) return true;
-  SDCardManager& sd = SDCardManager::getInstance();
-  if (!sd.exists(kStateFolder) && !sd.mkdir(kStateFolder)) return false;
-  FsFile dir = sd.open(kStateFolder);
-  if (dir) {
-    dir.attrib(FS_ATTRIB_HIDDEN);  // hidden in Windows' file lists too (dot names already are on Mac/Linux)
-    dir.close();
-  }
-  stateFolderReady_ = true;
-  return true;
+  stateFolderReady_ = sdMakeHiddenFolder(kStateFolder);
+  return stateFolderReady_;
 }
 
 bool SdBookshelf::writeSafely(const char* path, const uint8_t* data, size_t length) {
-  if (!ensureStateFolder()) return false;
-  SDCardManager& sd = SDCardManager::getInstance();
-  char tmp[72];
-  snprintf(tmp, sizeof(tmp), "%s.tmp", path);
-  FsFile f = sd.open(tmp, O_WRONLY | O_CREAT | O_TRUNC);
-  if (!f) return false;
-  const bool written = f.write(data, length) == length && f.sync();
-  f.close();
-  if (!written) {
-    sd.remove(tmp);
-    return false;
-  }
-  // FreeInk: old file -> .bak, tmp -> file, remove .bak. A power cut at any
-  // point leaves a complete file (or a .bak that recoverWrittenFile restores).
-  if (!sd.replaceFile(tmp, path)) {
-    sd.remove(tmp);
-    return false;
-  }
-  return true;
+  return ensureStateFolder() && sdWriteSafely(path, data, length);
 }
 
 }  // namespace tome

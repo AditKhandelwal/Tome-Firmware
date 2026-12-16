@@ -1,0 +1,6 @@
+{
+  "name": "Covers",
+  "version": "0.0.0",
+  "description": "Book covers: picture headers, shrink + crop, contrast, dither, cache file (plain C++).",
+  "dependencies": [{ "name": "Text" }, { "name": "Library" }]
+}

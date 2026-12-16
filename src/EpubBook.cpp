@@ -81,6 +81,35 @@ void EpubBook::shownTitle(const char* path, char* out, size_t outSize) const {
   preferFileName(out, outSize, slash != nullptr ? slash + 1 : path, info_.author());
 }
 
+bool EpubBook::readCover(const char* path, uint8_t** data, size_t* size) {
+  constexpr size_t kMaxCoverBytes = 4 * 1024 * 1024;  // a cover bigger than this isn't worth the PSRAM
+  *data = nullptr;
+  *size = 0;
+  if (!openInfo(path)) return false;
+  const int index = info_.coverZipIndex();
+  bool ok = false;
+  if (index < 0) {
+    Serial.printf("COVER %s: the book names no cover picture\n", path);
+  } else if (zip_.entry(index).size == 0 || zip_.entry(index).size > kMaxCoverBytes) {
+    Serial.printf("COVER %s: cover %s is %lu bytes\n", path, zip_.name(index),
+                  static_cast<unsigned long>(zip_.entry(index).size));
+  } else {
+    const size_t bytes = zip_.entry(index).size;
+    auto* out = static_cast<uint8_t*>(heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM));
+    const ZipArchive::Status zs = out != nullptr ? zip_.extract(index, out, bytes) : ZipArchive::Status::NoRoom;
+    if (zs == ZipArchive::Status::Ok) {
+      *data = out;
+      *size = bytes;
+      ok = true;
+    } else {
+      Serial.printf("COVER %s: %s: %s\n", path, zip_.name(index), ZipArchive::describe(zs));
+      heap_caps_free(out);
+    }
+  }
+  close();
+  return ok;
+}
+
 bool EpubBook::readTitle(const char* path, char* out, size_t outSize) {
   const bool ok = openInfo(path);
   if (ok) shownTitle(path, out, outSize);

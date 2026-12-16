@@ -54,11 +54,13 @@
 #include "BookmarksScreen.h"
 #include "ContentsScreen.h"
 #include "LibraryScreen.h"
+#include "CoverMaker.h"
 #include "SdBookshelf.h"
 #include "MemoryByteReader.h"
 #include "ZipTest.h"
 #include "ReadingScreen.h"
 #include "SdByteReader.h"
+#include "fonts/NotoSans24.h"
 #include "fonts/NotoSerif32.h"
 #include "HoldDetector.h"
 #include "HomeScreen.h"
@@ -240,7 +242,8 @@ void handleSerialLine(const char* line, tome::SystemStatus& reading) {
     }
   } else if (strncmp(line, "PICTURE ", 8) == 0 || strncmp(line, "FONTTEST ", 9) == 0 ||
              strncmp(line, "READAT ", 7) == 0 || strncmp(line, "ZIPTEST ", 8) == 0 ||
-             strncmp(line, "EPUBINFO ", 9) == 0 || strncmp(line, "EPUBREAD ", 9) == 0) {
+             strncmp(line, "EPUBINFO ", 9) == 0 || strncmp(line, "EPUBREAD ", 9) == 0 ||
+             strncmp(line, "COVERTEST ", 10) == 0) {
     char command[kCommandMax] = {};
     strncpy(command, line, sizeof(command) - 1);
     if (xQueueSend(commandQueue, command, 0) != pdTRUE) Serial.println("ERR busy");
@@ -755,6 +758,54 @@ void setup() {
 // until the next tap or button.
 bool holdScreen = false;
 
+// COVERTEST /tome/books/x.epub: makes the book's cover again (the cache in
+// /tome/.cache) and shows it at the Library's sizes: Featured 196 x 294,
+// Recent 132 x 198, the grid 120 x 180. Tap or a button goes back.
+tome::CoverMaker coverMaker;
+
+void handleCoverTest(const char* path) {
+  if (sdFiles.mount() != tome::FileSource::Status::Ok) {
+    Serial.println("ERR COVERTEST: no card");
+    return;
+  }
+  // The book's id, as the Library makes it: name + size + last-changed time.
+  FsFile f = SDCardManager::getInstance().open(path);
+  if (!f) {
+    Serial.printf("ERR COVERTEST: can't open %s\n", path);
+    return;
+  }
+  uint16_t date = 0, time = 0;
+  f.getModifyDateTime(&date, &time);
+  const uint64_t size = f.fileSize();
+  f.close();
+  const char* slash = strrchr(path, '/');
+  char id[tome::kBookIdChars];
+  tome::bookId(slash != nullptr ? slash + 1 : path, size, (static_cast<uint32_t>(date) << 16) | time, id);
+
+  static tome::EpubBook book;  // its own: the reader's open book stays open
+  const uint32_t start = millis();
+  const tome::CoverMaker::Result result = coverMaker.ensure(book, path, id, /*remake=*/true);
+  Serial.printf("COVERTEST %s (id %s): %s in %lu ms\n", path, id, tome::CoverMaker::describe(result),
+                static_cast<unsigned long>(millis() - start));
+
+  tome::Canvas canvas = makeCanvas();
+  canvas.clear();
+  canvas.drawText(tome::fonts::NotoSans24, 24, 40, tome::CoverMaker::describe(result));
+  tome::GrayImage cover;
+  const uint32_t drawStart = millis();
+  if (coverMaker.load(id, cover)) {
+    static uint8_t* scratch = static_cast<uint8_t*>(heap_caps_malloc(132 * 198, MALLOC_CAP_SPIRAM));
+    if (scratch != nullptr) {
+      tome::drawCover(canvas, cover, 24, 70, tome::kCoverWidth, tome::kCoverHeight, scratch);
+      tome::drawCover(canvas, cover, 240, 70, 132, 198, scratch);
+      tome::drawCover(canvas, cover, 240, 300, 120, 180, scratch);
+    }
+    Serial.printf("COVERTEST drawn (load + 3 sizes) in %lu ms\n", static_cast<unsigned long>(millis() - drawStart));
+  }
+  display.displayBuffer(freeink::FreeInkDisplay::FULL_REFRESH);
+  holdScreen = true;
+}
+
 void handleFontTest(const char* line) {
   tome::Canvas canvas = makeCanvas();
   if (!tome::runFontTest(line, canvas, sdFiles)) return;
@@ -896,6 +947,8 @@ void loop() {
       tome::runEpubInfo(command + 9, sdFiles);
     } else if (strncmp(command, "EPUBREAD ", 9) == 0) {
       handleEpubRead(command);
+    } else if (strncmp(command, "COVERTEST ", 10) == 0) {
+      handleCoverTest(command + 10);
     } else {
       handlePictureCommand(command);
     }

@@ -57,6 +57,10 @@ class EpubBook : public ChapterSource {
   // 3"), else the file name if it starts with the title and adds more
   // ("Shadow Slave Vol3"), else the book's own title. "" if none.
   void shownTitle(const char* path, char* out, size_t outSize) const;
+  // The cover picture of the EPUB at `path`, unzipped into PSRAM (the caller
+  // frees *data with heap_caps_free). Closes any open book, like readTitle.
+  // False if it has no cover picture, or it can't be read (logged).
+  bool readCover(const char* path, uint8_t** data, size_t* size);
 
  private:
   bool allocate();
