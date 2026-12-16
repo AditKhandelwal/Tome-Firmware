@@ -10,6 +10,14 @@
 
 namespace tome {
 
+// One line of the book's table of contents.
+struct ContentsEntry {
+  const char* label = "";     // as the book names it
+  int chapter = -1;           // which chapter it points into; -1 = nowhere (a part heading alone)
+  const char* fragment = "";  // an id inside that chapter ("" = its start)
+  int depth = 0;              // 0 = top level, 1 = inside a part, ...
+};
+
 class ChapterSource {
  public:
   virtual ~ChapterSource() = default;
@@ -22,6 +30,13 @@ class ChapterSource {
   virtual uint32_t chapterWeight(int i) const = 0;
   // The chapter's name from the book's contents, "" if it has none.
   virtual const char* chapterName(int) const { return ""; }
+
+  // The table of contents (none by default).
+  virtual int contentsCount() const { return 0; }
+  virtual ContentsEntry contentsEntry(int) const { return {}; }
+  // In the chapter loaded last: the byte where the element with id
+  // `fragment` starts, or -1 if there's none ("" is the start: 0).
+  virtual int32_t anchorOffset(const char* fragment) const { return fragment[0] == '\0' ? 0 : -1; }
 };
 
 // 0-100, how far through the whole book a page starting at byte `position`

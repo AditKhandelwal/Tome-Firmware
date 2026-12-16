@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "BitmapGlyphSource.h"
+#include "ContentsScreen.h"
 #include "ReadingScreen.h"
 #include "ScreenIds.h"
 #include "fonts/NotoSans24.h"
@@ -407,6 +408,99 @@ void test_paragraphs_are_greyed_out_for_txt() {
   TEST_ASSERT_EQUAL(12, text.marginPx());
 }
 
+namespace {
+// A book with contents: a part heading (no link), chapter 1 at its start and
+// at an id 2000 bytes in, chapter 2. Chapter 0 is a title page nothing names.
+class ContentsBook : public tome::ChapterSource {
+ public:
+  std::vector<StringBook> texts;
+  int loaded = -1;
+  ContentsBook() {
+    std::string words;
+    for (int i = 0; i < 600; ++i) words += "word ";
+    texts = {StringBook("Title page."), StringBook(words), StringBook("Chapter two starts here.")};
+  }
+  int chapterCount() const override { return 3; }
+  ByteReader* loadChapter(int i) override {
+    loaded = i;
+    return &texts[i];
+  }
+  uint32_t chapterWeight(int i) const override { return static_cast<uint32_t>(texts[i].size()); }
+  int contentsCount() const override { return 4; }
+  tome::ContentsEntry contentsEntry(int i) const override {
+    const tome::ContentsEntry e[4] = {
+        {"Part One", -1, "", 0}, {"Chapter 1", 1, "", 1}, {"Chapter 1, later", 1, "s2", 1}, {"Chapter 2", 2, "", 1}};
+    return e[i];
+  }
+  int32_t anchorOffset(const char* fragment) const override {
+    if (fragment[0] == '\0') return 0;
+    return loaded == 1 && std::string(fragment) == "s2" ? 2000 : -1;
+  }
+};
+}  // namespace
+
+void test_contents_jump_and_where_you_are() {
+  Fixture f;
+  ContentsBook book;
+  TEST_ASSERT_TRUE(f.screen.openChapters(&book, "Book", 0, 0));
+  f.screen.onEnter();
+  TEST_ASSERT_TRUE(f.screen.hasContents());
+  TEST_ASSERT_EQUAL(-1, f.screen.currentContentsEntry());  // the title page: nothing names it
+
+  // An entry inside a chapter: the page holding its id.
+  TEST_ASSERT_TRUE(f.screen.goToContents(2));
+  f.screen.onEnter();
+  TEST_ASSERT_EQUAL(1, f.screen.chapter());
+  TEST_ASSERT_LESS_OR_EQUAL(2000, f.screen.page().start);
+  TEST_ASSERT_GREATER_THAN(2000, f.screen.page().next);
+  TEST_ASSERT_EQUAL(2, f.screen.currentContentsEntry());
+  // Back to the chapter's start: "Chapter 1" (its id-less entry), not the later one.
+  TEST_ASSERT_TRUE(f.screen.goToContents(1));
+  f.screen.onEnter();
+  TEST_ASSERT_EQUAL(0, f.screen.position());
+  TEST_ASSERT_EQUAL(1, f.screen.currentContentsEntry());
+  // A part heading points nowhere.
+  TEST_ASSERT_FALSE(f.screen.goToContents(0));
+  TEST_ASSERT_FALSE(f.screen.goToContents(9));
+}
+
+void test_contents_screen_from_the_menu() {
+  Fixture f;
+  ContentsBook book;
+  f.screen.setContentsScreen(tome::screens::kContents);
+  f.screen.openChapters(&book, "Book", 1, 2100);  // already past the id
+  f.screen.onEnter();
+  f.screen.onEvent(InputEvent::tap(240, 400));
+  const Response open = f.screen.onEvent(InputEvent::tap(ReadingMenu::buttonArea(0).x + 40, ReadingMenu::buttonArea(0).y + 40));
+  TEST_ASSERT_EQUAL(Response::Kind::Open, open.kind);
+  TEST_ASSERT_EQUAL(tome::screens::kContents, open.target);
+  TEST_ASSERT_FALSE(f.screen.menuOpen());
+
+  ContentsScreen contents(f.status, f.screen);
+  contents.onEnter();
+  TEST_ASSERT_EQUAL(2, contents.current());  // "Chapter 1, later"
+  contents.draw(f.canvas);
+  savePreview(f.canvas, "contents.pbm");
+  // The part heading does nothing; "Chapter 2" jumps and goes back to the page.
+  const ListLayout l = ContentsScreen::layout(4);
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing, contents.onEvent(InputEvent::tap(200, l.rowTop(0) + 20)).kind);
+  TEST_ASSERT_EQUAL(Response::Kind::Back, contents.onEvent(InputEvent::tap(200, l.rowTop(3) + 20)).kind);
+  f.screen.onEnter();
+  TEST_ASSERT_EQUAL(2, f.screen.chapter());
+  TEST_ASSERT_EQUAL(0, f.screen.position());
+}
+
+void test_contents_greyed_out_for_txt() {
+  Fixture f;  // a .txt
+  TEST_ASSERT_FALSE(f.screen.hasContents());
+  f.screen.onEvent(InputEvent::tap(240, 400));
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing,
+                    f.screen.onEvent(InputEvent::tap(ReadingMenu::buttonArea(0).x + 40, ReadingMenu::buttonArea(0).y + 40)).kind);
+  TEST_ASSERT_TRUE(f.screen.menuOpen());
+  f.screen.draw(f.canvas);
+  savePreview(f.canvas, "reading-menu-txt.pbm");
+}
+
 void test_middle_tap_without_a_book_goes_back() {
   Fixture f;
   f.screen.openBook(nullptr, "", 0);
@@ -546,6 +640,9 @@ int main() {
   RUN_TEST(test_text_changes_keep_one_anchor_until_a_page_turn);
   RUN_TEST(test_layout_tab_spacing_paragraphs_and_margins);
   RUN_TEST(test_paragraphs_are_greyed_out_for_txt);
+  RUN_TEST(test_contents_jump_and_where_you_are);
+  RUN_TEST(test_contents_screen_from_the_menu);
+  RUN_TEST(test_contents_greyed_out_for_txt);
   RUN_TEST(test_every_20th_turn_asks_for_a_full_refresh);
   RUN_TEST(test_opening_at_a_saved_position);
   RUN_TEST(test_not_a_menu_and_ignores_clock_ticks);

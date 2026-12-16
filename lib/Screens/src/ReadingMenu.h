@@ -26,6 +26,7 @@ class ReadingMenu {
     int percent = 0;           // whole book, 0-100
     TextSettings text;         // for the Font / Layout panels
     bool paragraphsApply = true;  // false for a .txt: the Paragraphs row is greyed out
+    bool hasContents = true;      // false: the Contents option is greyed out
   };
 
   // Which bottom panel shows: the options, or (after the Layout option) one
@@ -37,7 +38,8 @@ class ReadingMenu {
     None,        // on a panel, but on nothing that does anything (yet)
     Close,       // on the page between the panels
     Back,        // "< Library"
-    OpenLayout,  // the Layout option: opens its Font tab
+    OpenContents,  // the Contents option
+    OpenLayout,    // the Layout option: opens its Font tab
     Done,        // "Done": back to the options
     ShowFont,    // the tabs
     ShowLayout,

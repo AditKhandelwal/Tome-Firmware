@@ -13,6 +13,7 @@
 #include "Arena.h"
 #include "ChapterSource.h"
 #include "EpubInfo.h"
+#include "HtmlToText.h"
 #include "MemoryByteReader.h"
 #include "SdByteReader.h"
 #include "ZipArchive.h"
@@ -40,6 +41,9 @@ class EpubBook : public ChapterSource {
     return open_ && i >= 0 && i < info_.chapterCount() ? zip_.entry(info_.chapter(i).zipIndex).size : 0;
   }
   int loadedChapter() const { return loaded_; }
+  int contentsCount() const override { return open_ ? info_.tocCount() : 0; }
+  ContentsEntry contentsEntry(int i) const override;
+  int32_t anchorOffset(const char* fragment) const override;
   // The contents name for chapter i ("" if the book names none).
   const char* chapterName(int i) const override {
     const int t = open_ ? info_.tocEntryForChapter(i) : -1;
@@ -70,6 +74,8 @@ class EpubBook : public ChapterSource {
   uint8_t* text_ = nullptr;  // the chapter's marked text
   size_t textRoom_ = 0;
   MemoryByteReader chapter_;
+  const HtmlAnchor* anchors_ = nullptr;  // the loaded chapter's ids (in scratch_)
+  int anchorCount_ = 0;
 };
 
 }  // namespace tome

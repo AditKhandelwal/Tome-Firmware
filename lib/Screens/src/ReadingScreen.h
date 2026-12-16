@@ -72,6 +72,20 @@ class ReadingScreen : public Screen {
   // 0-100 through the whole book (an EPUB: all chapters, by their sizes).
   int bookPercent() const;
 
+  // The book's table of contents (Contents screen). None for a .txt.
+  bool hasContents() const { return chapters_ != nullptr && chapters_->contentsCount() > 0; }
+  const ChapterSource* chapters() const { return chapters_; }
+  // The entry you're reading in: the last one whose place is on the page
+  // shown or before it (in this chapter, by its id; else the last of an
+  // earlier chapter).
+  // -1 if none is.
+  int currentContentsEntry() const;
+  // Jumps to entry i: its chapter, at its id (the chapter's start if the id
+  // isn't found). False if it points nowhere or can't be read.
+  bool goToContents(int i);
+  // The Contents screen to open from the menu (set by main.cpp).
+  void setContentsScreen(ScreenId id) { contentsId_ = id; }
+
   // The reading menu (middle tap). While it's open the screen counts as a
   // menu, so the Back gestures (edge swipe, Left button) close it.
   bool menuOpen() const { return menuOpen_; }
@@ -124,6 +138,7 @@ class ReadingScreen : public Screen {
   bool laidOut_ = false;
   bool readFailed_ = false;
   int turnsSinceFull_ = 0;
+  ScreenId contentsId_ = 0;
   ReadingMenu menu_;
   bool menuOpen_ = false;
   ReadingMenu::Panel panel_ = ReadingMenu::Panel::Main;

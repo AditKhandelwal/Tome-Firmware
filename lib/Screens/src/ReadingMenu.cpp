@@ -132,6 +132,8 @@ void ReadingMenu::draw(Canvas& canvas, const SystemStatus& status, const Info& i
     const Bitmap& icon = *kOptions[i].icon;
     canvas.drawBitmap(icon, a.x + (a.w - icon.width) / 2, a.y + 14);
     drawTextCentered(canvas, fonts::NotoSans22Bold, a.x + a.w / 2, a.y + 78, kOptions[i].label);
+    // Greyed out (dashed, Tome's "not here"): Contents for a book without one (.txt).
+    if (i == 0 && !info.hasContents) canvas.drawDashedRect(a.x + 1, a.y + 2, a.w - 2, a.h - 6, 2);
   }
 }
 
@@ -180,6 +182,7 @@ ReadingMenu::Tap ReadingMenu::tap(int x, int y, bool hasChapter, Panel panel, bo
   if (y < topPanelBottom(hasChapter)) return {backArea().contains(x, y) ? Action::Back : Action::None};
   if (panel == Panel::Main) {
     if (y < kBottomPanelTop) return {Action::Close};
+    if (buttonArea(0).contains(x, y)) return {Action::OpenContents};
     if (buttonArea(1).contains(x, y)) return {Action::OpenLayout};
     return {};  // the other options come in later pieces
   }

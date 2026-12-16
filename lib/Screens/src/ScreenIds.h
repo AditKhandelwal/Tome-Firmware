@@ -19,6 +19,7 @@ enum : ScreenId {
   kHomePicker,   // Settings > Home picture
   kSleepPicker,  // Settings > Sleep picture
   kReading,      // Flyleaf's reading page
+  kContents,     // the book's table of contents (reading menu)
   kCount,  // keep last: how many screens there are
 };
 

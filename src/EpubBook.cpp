@@ -65,6 +65,8 @@ bool EpubBook::open(const char* path) {
 }
 
 void EpubBook::close() {
+  anchors_ = nullptr;
+  anchorCount_ = 0;
   open_ = false;
   loaded_ = -1;
   chapter_.set(nullptr, 0);
@@ -94,14 +96,38 @@ ByteReader* EpubBook::loadChapter(int i) {
     return nullptr;
   }
   scratch_.reset();  // the info's XML scratch is done with: anchors go here now
+  anchors_ = nullptr;  // the old chapter's lived there
+  anchorCount_ = 0;
   const ConvertedText r =
       htmlToText(reinterpret_cast<const char*>(html_), size, reinterpret_cast<char*>(text_), textRoom_, &scratch_);
   chapter_.set(text_, r.length);
+  anchors_ = r.anchors;
+  anchorCount_ = r.anchorCount;
   loaded_ = i;
   Serial.printf("EPUB chapter %d (%s): %lu -> %lu bytes in %lu ms%s\n", i, zip_.name(zipIndex),
                 static_cast<unsigned long>(size), static_cast<unsigned long>(r.length),
                 static_cast<unsigned long>(millis() - start), r.truncated ? " (CUT)" : "");
   return &chapter_;
+}
+
+ContentsEntry EpubBook::contentsEntry(int i) const {
+  ContentsEntry e;
+  if (!open_ || i < 0 || i >= info_.tocCount()) return e;
+  const EpubTocEntry& t = info_.toc(i);
+  e.label = t.label != nullptr ? t.label : "";
+  e.chapter = t.chapter;
+  e.fragment = t.fragment != nullptr ? t.fragment : "";
+  e.depth = t.depth;
+  return e;
+}
+
+int32_t EpubBook::anchorOffset(const char* fragment) const {
+  if (fragment == nullptr || fragment[0] == '\0') return 0;
+  if (fragment[0] == '#') ++fragment;
+  for (int i = 0; i < anchorCount_; ++i) {
+    if (strcmp(anchors_[i].id, fragment) == 0) return static_cast<int32_t>(anchors_[i].offset);
+  }
+  return -1;
 }
 
 }  // namespace tome

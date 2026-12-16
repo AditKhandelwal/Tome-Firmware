@@ -130,6 +130,48 @@ Response ReadingScreen::changeChapter(bool forward) {
   return Response::nothing();
 }
 
+int ReadingScreen::currentContentsEntry() const {
+  if (!hasContents()) return -1;
+  // An entry counts once its id is on the page shown or before it.
+  const uint32_t pageEnd = laidOut_ ? pager_.page().next : position() + 1;
+  int best = -1;
+  int bestChapter = -1;
+  for (int i = 0; i < chapters_->contentsCount(); ++i) {
+    const ContentsEntry e = chapters_->contentsEntry(i);
+    if (e.chapter < 0 || e.chapter > chapter_) continue;
+    if (e.chapter == chapter_) {
+      // In this chapter: only if its id is on this page or earlier.
+      const int32_t offset = chapters_->anchorOffset(e.fragment);
+      if (offset < 0 || static_cast<uint32_t>(offset) >= pageEnd) continue;
+    }
+    if (e.chapter >= bestChapter) {  // later in the book (entries are in reading order)
+      best = i;
+      bestChapter = e.chapter;
+    }
+  }
+  return best;
+}
+
+bool ReadingScreen::goToContents(int i) {
+  if (!hasContents() || i < 0 || i >= chapters_->contentsCount()) return false;
+  const ContentsEntry e = chapters_->contentsEntry(i);
+  if (e.chapter < 0 || e.chapter >= chapters_->chapterCount()) return false;
+  ByteReader* text = chapters_->loadChapter(e.chapter);
+  if (text == nullptr) {
+    readFailed_ = true;
+    return false;
+  }
+  const int32_t offset = chapters_->anchorOffset(e.fragment);
+  book_ = text;
+  chapter_ = e.chapter;
+  startAt_ = offset > 0 && static_cast<uint32_t>(offset) < text->size() ? static_cast<uint32_t>(offset) : 0;
+  anchored_ = false;  // a jump is like a page turn: the page shown is the place
+  laidOut_ = false;   // laid out when the reading screen shows again
+  turnsSinceFull_ = 0;
+  menuOpen_ = false;
+  return true;
+}
+
 bool ReadingScreen::handleBack() {
   if (!menuOpen_) return false;
   if (panel_ != ReadingMenu::Panel::Main) {
@@ -189,6 +231,7 @@ ReadingMenu::Info ReadingScreen::menuInfo() const {
   info.percent = bookPercent();
   if (text_ != nullptr) info.text = *text_;
   info.paragraphsApply = indentParagraphs_;  // EPUBs; a .txt keeps its own
+  info.hasContents = hasContents();
   return info;
 }
 
@@ -212,6 +255,10 @@ Response ReadingScreen::menuEvent(const InputEvent& event) {
         case ReadingMenu::Action::Back:
           menuOpen_ = false;  // closed when the book is opened again
           return Response::replace(screens::kLibrary);  // always the Library, however the book was opened
+        case ReadingMenu::Action::OpenContents:
+          if (!hasContents()) return Response::nothing();  // greyed out
+          menuOpen_ = false;  // the page shows again after the list
+          return Response::open(contentsId_);
         case ReadingMenu::Action::OpenLayout:
         case ReadingMenu::Action::ShowFont:
           panel_ = ReadingMenu::Panel::Font;

@@ -51,6 +51,7 @@
 #include "FontTest.h"
 #include "FtGlyphSource.h"
 #include "GlyphCache.h"
+#include "ContentsScreen.h"
 #include "LibraryScreen.h"
 #include "SdBookshelf.h"
 #include "MemoryByteReader.h"
@@ -435,6 +436,7 @@ tome::ReadingScreen readingScreen(status);
 tome::GlyphCache* loadReaderFont();
 tome::SdBookshelf bookshelf(status, sdFiles, fileListing, bookFile, readingScreen, loadReaderFont);
 tome::LibraryScreen libraryScreen(status, bookshelf, tome::screens::kReading);
+tome::ContentsScreen contentsScreen(status, readingScreen);
 
 // Uses the shared fileListing: call it before listing anything else.
 tome::GlyphCache* loadReaderFont() {
@@ -460,6 +462,7 @@ tome::GlyphCache* loadReaderFont() {
         if (titleGlyphs != nullptr && titleFontSource.open(path, kTitleFontPx, 400, 50)) {
           titleGlyphs->clear();
           libraryScreen.setTitleGlyphs(titleGlyphs);
+          contentsScreen.setGlyphs(titleGlyphs);
           home.setTitleGlyphs(titleGlyphs);
         }
         const size_t internalBefore = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
@@ -515,7 +518,7 @@ tome::QuickSettings quickSettings(status, settings.light);  // the pull-down ove
 // In ScreenIds order: screens[kFiles] is the Files screen, and so on.
 tome::Screen* const screenList[tome::screens::kCount] = {
     &home, &filesScreen, &libraryScreen, &kiokuScreen, &settingsScreen, &appsScreen, &dateTimeScreen,
-    &aboutScreen, &homePicker, &sleepPicker, &readingScreen,
+    &aboutScreen, &homePicker, &sleepPicker, &readingScreen, &contentsScreen,
 };
 tome::Navigator navigator(screenList, tome::screens::kCount, tome::screens::kHome);
 
@@ -648,6 +651,7 @@ void setup() {
   if (auto* room = static_cast<uint8_t*>(heap_caps_malloc(tome::BookPager::kMemoryBytes, MALLOC_CAP_SPIRAM))) {
     readingScreen.setSectionMemory(room, tome::BookPager::kMemoryBytes);
     readingScreen.setTextSettings(&settings.text, &readerFontLoader);
+    readingScreen.setContentsScreen(tome::screens::kContents);
   } else {
     Serial.println("Reader: no PSRAM for the section");
   }
