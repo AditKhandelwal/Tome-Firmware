@@ -61,8 +61,12 @@ class ReadingScreen : public Screen {
   // "M" wide in the reading font. Set before openBook().
   void setIndentParagraphs(bool on) { indentParagraphs_ = on; }
 
-  // Where the reader is (the first byte of the page shown): saved per book.
-  uint32_t position() const { return laidOut_ ? pager_.position() : startAt_; }
+  // Where the reader is: saved per book. Normally the first byte of the page
+  // shown. While text settings are being changed it's the anchor instead:
+  // the first byte of the page before the FIRST change, kept until the next
+  // page turn. Every re-layout shows the page holding it, so 30 -> 22 -> 30 px
+  // comes back to the very same page instead of drifting earlier.
+  uint32_t position() const { return anchored_ ? anchor_ : laidOut_ ? pager_.position() : startAt_; }
   const Page& page() const { return pager_.page(); }
   const BookPager& pager() const { return pager_; }
   // 0-100 through the whole book (an EPUB: all chapters, by their sizes).
@@ -72,13 +76,23 @@ class ReadingScreen : public Screen {
   // menu, so the Back gestures (edge swipe, Left button) close it.
   bool menuOpen() const { return menuOpen_; }
   void setMenuFonts(GlyphCache* title, GlyphCache* small) { menu_.setFonts(title, small); }
+  ReadingMenu::Panel menuPanel() const { return panel_; }
+
+  // The Text panel changes `text` (main.cpp's settings, saved by it) and
+  // asks `loader` for the font in the new size / weight, then lays the page
+  // out again from the same place. Without a loader the panel still opens
+  // but changes nothing.
+  void setTextSettings(TextSettings* text, TextFontLoader* loader) {
+    text_ = text;
+    loader_ = loader;
+  }
 
   bool isMenu() const override { return menuOpen_; }
   bool handleBack() override;
   // The menu shows the time and battery: keep them current while it's open.
   bool redrawsForStatus() const override { return menuOpen_; }
   void onEnter() override;
-  void onExit() override { menuOpen_ = false; }
+  void onExit() override { menuOpen_ = false; }  // (the panel resets when it next opens)
   Response onEvent(const InputEvent& event) override;
   void draw(Canvas& canvas) override;
 
@@ -90,6 +104,8 @@ class ReadingScreen : public Screen {
   Response turn(bool forward);
   Response menuEvent(const InputEvent& event);
   ReadingMenu::Info menuInfo() const;
+  Response changeText(const ReadingMenu::Tap& tap);
+  int marginX() const { return text_ != nullptr ? text_->marginPx() : kMarginX; }
   void openPager();
   void drawLine(Canvas& canvas, const LineSpan& line, int baseline);
   void drawFooter(Canvas& canvas);
@@ -110,6 +126,11 @@ class ReadingScreen : public Screen {
   int turnsSinceFull_ = 0;
   ReadingMenu menu_;
   bool menuOpen_ = false;
+  ReadingMenu::Panel panel_ = ReadingMenu::Panel::Main;
+  bool anchored_ = false;  // see position()
+  uint32_t anchor_ = 0;
+  TextSettings* text_ = nullptr;
+  TextFontLoader* loader_ = nullptr;
 };
 
 }  // namespace tome

@@ -21,6 +21,7 @@ bool sanitize(Settings& s) {
   if (s.light.brightness < 1 || s.light.brightness > 100) s.light.brightness = defaults.brightness;
   if (s.light.warmth > 100) s.light.warmth = defaults.warmth;
   if (s.sleepChoice >= Settings::kSleepChoices) s.sleepChoice = Settings::kDefaultSleepChoice;
+  sanitize(s.text);
   return s != before;
 }
 

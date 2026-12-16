@@ -4,6 +4,7 @@
 
 #include <cstdio>
 
+#include "ScreenIds.h"
 #include "Widgets.h"
 #include "fonts/NotoSans22Bold.h"
 #include "fonts/NotoSans24.h"
@@ -43,6 +44,7 @@ void ReadingScreen::openBook(ByteReader* book, const char* title, uint32_t posit
   laidOut_ = false;
   turnsSinceFull_ = 0;
   menuOpen_ = false;
+  anchored_ = false;
 }
 
 void ReadingScreen::onEnter() {
@@ -51,11 +53,18 @@ void ReadingScreen::onEnter() {
 
 void ReadingScreen::openPager() {
   if (book_ == nullptr || glyphs_ == nullptr) return;
+  // The Layout tab: margins, line spacing, and (EPUBs) indent or gap.
+  const TextSettings text = text_ != nullptr ? *text_ : TextSettings{};
+  const int spacing = text.spacingPercent();
+  const bool gap = indentParagraphs_ && text.paragraphGap();
   int indent = 0;
-  if (indentParagraphs_) {
+  if (indentParagraphs_ && text.paragraphIndent()) {
     const GlyphCache::Entry* m = glyphs_->find('M');
     indent = m != nullptr ? m->metrics.advance * 6 / 5 : 0;  // ~1 em
   }
+  const int lineHeight = glyphs_->lineHeight();
+  pager_.setSize(kScreenWidth - 2 * marginX(), kScreenHeight - kTextTop - kFooterHeight);
+  pager_.setSpacing(spacing, gap ? lineHeight * spacing / 200 : 0);  // a gap of half a line
   pager_.setParagraphIndent(indent);
   readFailed_ = !pager_.open(*glyphs_, *book_, startAt_);
   laidOut_ = true;
@@ -70,13 +79,20 @@ ReadingScreen::Zone ReadingScreen::zoneAt(int x, int screenWidth) {
 
 Response ReadingScreen::turn(bool forward) {
   if (!laidOut_ || readFailed_) return Response::nothing();
+  const bool wasAnchored = anchored_;
+  anchored_ = false;  // a page turn: the place is the page shown again
   if (!(forward ? pager_.next() : pager_.previous())) {
     if (pager_.failed()) {
       readFailed_ = true;
       return Response::redraw();  // shows "Can't read this book"
     }
-    if (chapters_ != nullptr) return changeChapter(forward);
-    return Response::nothing();  // the start or end of the book
+    if (chapters_ != nullptr) {
+      const Response r = changeChapter(forward);
+      if (r.kind == Response::Kind::Nothing) anchored_ = wasAnchored;  // the book's start / end: didn't move
+      return r;
+    }
+    anchored_ = wasAnchored;  // the start or end of the book: didn't move
+    return Response::nothing();
   }
   if (++turnsSinceFull_ >= kFullRefreshEvery) {
     turnsSinceFull_ = 0;
@@ -116,8 +132,54 @@ Response ReadingScreen::changeChapter(bool forward) {
 
 bool ReadingScreen::handleBack() {
   if (!menuOpen_) return false;
-  menuOpen_ = false;  // Back closes the menu, and the page shows again
+  if (panel_ != ReadingMenu::Panel::Main) {
+    panel_ = ReadingMenu::Panel::Main;  // Back from Text: the options again
+  } else {
+    menuOpen_ = false;  // Back closes the menu, and the page shows again
+  }
   return true;
+}
+
+// A Text panel - / +: change the setting, reopen the font, and lay out again
+// from the first byte of the page shown (so the same words start the page).
+Response ReadingScreen::changeText(const ReadingMenu::Tap& tap) {
+  if (text_ == nullptr) return Response::nothing();
+  TextSettings next = *text_;
+  switch (tap.action) {
+    case ReadingMenu::Action::SizeDown: if (next.sizeChoice > 0) --next.sizeChoice; break;
+    case ReadingMenu::Action::SizeUp:
+      if (next.sizeChoice + 1 < TextSettings::kSizeChoices) ++next.sizeChoice;
+      break;
+    case ReadingMenu::Action::WeightDown: if (next.weightChoice > 0) --next.weightChoice; break;
+    case ReadingMenu::Action::WeightUp:
+      if (next.weightChoice + 1 < TextSettings::kWeightChoices) ++next.weightChoice;
+      break;
+    case ReadingMenu::Action::SpacingDown: if (next.spacingChoice > 0) --next.spacingChoice; break;
+    case ReadingMenu::Action::SpacingUp:
+      if (next.spacingChoice + 1 < TextSettings::kSpacingChoices) ++next.spacingChoice;
+      break;
+    case ReadingMenu::Action::SetParagraphs: next.paragraphChoice = static_cast<uint8_t>(tap.value); break;
+    case ReadingMenu::Action::SetMargin: next.marginChoice = static_cast<uint8_t>(tap.value); break;
+    default: break;
+  }
+  if (next == *text_) return Response::nothing();  // the end of a list, or already chosen
+  const bool newFont = next.fontDiffers(*text_);
+  *text_ = next;
+  GlyphCache* glyphs = glyphs_;
+  if (newFont) {  // size / weight: the font must be opened again
+    glyphs = loader_ != nullptr ? loader_->loadTextFont(next) : nullptr;
+  } else if (loader_ != nullptr) {
+    loader_->textChanged(next);  // only the layout: no new font, but save the choice
+  }
+  if (glyphs != nullptr) {
+    if (!anchored_ && laidOut_) {  // the first change since a page turn: fix the anchor
+      anchor_ = pager_.position();
+      anchored_ = true;
+    }
+    setGlyphs(glyphs);  // lays out again from position(): the anchor
+    openPager();
+  }
+  return Response::redraw();
 }
 
 ReadingMenu::Info ReadingScreen::menuInfo() const {
@@ -125,6 +187,8 @@ ReadingMenu::Info ReadingScreen::menuInfo() const {
   info.title = title_;
   info.chapter = chapters_ != nullptr ? chapters_->chapterName(chapter_) : "";
   info.percent = bookPercent();
+  if (text_ != nullptr) info.text = *text_;
+  info.paragraphsApply = indentParagraphs_;  // EPUBs; a .txt keeps its own
   return info;
 }
 
@@ -140,15 +204,28 @@ Response ReadingScreen::menuEvent(const InputEvent& event) {
       return Response::nothing();
     case EventType::Tap: {
       const ReadingMenu::Info info = menuInfo();
-      switch (menu_.tap(event.x, event.y, info.chapter[0] != '\0')) {
+      const ReadingMenu::Tap tap = menu_.tap(event.x, event.y, info.chapter[0] != '\0', panel_, info.paragraphsApply);
+      switch (tap.action) {
         case ReadingMenu::Action::Close:
           menuOpen_ = false;
           return Response::redraw();
         case ReadingMenu::Action::Back:
           menuOpen_ = false;  // closed when the book is opened again
-          return Response::back();
+          return Response::replace(screens::kLibrary);  // always the Library, however the book was opened
+        case ReadingMenu::Action::OpenLayout:
+        case ReadingMenu::Action::ShowFont:
+          panel_ = ReadingMenu::Panel::Font;
+          return Response::redraw();
+        case ReadingMenu::Action::ShowLayout:
+          panel_ = ReadingMenu::Panel::Layout;
+          return Response::redraw();
+        case ReadingMenu::Action::Done:
+          panel_ = ReadingMenu::Panel::Main;
+          return Response::redraw();
         case ReadingMenu::Action::None:
           return Response::nothing();
+        default:  // size, weight, spacing, paragraphs, margins
+          return changeText(tap);
       }
       return Response::nothing();
     }
@@ -171,6 +248,7 @@ Response ReadingScreen::onEvent(const InputEvent& event) {
         case Zone::Middle:
           if (book_ == nullptr || readFailed_) return Response::back();  // nothing to read: leave
           menuOpen_ = true;
+          panel_ = ReadingMenu::Panel::Main;  // always opens on the options
           return Response::redraw();
       }
       return Response::nothing();
@@ -201,7 +279,7 @@ void ReadingScreen::drawLine(Canvas& canvas, const LineSpan& line, int baseline)
     buffer[i] = c == '\t' ? ' ' : c;  // as the layout measured it
   }
   buffer[length] = '\0';
-  canvas.drawText(*glyphs_, kMarginX + line.indent, baseline, buffer);
+  canvas.drawText(*glyphs_, marginX() + line.indent, baseline, buffer);
 }
 
 void ReadingScreen::drawFooter(Canvas& canvas) {
@@ -240,13 +318,12 @@ void ReadingScreen::draw(Canvas& canvas) {
     return;
   }
   const Page& page = pager_.page();
-  int baseline = kTextTop + glyphs_->ascender();
   for (int i = 0; i < page.lineCount; ++i) {
-    drawLine(canvas, page.lines[i], baseline);
-    baseline += glyphs_->lineHeight();
+    // Each line's top comes from the layout (line spacing, paragraph gaps).
+    drawLine(canvas, page.lines[i], kTextTop + page.lines[i].y + glyphs_->ascender());
   }
   drawFooter(canvas);
-  if (menuOpen_) menu_.draw(canvas, status_, menuInfo());  // over the page
+  if (menuOpen_) menu_.draw(canvas, status_, menuInfo(), panel_);  // over the page
 }
 
 }  // namespace tome

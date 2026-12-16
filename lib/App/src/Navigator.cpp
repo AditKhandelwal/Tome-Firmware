@@ -89,6 +89,15 @@ void Navigator::open(ScreenId id) {
   switchTo(id);
 }
 
+void Navigator::replace(ScreenId id) {
+  if (id >= count_ || id == current_) return;
+  if (depth_ > 0 && history_[depth_ - 1] == id) {
+    back();
+    return;
+  }
+  switchTo(id);
+}
+
 void Navigator::back() {
   if (depth_ > 0) {
     switchTo(history_[--depth_]);
@@ -141,6 +150,7 @@ void Navigator::apply(const Response& response) {
     case Response::Kind::Close: closeOverlay(); break;
     case Response::Kind::Sleep: closeOverlay(); sleepRequested_ = true; break;
     case Response::Kind::Clean: request(Refresh::Full); break;
+    case Response::Kind::Replace: closeOverlay(); replace(response.target); break;
   }
 }
 

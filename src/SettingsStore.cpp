@@ -11,6 +11,11 @@ constexpr char kLightOn[] = "light_on";
 constexpr char kBrightness[] = "brightness";
 constexpr char kWarmth[] = "warmth";
 constexpr char kSleepChoice[] = "sleep_choice";
+constexpr char kTextSize[] = "text_size";
+constexpr char kTextWeight[] = "text_weight";
+constexpr char kTextSpacing[] = "text_spacing";
+constexpr char kTextParagraph[] = "text_para";
+constexpr char kTextMargin[] = "text_margin";
 }  // namespace
 
 bool loadSettings(Settings& out) {
@@ -23,6 +28,11 @@ bool loadSettings(Settings& out) {
   out.light.brightness = store.getUChar(kBrightness, out.light.brightness);
   out.light.warmth = store.getUChar(kWarmth, out.light.warmth);
   out.sleepChoice = store.getUChar(kSleepChoice, out.sleepChoice);
+  out.text.sizeChoice = store.getUChar(kTextSize, out.text.sizeChoice);
+  out.text.weightChoice = store.getUChar(kTextWeight, out.text.weightChoice);
+  out.text.spacingChoice = store.getUChar(kTextSpacing, out.text.spacingChoice);
+  out.text.paragraphChoice = store.getUChar(kTextParagraph, out.text.paragraphChoice);
+  out.text.marginChoice = store.getUChar(kTextMargin, out.text.marginChoice);
   store.end();
   sanitize(out);
   return true;
@@ -37,6 +47,11 @@ bool saveSettings(const Settings& s) {
   ok = store.putUChar(kBrightness, s.light.brightness) == 1 && ok;
   ok = store.putUChar(kWarmth, s.light.warmth) == 1 && ok;
   ok = store.putUChar(kSleepChoice, s.sleepChoice) == 1 && ok;
+  ok = store.putUChar(kTextSize, s.text.sizeChoice) == 1 && ok;
+  ok = store.putUChar(kTextWeight, s.text.weightChoice) == 1 && ok;
+  ok = store.putUChar(kTextSpacing, s.text.spacingChoice) == 1 && ok;
+  ok = store.putUChar(kTextParagraph, s.text.paragraphChoice) == 1 && ok;
+  ok = store.putUChar(kTextMargin, s.text.marginChoice) == 1 && ok;
   store.end();
   return ok;
 }

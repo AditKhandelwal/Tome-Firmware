@@ -42,6 +42,7 @@ struct Response {
     Close,    // an overlay (quick settings) closes itself
     Sleep,    // go to sleep now (main.cpp does it: see Navigator::takeSleepRequest)
     Clean,    // redraw with a full refresh, to clear ghosting
+    Replace,  // go to another screen (target) INSTEAD of this one: Back then skips this one
   };
 
   Kind kind = Kind::Nothing;
@@ -55,6 +56,7 @@ struct Response {
   static Response close() { return {Kind::Close, 0}; }
   static Response sleep() { return {Kind::Sleep, 0}; }
   static Response clean() { return {Kind::Clean, 0}; }
+  static Response replace(ScreenId id) { return {Kind::Replace, id}; }
 };
 
 class Screen {

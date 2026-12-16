@@ -72,6 +72,10 @@ class Navigator {
   // The same actions a screen can ask for, usable directly (e.g. by tests or
   // by main.cpp when it wakes up).
   void open(ScreenId id);
+  // Leave this screen for `id` without remembering this one: Back from `id`
+  // goes where Back from here would have. If `id` is the screen before this
+  // one, that's just Back (no second copy in the history).
+  void replace(ScreenId id);
   void back();
   void goHome();
 

@@ -59,12 +59,10 @@ bool canBreakBetween(uint32_t before, uint32_t after) {
   return !noBreakBefore(after) && !noBreakAfter(before);
 }
 
-int PageLayout::linesPerPage(const GlyphCache& glyphs) const {
+int PageLayout::lineStep(const GlyphCache& glyphs) const {
   const int lineHeight = glyphs.lineHeight() > 0 ? glyphs.lineHeight() : 1;
-  int lines = height_ / lineHeight;
-  if (lines < 1) lines = 1;
-  if (lines > kMaxLinesPerPage) lines = kMaxLinesPerPage;
-  return lines;
+  const int step = (lineHeight * spacing_ + 50) / 100;
+  return step > 0 ? step : 1;
 }
 
 // The indent for a line starting at book offset `at` (see setParagraphIndent).
@@ -108,8 +106,11 @@ bool PageLayout::layout(GlyphCache& glyphs, const TextSpan& text, uint32_t start
   const size_t length = end - start;
 
   size_t lineStart = (start == 0 && startsWithBom(w, length)) ? 3 : 0;
-  const int maxLines = linesPerPage(glyphs);
-  while (page.lineCount < maxLines && lineStart < length) {
+  // Lines go down the page at `y`: each takes `step`; a paragraph end adds
+  // the gap. A line goes on the page if all of it fits (the first always does).
+  const int step = lineStep(glyphs);
+  int y = 0;
+  while (page.lineCount < kMaxLinesPerPage && lineStart < length && (page.lineCount == 0 || y + step <= height_)) {
     // Fill one line. A "break" is a place the line may end: lineEnd = where
     // its drawn text stops, nextStart = where the next line begins.
     size_t pos = lineStart;
@@ -122,6 +123,7 @@ bool PageLayout::layout(GlyphCache& glyphs, const TextSpan& text, uint32_t start
     int x = indent;
     size_t lineEnd = length, nextStart = length;
     bool newline = false;
+    bool paragraphEnd = false;  // ended by '\n' / '\r' (not a line break mark)
     bool hitTextEnd = true;
 
     while (pos < length) {
@@ -133,6 +135,7 @@ bool PageLayout::layout(GlyphCache& glyphs, const TextSpan& text, uint32_t start
         lineEnd = inSpaces ? spacesFrom : pos;
         nextStart = (cp == '\r' && w[after] == '\n') ? after + 1 : after;
         newline = true;
+        paragraphEnd = cp == '\n' || cp == '\r';
         hitTextEnd = false;
         break;
       }
@@ -177,7 +180,8 @@ bool PageLayout::layout(GlyphCache& glyphs, const TextSpan& text, uint32_t start
     if (hitTextEnd) lineEnd = inSpaces ? spacesFrom : length;
 
     page.lines[page.lineCount++] = {start + static_cast<uint32_t>(lineStart), start + static_cast<uint32_t>(lineEnd),
-                                    static_cast<int16_t>(indent)};
+                                    static_cast<int16_t>(indent), static_cast<int16_t>(y)};
+    y += step + (paragraphEnd ? gap_ : 0);
     // Wrapped lines drop the spaces they broke at; after a newline,
     // leading spaces (indentation) are kept.
     if (!newline) {

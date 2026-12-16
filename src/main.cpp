@@ -409,7 +409,6 @@ tome::PicturePickerScreen sleepPicker(status, tome::PictureKind::Sleep, pictureL
 // 22 px for the Home card's chapter line. Each has its own glyph cache in
 // PSRAM, made in setup().
 constexpr char kFontsFolder[] = "/tome/fonts";
-constexpr int kReaderFontPx = 30;
 constexpr int kTitleFontPx = 26;
 constexpr int kChapterFontPx = 22;  // the UI's smallest size
 constexpr size_t kReaderCacheBytes = 1024 * 1024;
@@ -425,6 +424,7 @@ tome::GlyphCache* titleGlyphs = nullptr;     // made in setup()
 tome::GlyphCache* chapterGlyphs = nullptr;   // made in setup()
 tome::GlyphCache* fallbackGlyphs = nullptr;  // made in setup()
 bool readerFontTried = false;
+char readerFontPath[200] = "";  // the reading font's file, once found
 
 bool isFontFile(const tome::DirEntry& e) {
   return !e.isDir && (tome::hasExtension(e.name, ".ttf") || tome::hasExtension(e.name, ".otf"));
@@ -448,13 +448,14 @@ tome::GlyphCache* loadReaderFont() {
       }
       if (pick < 0 && fileListing.count() > 0) pick = 0;
       if (pick >= 0) {
-        char path[200];
-        snprintf(path, sizeof(path), "%s/%s", kFontsFolder, fileListing.at(pick).name);
+        char* path = readerFontPath;
+        snprintf(readerFontPath, sizeof(readerFontPath), "%s/%s", kFontsFolder, fileListing.at(pick).name);
         const uint32_t start = millis();
-        if (readerFontSource.open(path, kReaderFontPx, 400, 50)) {
+        const tome::TextSettings& text = settings.text;  // the reading menu's Text panel
+        if (readerFontSource.open(path, text.sizePx(), text.fontWeight(), text.cutPercent())) {
           readerGlyphs->clear();  // slots sized for this font
-          Serial.printf("READER font %s %d px opened in %lu ms (%d cache slots)\n", path, kReaderFontPx,
-                        static_cast<unsigned long>(millis() - start), readerGlyphs->slots());
+          Serial.printf("READER font %s %d px %s opened in %lu ms (%d cache slots)\n", path, text.sizePx(),
+                        text.weightName(), static_cast<unsigned long>(millis() - start), readerGlyphs->slots());
         }
         if (titleGlyphs != nullptr && titleFontSource.open(path, kTitleFontPx, 400, 50)) {
           titleGlyphs->clear();
@@ -474,6 +475,26 @@ tome::GlyphCache* loadReaderFont() {
   }
   return readerFontSource.isOpen() ? readerGlyphs : fallbackGlyphs;
 }
+
+// The reading menu's Text panel: reopen the reading font in the new size /
+// weight (settings.text has already changed), and save the choice.
+class ReaderFontLoader : public tome::TextFontLoader {
+ public:
+  tome::GlyphCache* loadTextFont(const tome::TextSettings& text) override {
+    if (readerGlyphs == nullptr || readerFontPath[0] == '\0') return nullptr;  // built-in font: no sizes
+    const uint32_t start = millis();
+    if (!readerFontSource.open(readerFontPath, text.sizePx(), text.fontWeight(), text.cutPercent())) {
+      return fallbackGlyphs;  // logged by open(); keep reading in the built-in font
+    }
+    readerGlyphs->clear();
+    Serial.printf("TEXT %d px %s: font reopened in %lu ms (%d cache slots)\n", text.sizePx(), text.weightName(),
+                  static_cast<unsigned long>(millis() - start), readerGlyphs->slots());
+    saveSettingsNow("text");
+    return readerGlyphs;
+  }
+  void textChanged(const tome::TextSettings&) override { saveSettingsNow("layout"); }
+};
+ReaderFontLoader readerFontLoader;
 
 tome::PlaceholderScreen kiokuScreen(status, "Kioku", "Flashcards come in Phase 4");
 tome::SettingsScreen settingsScreen(status, settings);
@@ -626,6 +647,7 @@ void setup() {
   }
   if (auto* room = static_cast<uint8_t*>(heap_caps_malloc(tome::BookPager::kMemoryBytes, MALLOC_CAP_SPIRAM))) {
     readingScreen.setSectionMemory(room, tome::BookPager::kMemoryBytes);
+    readingScreen.setTextSettings(&settings.text, &readerFontLoader);
   } else {
     Serial.println("Reader: no PSRAM for the section");
   }

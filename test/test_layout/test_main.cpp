@@ -254,8 +254,43 @@ void test_paragraph_indent() {
   TEST_ASSERT_EQUAL(0, f.page.lines[1].indent);
 }
 
+void test_line_spacing_and_paragraph_gap() {
+  // 20 px font lines, 200 px tall: 10 lines; each line's y is its top.
+  Fixture f;
+  StringBook many("1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12");
+  f.lines(many);
+  TEST_ASSERT_EQUAL(10, f.page.lineCount);
+  TEST_ASSERT_EQUAL(180, f.page.lines[9].y);
+  // 150%: 30 px steps, 6 whole lines (a 7th would end at 210).
+  f.layout.setSpacing(150, 0);
+  TEST_ASSERT_EQUAL(30, f.layout.lineStep(f.glyphs));
+  f.lines(many);
+  TEST_ASSERT_EQUAL(6, f.page.lineCount);
+  TEST_ASSERT_EQUAL(150, f.page.lines[5].y);
+  // A 10 px gap after each paragraph ('\n'), none after a line break (0x0B).
+  f.layout.setSpacing(100, 10);
+  StringBook paras("a\nb\nc\x0B" "d\ne");
+  f.lines(paras);
+  const int ys[] = {0, 30, 60, 80, 110};
+  for (int i = 0; i < 5; ++i) TEST_ASSERT_EQUAL(ys[i], f.page.lines[i].y);
+  // Gaps count toward the page: 12 paragraphs at 30 px each -> 7 fit (7th ends at 200).
+  f.lines(many);
+  TEST_ASSERT_EQUAL(7, f.page.lineCount);
+  TEST_ASSERT_EQUAL(f.page.lines[7 - 1].start, many.text_.find("7"));
+}
+
+void test_narrower_text_area_wraps_sooner() {
+  Fixture f;
+  StringBook book("aaaa bbbb cccc");
+  assertLines({"aaaa bbbb", "cccc"}, f.lines(book));
+  f.layout.setSize(60, 200);  // margins wider
+  assertLines({"aaaa", "bbbb", "cccc"}, f.lines(book));
+}
+
 int main() {
   UNITY_BEGIN();
+  RUN_TEST(test_line_spacing_and_paragraph_gap);
+  RUN_TEST(test_narrower_text_area_wraps_sooner);
   RUN_TEST(test_wraps_at_spaces);
   RUN_TEST(test_word_that_exactly_fills_the_line_then_a_space);
   RUN_TEST(test_spaces_at_a_wrap_are_dropped);

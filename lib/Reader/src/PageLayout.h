@@ -41,6 +41,7 @@ struct LineSpan {
   uint32_t start = 0;
   uint32_t end = 0;
   int16_t indent = 0;  // px from the left edge (a paragraph's first line)
+  int16_t y = 0;       // px from the top of the text area to the top of this line
 };
 
 // Text in memory: `length` bytes that are the book's bytes from offset
@@ -64,15 +65,29 @@ struct Page {
 class PageLayout {
  public:
   // The text area: `width` px wide, `height` px tall. Lines are spaced by the
-  // font's line height; as many as fit go on a page (at least one).
+  // font's line height (times the line spacing); as many as fit go on a page
+  // (at least one).
   PageLayout(int width, int height) : width_(width), height_(height) {}
+  void setSize(int width, int height) {
+    width_ = width;
+    height_ = height;
+  }
+  int width() const { return width_; }
+
+  // Line spacing in percent of the font's line height (100 = as the font
+  // says), and extra px after each paragraph (a '\n'; not after a line
+  // break). Defaults: 100, 0.
+  void setSpacing(int lineSpacingPercent, int paragraphGap) {
+    spacing_ = lineSpacingPercent < 50 ? 50 : lineSpacingPercent;
+    gap_ = paragraphGap < 0 ? 0 : paragraphGap;
+  }
+  // Px from one line's top to the next one's (within a paragraph).
+  int lineStep(const GlyphCache& glyphs) const;
 
   // Lays out the page that starts at book offset `start` (inside `text`),
   // using text up to the span's end, measured in the font `glyphs`. Returns
   // false if `start` isn't inside the span.
   bool layout(GlyphCache& glyphs, const TextSpan& text, uint32_t start, Page& page);
-
-  int linesPerPage(const GlyphCache& glyphs) const;
 
   // First-line indent for paragraphs, in px (0 = none, as for .txt books).
   // Not indented, as in printed books: the first paragraph of the text, and
@@ -89,6 +104,8 @@ class PageLayout {
   int width_;
   int height_;
   int indent_ = 0;
+  int spacing_ = 100;
+  int gap_ = 0;
 };
 
 // Line-breaking rules, exposed for tests.

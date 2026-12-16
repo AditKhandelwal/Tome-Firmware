@@ -40,6 +40,11 @@ class BookPager {
 
   // Paragraph first-line indent in px (see PageLayout). Set before open().
   void setParagraphIndent(int px) { layout_.setParagraphIndent(px); }
+  // Line spacing and paragraph gap (PageLayout::setSpacing), and the text
+  // area's size. Set before open(): the pages are counted again there.
+  void setSpacing(int lineSpacingPercent, int paragraphGap) { layout_.setSpacing(lineSpacingPercent, paragraphGap); }
+  void setSize(int width, int height) { layout_.setSize(width, height); }
+  int lineStep() const { return glyphs_ != nullptr ? layout_.lineStep(*glyphs_) : 0; }
 
   // Opens `book` at the page holding byte `position`, measured in `glyphs`.
   // Returns false if the book couldn't be read.

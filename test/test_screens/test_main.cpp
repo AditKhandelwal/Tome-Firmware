@@ -457,6 +457,28 @@ void test_settings_sanitize_fixes_bad_values() {
   TEST_ASSERT_FALSE(tome::sanitize(edge));  // valid extremes are kept
 }
 
+void test_text_settings_lists_and_sanitize() {
+  tome::TextSettings t;
+  TEST_ASSERT_EQUAL(30, t.sizePx());  // the size before there was a choice
+  TEST_ASSERT_EQUAL_STRING("Regular", t.weightName());
+  TEST_ASSERT_EQUAL(400, t.fontWeight());
+  TEST_ASSERT_EQUAL(50, t.cutPercent());
+  TEST_ASSERT_EQUAL(22, tome::TextSettings::sizePx(0));
+  TEST_ASSERT_EQUAL(48, tome::TextSettings::sizePx(tome::TextSettings::kSizeChoices - 1));
+  t.weightChoice = 3;
+  TEST_ASSERT_EQUAL_STRING("Bold", t.weightName());
+  TEST_ASSERT_LESS_THAN(50, t.cutPercent());  // bolder = lower cut
+  tome::Settings bad;
+  bad.text.sizeChoice = 77;
+  bad.text.weightChoice = 9;
+  TEST_ASSERT_TRUE(tome::sanitize(bad));
+  TEST_ASSERT_EQUAL(tome::TextSettings::kDefaultSize, bad.text.sizeChoice);
+  TEST_ASSERT_EQUAL(tome::TextSettings::kDefaultWeight, bad.text.weightChoice);
+  tome::Settings other;
+  other.text.sizeChoice = 0;
+  TEST_ASSERT_TRUE(other != tome::Settings{});  // a text change counts as a change (gets saved)
+}
+
 void test_settings_screen_sleep_keys() {
   SystemStatus status = monday930pm();
   tome::Settings settings;
@@ -1188,6 +1210,7 @@ int main() {
   RUN_TEST(test_qs_draws_over_home);
   RUN_TEST(test_settings_defaults_and_sleep_choices);
   RUN_TEST(test_settings_sanitize_fixes_bad_values);
+  RUN_TEST(test_text_settings_lists_and_sanitize);
   RUN_TEST(test_settings_screen_sleep_keys);
   RUN_TEST(test_settings_screen_draws);
   RUN_TEST(test_datetime_steps_wrap);

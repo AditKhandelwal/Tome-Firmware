@@ -12,6 +12,8 @@
 
 #include "BitmapGlyphSource.h"
 #include "ReadingScreen.h"
+#include "ScreenIds.h"
+#include "fonts/NotoSans24.h"
 #include "fonts/NotoSerif32.h"
 
 using namespace tome;
@@ -207,8 +209,202 @@ void test_menu_arrow_leaves_the_book() {
   Fixture f;
   f.screen.onEvent(InputEvent::tap(240, 400));
   const ReadingMenu::Area a = ReadingMenu::backArea();
-  TEST_ASSERT_EQUAL(Response::Kind::Back, f.screen.onEvent(InputEvent::tap(a.x + 20, a.y + 30)).kind);
+  const Response r = f.screen.onEvent(InputEvent::tap(a.x + 20, a.y + 30));
+  TEST_ASSERT_EQUAL(Response::Kind::Replace, r.kind);  // to the Library, whatever opened the book
+  TEST_ASSERT_EQUAL(tome::screens::kLibrary, r.target);
   TEST_ASSERT_FALSE(f.screen.menuOpen());  // not still open when the book comes back
+}
+
+namespace {
+// Stands in for main.cpp's FreeType reopen: a smaller built-in font for
+// sizes under 30 px, the usual one otherwise.
+struct FakeFontLoader : tome::TextFontLoader {
+  BitmapGlyphSource smallSource{fonts::NotoSans24};
+  std::vector<uint64_t> memory = std::vector<uint64_t>(128 * 1024 / 8);
+  GlyphCache small{smallSource, reinterpret_cast<uint8_t*>(memory.data()), 128 * 1024};
+  GlyphCache* usual = nullptr;
+  int loads = 0;
+  int layoutChanges = 0;
+  tome::TextSettings last;
+  void textChanged(const tome::TextSettings& text) override {
+    ++layoutChanges;
+    last = text;
+  }
+  GlyphCache* loadTextFont(const tome::TextSettings& text) override {
+    ++loads;
+    last = text;
+    return text.sizePx() < 30 ? &small : usual;
+  }
+};
+
+void tapArea(Fixture& f, const ReadingMenu::Area& a) { f.screen.onEvent(InputEvent::tap(a.x + a.w / 2, a.y + a.h / 2)); }
+}  // namespace
+
+void test_text_panel_changes_size_and_keeps_the_place() {
+  Fixture f;
+  tome::TextSettings text;
+  FakeFontLoader loader;
+  loader.usual = &f.glyphs;
+  f.screen.setTextSettings(&text, &loader);
+  for (int i = 0; i < 3; ++i) f.screen.onEvent(InputEvent::press(Button::Right));
+  const uint32_t at = f.screen.position();
+  const uint32_t nextBefore = f.screen.page().next;
+
+  f.screen.onEvent(InputEvent::tap(240, 400));  // open the menu
+  tapArea(f, ReadingMenu::buttonArea(1));       // Text
+  TEST_ASSERT_EQUAL(ReadingMenu::Panel::Font, f.screen.menuPanel());  // Layout opens on its Font tab
+  f.screen.draw(f.canvas);
+  savePreview(f.canvas, "reading-text.pbm");
+
+  // Smaller: the font is reopened and the page shown is the one (in the new
+  // size) that holds the old page's first byte, so its first words stay on screen.
+  tapArea(f, ReadingMenu::minusArea(0));
+  TEST_ASSERT_EQUAL(1, loader.loads);
+  TEST_ASSERT_EQUAL(28, text.sizePx());
+  TEST_ASSERT_LESS_OR_EQUAL(at, f.screen.page().start);
+  TEST_ASSERT_GREATER_THAN(at, f.screen.page().next);
+  TEST_ASSERT_GREATER_THAN(nextBefore - at, f.screen.page().next - f.screen.page().start);  // more per page
+  const uint32_t afterSize = f.screen.position();
+  TEST_ASSERT_TRUE(f.screen.menuOpen());  // still on the panel, to keep adjusting
+
+  // Weight: down to Light, then the end of the list does nothing.
+  tapArea(f, ReadingMenu::minusArea(1));
+  TEST_ASSERT_EQUAL_STRING("Light", text.weightName());
+  TEST_ASSERT_EQUAL(2, loader.loads);
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing,
+                    f.screen.onEvent(InputEvent::tap(ReadingMenu::minusArea(1).x + 5, ReadingMenu::minusArea(1).y + 5)).kind);
+  TEST_ASSERT_EQUAL(2, loader.loads);
+
+  // Back from Text: the options again; Done does the same.
+  TEST_ASSERT_TRUE(f.screen.handleBack());
+  TEST_ASSERT_EQUAL(ReadingMenu::Panel::Main, f.screen.menuPanel());
+  TEST_ASSERT_TRUE(f.screen.menuOpen());
+  tapArea(f, ReadingMenu::buttonArea(1));
+  tapArea(f, ReadingMenu::doneArea());
+  TEST_ASSERT_EQUAL(ReadingMenu::Panel::Main, f.screen.menuPanel());
+  // Reopened menus start on the options.
+  tapArea(f, ReadingMenu::buttonArea(1));
+  f.screen.onEvent(InputEvent::tap(240, 400));  // the page: closes
+  TEST_ASSERT_FALSE(f.screen.menuOpen());
+  f.screen.onEvent(InputEvent::tap(240, 400));
+  TEST_ASSERT_EQUAL(ReadingMenu::Panel::Main, f.screen.menuPanel());
+  TEST_ASSERT_LESS_OR_EQUAL(afterSize, f.screen.position());  // weight changes keep it too
+  TEST_ASSERT_GREATER_THAN(at, f.screen.page().next);
+}
+
+void test_text_changes_keep_one_anchor_until_a_page_turn() {
+  Fixture f;
+  tome::TextSettings text;
+  FakeFontLoader loader;
+  loader.usual = &f.glyphs;
+  f.screen.setTextSettings(&text, &loader);
+  for (int i = 0; i < 3; ++i) f.screen.onEvent(InputEvent::press(Button::Right));
+  const uint32_t at = f.screen.position();
+  const uint32_t pageEnd = f.screen.page().next;
+
+  f.screen.onEvent(InputEvent::tap(240, 400));
+  tapArea(f, ReadingMenu::buttonArea(1));
+  tapArea(f, ReadingMenu::minusArea(0));  // 28 px: the small font, a different page edge
+  TEST_ASSERT_EQUAL(at, f.screen.position());  // what's saved: the anchor, not the shifted page start
+  TEST_ASSERT_LESS_OR_EQUAL(at, f.screen.page().start);
+  tapArea(f, ReadingMenu::plusArea(0));   // back to 30 px: exactly the page we started on
+  TEST_ASSERT_EQUAL(at, f.screen.page().start);
+  TEST_ASSERT_EQUAL(pageEnd, f.screen.page().next);
+  for (int i = 0; i < 4; ++i) {  // many changes: still no drift
+    tapArea(f, ReadingMenu::minusArea(0));
+    tapArea(f, ReadingMenu::plusArea(0));
+  }
+  TEST_ASSERT_EQUAL(at, f.screen.page().start);
+
+  // A page turn ends it: the place is the page shown again.
+  tapArea(f, ReadingMenu::minusArea(0));
+  f.screen.onEvent(InputEvent::tap(240, 300));  // close the menu
+  f.screen.onEvent(InputEvent::press(Button::Right));
+  TEST_ASSERT_EQUAL(f.screen.page().start, f.screen.position());
+  TEST_ASSERT_GREATER_THAN(at, f.screen.position());
+}
+
+void test_layout_tab_spacing_paragraphs_and_margins() {
+  Fixture f;
+  tome::TextSettings text;
+  FakeFontLoader loader;
+  loader.usual = &f.glyphs;
+  f.screen.setTextSettings(&text, &loader);
+  f.screen.setIndentParagraphs(true);  // as for an EPUB
+  f.screen.openBook(&f.book, "Book", 0);
+  f.screen.onEnter();
+  const uint32_t defaultEnd = f.screen.page().next;
+  const int defaultLines = f.screen.page().lineCount;
+
+  f.screen.onEvent(InputEvent::tap(240, 400));
+  tapArea(f, ReadingMenu::buttonArea(1));
+  tapArea(f, ReadingMenu::tabArea(1));
+  TEST_ASSERT_EQUAL(ReadingMenu::Panel::Layout, f.screen.menuPanel());
+  f.screen.draw(f.canvas);
+  savePreview(f.canvas, "reading-layout.pbm");
+
+  // More spacing: fewer lines, lines further apart; no new font, but saved.
+  tapArea(f, ReadingMenu::plusArea(0));
+  TEST_ASSERT_EQUAL(115, text.spacingPercent());
+  TEST_ASSERT_EQUAL(0, loader.loads);
+  TEST_ASSERT_EQUAL(1, loader.layoutChanges);
+  TEST_ASSERT_LESS_THAN(defaultLines, f.screen.page().lineCount);
+  TEST_ASSERT_EQUAL((f.glyphs.lineHeight() * 115 + 50) / 100, f.screen.page().lines[1].y - f.screen.page().lines[0].y);  // rounded
+  tapArea(f, ReadingMenu::minusArea(0));
+  TEST_ASSERT_EQUAL(defaultEnd, f.screen.page().next);  // back to 100%: the same page as before
+
+  // Wide margins: shorter lines, so less on the page.
+  tapArea(f, ReadingMenu::choiceArea(2, 2, TextSettings::kMarginChoices));
+  TEST_ASSERT_EQUAL(40, text.marginPx());
+  TEST_ASSERT_LESS_THAN(defaultEnd, f.screen.page().next);
+  // Tapping the chosen one again changes nothing.
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing,
+                    f.screen.onEvent(InputEvent::tap(ReadingMenu::choiceArea(2, 2, 3).x + 10,
+                                                     ReadingMenu::choiceArea(2, 2, 3).y + 10)).kind);
+  tapArea(f, ReadingMenu::choiceArea(2, 1, TextSettings::kMarginChoices));
+
+  // Paragraphs: a gap instead of the indent.
+  tapArea(f, ReadingMenu::choiceArea(1, 1, TextSettings::kParagraphChoices));
+  TEST_ASSERT_EQUAL(TextSettings::kGap, text.paragraphChoice);
+  for (int i = 0; i < f.screen.page().lineCount; ++i) TEST_ASSERT_EQUAL(0, f.screen.page().lines[i].indent);
+  TEST_ASSERT_EQUAL(0, f.screen.position());  // all along: the same place
+
+  // Back-to-back paragraphs (no blank lines, as EPUB text is): Gap moves the
+  // second one down without an indent; Both moves it down AND indents it.
+  StringBook paras("One.\nTwo.\nThree.");
+  f.screen.openBook(&paras, "Paras", 0);
+  f.screen.onEnter();
+  const int step = f.glyphs.lineHeight();
+  TEST_ASSERT_GREATER_THAN(step, f.screen.page().lines[1].y);  // the gap
+  TEST_ASSERT_EQUAL(0, f.screen.page().lines[1].indent);
+  f.screen.onEvent(InputEvent::tap(240, 400));
+  tapArea(f, ReadingMenu::buttonArea(1));
+  tapArea(f, ReadingMenu::tabArea(1));
+  tapArea(f, ReadingMenu::choiceArea(1, 2, TextSettings::kParagraphChoices));
+  TEST_ASSERT_EQUAL(TextSettings::kBoth, text.paragraphChoice);
+  TEST_ASSERT_GREATER_THAN(step, f.screen.page().lines[1].y);
+  TEST_ASSERT_GREATER_THAN(0, f.screen.page().lines[1].indent);
+  tapArea(f, ReadingMenu::choiceArea(1, 0, TextSettings::kParagraphChoices));  // Indent: no gap
+  TEST_ASSERT_EQUAL(step, f.screen.page().lines[1].y);
+  TEST_ASSERT_GREATER_THAN(0, f.screen.page().lines[1].indent);
+}
+
+void test_paragraphs_are_greyed_out_for_txt() {
+  Fixture f;  // a .txt: no paragraph indent
+  tome::TextSettings text;
+  FakeFontLoader loader;
+  loader.usual = &f.glyphs;
+  f.screen.setTextSettings(&text, &loader);
+  f.screen.onEvent(InputEvent::tap(240, 400));
+  tapArea(f, ReadingMenu::buttonArea(1));
+  tapArea(f, ReadingMenu::tabArea(1));
+  f.screen.draw(f.canvas);
+  savePreview(f.canvas, "reading-layout-txt.pbm");
+  const ReadingMenu::Area gap = ReadingMenu::choiceArea(1, 1, TextSettings::kParagraphChoices);
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing, f.screen.onEvent(InputEvent::tap(gap.x + 10, gap.y + 10)).kind);
+  TEST_ASSERT_EQUAL(TextSettings::kIndent, text.paragraphChoice);
+  tapArea(f, ReadingMenu::choiceArea(2, 0, TextSettings::kMarginChoices));  // margins still work
+  TEST_ASSERT_EQUAL(12, text.marginPx());
 }
 
 void test_middle_tap_without_a_book_goes_back() {
@@ -346,6 +542,10 @@ int main() {
   RUN_TEST(test_right_button_and_back_close_the_menu_without_turning);
   RUN_TEST(test_menu_arrow_leaves_the_book);
   RUN_TEST(test_middle_tap_without_a_book_goes_back);
+  RUN_TEST(test_text_panel_changes_size_and_keeps_the_place);
+  RUN_TEST(test_text_changes_keep_one_anchor_until_a_page_turn);
+  RUN_TEST(test_layout_tab_spacing_paragraphs_and_margins);
+  RUN_TEST(test_paragraphs_are_greyed_out_for_txt);
   RUN_TEST(test_every_20th_turn_asks_for_a_full_refresh);
   RUN_TEST(test_opening_at_a_saved_position);
   RUN_TEST(test_not_a_menu_and_ignores_clock_ticks);

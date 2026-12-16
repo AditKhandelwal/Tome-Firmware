@@ -13,6 +13,7 @@
 #include "Canvas.h"
 #include "GlyphCache.h"
 #include "SystemStatus.h"
+#include "TextSettings.h"
 
 namespace tome {
 
@@ -23,13 +24,35 @@ class ReadingMenu {
     const char* title = "";
     const char* chapter = "";  // "" = no chapter line (.txt, or a page no contents entry names)
     int percent = 0;           // whole book, 0-100
+    TextSettings text;         // for the Font / Layout panels
+    bool paragraphsApply = true;  // false for a .txt: the Paragraphs row is greyed out
   };
+
+  // Which bottom panel shows: the options, or (after the Layout option) one
+  // of its two tabs in their place.
+  enum class Panel { Main, Font, Layout };
 
   // What a tap on the open menu means.
   enum class Action {
-    None,   // on a panel, but on nothing that does anything (yet)
-    Close,  // on the page between the panels
-    Back,   // the "<" arrow: leave the book
+    None,        // on a panel, but on nothing that does anything (yet)
+    Close,       // on the page between the panels
+    Back,        // "< Library"
+    OpenLayout,  // the Layout option: opens its Font tab
+    Done,        // "Done": back to the options
+    ShowFont,    // the tabs
+    ShowLayout,
+    SizeDown,
+    SizeUp,
+    WeightDown,
+    WeightUp,
+    SpacingDown,
+    SpacingUp,
+    SetParagraphs,  // value: TextSettings::Paragraphs
+    SetMargin,      // value: margin choice
+  };
+  struct Tap {
+    Action action = Action::None;
+    int value = 0;
   };
 
   // Card fonts for the title (26 px) and chapter (22 px), so any language
@@ -40,8 +63,9 @@ class ReadingMenu {
   }
 
   // Panel edges. The top panel is shorter without a chapter line.
-  static int topPanelBottom(bool hasChapter) { return hasChapter ? 140 : 108; }
+  static int topPanelBottom(bool hasChapter) { return hasChapter ? 170 : 138; }
   static constexpr int kBottomPanelTop = 800 - 212;
+  static constexpr int kTextPanelTop = 800 - 300;  // Font / Layout tabs
 
   // The option buttons in one row under the progress bar, icon over label:
   // Contents, Text, Bookmarks, Settings (not working yet).
@@ -52,11 +76,21 @@ class ReadingMenu {
   };
   static Area buttonArea(int i);
   static Area backArea();
+  // The Font / Layout panels: "Done", the tabs (0 Font, 1 Layout), the - / +
+  // of a row (Font: 0 Size, 1 Weight; Layout: 0 Spacing), and choice i of
+  // `count` side by side in a row (Layout: 1 Paragraphs, 2 Margins).
+  static Area doneArea();
+  static Area tabArea(int i);
+  static Area minusArea(int row);
+  static Area plusArea(int row);
+  static Area choiceArea(int row, int i, int count);
 
-  void draw(Canvas& canvas, const SystemStatus& status, const Info& info) const;
-  Action tap(int x, int y, bool hasChapter) const;
+  void draw(Canvas& canvas, const SystemStatus& status, const Info& info, Panel panel) const;
+  Tap tap(int x, int y, bool hasChapter, Panel panel, bool paragraphsApply = true) const;
 
  private:
+  static void drawTabsPanel(Canvas& canvas, const Info& info, Panel panel);
+
   GlyphCache* titleGlyphs_ = nullptr;
   GlyphCache* smallGlyphs_ = nullptr;
 };

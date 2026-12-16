@@ -80,6 +80,26 @@ void test_open_switches_and_remembers() {
   TEST_ASSERT_EQUAL(Refresh::Full, nav.takeRefresh());
 }
 
+void test_replace_skips_the_screen_it_leaves() {
+  // Home -> 2 (a book from Home's card); 2 replaces itself with 1 (the Library).
+  Navigator nav(screens, kScreens, 0);
+  nav.start();
+  nav.open(2);
+  fakes[2].reply = Response::replace(1);
+  nav.handle(kTap);
+  TEST_ASSERT_EQUAL_UINT8(1, nav.current());
+  TEST_ASSERT_EQUAL_size_t(1, nav.historyDepth());  // just Home
+  nav.back();
+  TEST_ASSERT_EQUAL_UINT8(0, nav.current());  // Back from it: Home, not the book again
+
+  // Home -> 1 -> 2; replacing 2 with 1 is plain Back (no second 1 in the history).
+  nav.open(1);
+  nav.open(2);
+  nav.handle(kTap);
+  TEST_ASSERT_EQUAL_UINT8(1, nav.current());
+  TEST_ASSERT_EQUAL_size_t(1, nav.historyDepth());
+}
+
 void test_back_returns_to_previous_screen() {
   Navigator nav(screens, kScreens, 0);
   nav.start();
@@ -446,6 +466,7 @@ int main() {
   RUN_TEST(test_start_shows_home_with_full_refresh);
   RUN_TEST(test_open_switches_and_remembers);
   RUN_TEST(test_back_returns_to_previous_screen);
+  RUN_TEST(test_replace_skips_the_screen_it_leaves);
   RUN_TEST(test_back_on_home_does_nothing);
   RUN_TEST(test_home_key_clears_history_and_skips_the_screen);
   RUN_TEST(test_home_key_on_home_does_nothing);
