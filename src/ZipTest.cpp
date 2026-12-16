@@ -4,6 +4,8 @@
 #include <esp_heap_caps.h>
 
 #include "SdByteReader.h"
+#include "Arena.h"
+#include "EpubInfo.h"
 #include "ZipArchive.h"
 
 namespace tome {
@@ -72,6 +74,65 @@ void runZipTest(const char* path, SdFileSource& card) {
     }
   }
   heap_caps_free(list);
+  file.close();
+}
+
+void runEpubInfo(const char* path, SdFileSource& card) {
+  if (card.mount() != FileSource::Status::Ok) {
+    Serial.println("ERR EPUBINFO: no card");
+    return;
+  }
+  static SdByteReader file;
+  if (!file.open(path)) {
+    Serial.printf("ERR EPUBINFO: can't open %s\n", path);
+    return;
+  }
+  constexpr size_t kBookBytes = 256 * 1024, kScratchBytes = 1024 * 1024;
+  auto* list = static_cast<uint8_t*>(heap_caps_malloc(kListBytes, MALLOC_CAP_SPIRAM));
+  auto* bookMem = static_cast<uint8_t*>(heap_caps_malloc(kBookBytes, MALLOC_CAP_SPIRAM));
+  auto* scratchMem = static_cast<uint8_t*>(heap_caps_malloc(kScratchBytes, MALLOC_CAP_SPIRAM));
+  if (list != nullptr && bookMem != nullptr && scratchMem != nullptr) {
+    ZipArchive zip;
+    const uint32_t start = micros();
+    const ZipArchive::Status zs = zip.open(file, list, kListBytes);
+    const uint32_t listed = micros();
+    if (zs != ZipArchive::Status::Ok) {
+      Serial.printf("ERR EPUBINFO: zip %s\n", ZipArchive::describe(zs));
+    } else {
+      Arena book(bookMem, kBookBytes), scratch(scratchMem, kScratchBytes);
+      static EpubInfo info;
+      const EpubInfo::Status s = info.read(zip, book, scratch);
+      const uint32_t done = micros();
+      Serial.printf("EPUB %s: zip list %lu us, info %lu us (%lu card reads), book memory %u bytes\n",
+                    EpubInfo::describe(s), static_cast<unsigned long>(listed - start),
+                    static_cast<unsigned long>(done - listed), static_cast<unsigned long>(file.reads),
+                    static_cast<unsigned>(book.used()));
+      if (s == EpubInfo::Status::Ok) {
+        Serial.printf("EPUB title \"%s\" by \"%s\" (%s)\n", info.title(), info.author(), info.language());
+        const int c = info.coverZipIndex();
+        Serial.printf("EPUB cover %s (%lu bytes)\n", c >= 0 ? zip.name(c) : "(none)",
+                      static_cast<unsigned long>(c >= 0 ? zip.entry(c).size : 0));
+        Serial.printf("EPUB %d chapters:\n", info.chapterCount());
+        for (int i = 0; i < info.chapterCount(); ++i) {
+          const EpubChapter& ch = info.chapter(i);
+          Serial.printf("EPUB  ch %3d %s%s (%lu bytes)\n", i, zip.name(ch.zipIndex), ch.linear ? "" : " [not linear]",
+                        static_cast<unsigned long>(zip.entry(ch.zipIndex).size));
+        }
+        const int t = info.tocZipIndex();
+        Serial.printf("EPUB contents from %s, %d entries:\n", t >= 0 ? zip.name(t) : "(none)", info.tocCount());
+        for (int i = 0; i < info.tocCount(); ++i) {
+          const EpubTocEntry& e = info.toc(i);
+          Serial.printf("EPUB  %*s%s -> ch %d%s%s\n", e.depth * 2, "", e.label, e.chapter, e.fragment[0] ? " #" : "",
+                        e.fragment);
+        }
+      }
+    }
+  } else {
+    Serial.println("ERR EPUBINFO: no PSRAM");
+  }
+  heap_caps_free(list);
+  heap_caps_free(bookMem);
+  heap_caps_free(scratchMem);
   file.close();
 }
 

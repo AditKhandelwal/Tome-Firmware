@@ -236,7 +236,8 @@ void handleSerialLine(const char* line, tome::SystemStatus& reading) {
       Serial.println("RTC NOTSET");
     }
   } else if (strncmp(line, "PICTURE ", 8) == 0 || strncmp(line, "FONTTEST ", 9) == 0 ||
-             strncmp(line, "READAT ", 7) == 0 || strncmp(line, "ZIPTEST ", 8) == 0) {
+             strncmp(line, "READAT ", 7) == 0 || strncmp(line, "ZIPTEST ", 8) == 0 ||
+             strncmp(line, "EPUBINFO ", 9) == 0) {
     char command[kCommandMax] = {};
     strncpy(command, line, sizeof(command) - 1);
     if (xQueueSend(commandQueue, command, 0) != pdTRUE) Serial.println("ERR busy");
@@ -807,6 +808,8 @@ void loop() {
       handleReadAt(command);
     } else if (strncmp(command, "ZIPTEST ", 8) == 0) {
       tome::runZipTest(command + 8, sdFiles);
+    } else if (strncmp(command, "EPUBINFO ", 9) == 0) {
+      tome::runEpubInfo(command + 9, sdFiles);
     } else {
       handlePictureCommand(command);
     }

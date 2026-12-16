@@ -1,0 +1,208 @@
+[watching COM3, Ctrl+C to stop]
+> EPUBINFO /tome/books/Shadow Slave Vol1 - Guiltythree.epub
+[149371] [SD] SDMMC card mounted
+SD mount ok in 412 ms (error 0)
+EPUB ok: zip list 7583 us, info 37399 us (221 card reads), book memory 5119 bytes
+EPUB title "Shadow Slave Vol1" by "Guiltythree" (en)
+EPUB cover OEBPS/cover-image.jpg (324085 bytes)
+EPUB 99 chapters:
+EPUB  ch   0 OEBPS/front-cover.html [not linear] (427 bytes)
+EPUB  ch   1 OEBPS/title-page.html (1302 bytes)
+EPUB  ch   2 OEBPS/table-of-contents.html (23050 bytes)
+EPUB  ch   3 OEBPS/page-0.html (11793 bytes)
+EPUB  ch   4 OEBPS/page-1.html (9891 bytes)
+EPUB  ch   5 OEBPS/page-2.html (9358 bytes)
+EPUB  ch   6 OEBPS/page-3.html (11631 bytes)
+EPUB  ch   7 OEBPS/page-4.html (9322 bytes)
+EPUB  ch   8 OEBPS/page-5.html (11276 bytes)
+EPUB  ch   9 OEBPS/page-6.html (7973 bytes)
+EPUB  ch  10 OEBPS/page-7.html (9198 bytes)
+EPUB  ch  11 OEBPS/page-8.html (10152 bytes)
+EPUB  ch  12 OEBPS/page-9.html (8847 bytes)
+EPUB  ch  13 OEBPS/page-10.html (9830 bytes)
+EPUB  ch  14 OEBPS/page-11.html (8317 bytes)
+EPUB  ch  15 OEBPS/page-12.html (9354 bytes)
+EPUB  ch  16 OEBPS/page-13.html (10383 bytes)
+EPUB  ch  17 OEBPS/page-14.html (8326 bytes)
+EPUB  ch  18 OEBPS/page-15.html (7568 bytes)
+EPUB  ch  19 OEBPS/page-16.html (10229 bytes)
+EPUB  ch  20 OEBPS/page-17.html (11477 bytes)
+EPUB  ch  21 OEBPS/page-18.html (8567 bytes)
+EPUB  ch  22 OEBPS/page-19.html (10294 bytes)
+EPUB  ch  23 OEBPS/page-20.html (8993 bytes)
+EPUB  ch  24 OEBPS/page-21.html (8168 bytes)
+EPUB  ch  25 OEBPS/page-22.html (9822 bytes)
+EPUB  ch  26 OEBPS/page-23.html (9155 bytes)
+EPUB  ch  27 OEBPS/page-24.html (10190 bytes)
+EPUB  ch  28 OEBPS/page-25.html (10711 bytes)
+EPUB  ch  29 OEBPS/page-26.html (10590 bytes)
+EPUB  ch  30 OEBPS/page-27.html (8287 bytes)
+EPUB  ch  31 OEBPS/page-28.html (9354 bytes)
+EPUB  ch  32 OEBPS/page-29.html (8694 bytes)
+EPUB  ch  33 OEBPS/page-30.html (9644 bytes)
+EPUB  ch  34 OEBPS/page-31.html (10121 bytes)
+EPUB  ch  35 OEBPS/page-32.html (8826 bytes)
+EPUB  ch  36 OEBPS/page-33.html (8911 bytes)
+EPUB  ch  37 OEBPS/page-34.html (9945 bytes)
+EPUB  ch  38 OEBPS/page-35.html (10159 bytes)
+EPUB  ch  39 OEBPS/page-36.html (10467 bytes)
+EPUB  ch  40 OEBPS/page-37.html (11839 bytes)
+EPUB  ch  41 OEBPS/page-38.html (7708 bytes)
+EPUB  ch  42 OEBPS/page-39.html (10636 bytes)
+EPUB  ch  43 OEBPS/page-40.html (10830 bytes)
+EPUB  ch  44 OEBPS/page-41.html (7555 bytes)
+EPUB  ch  45 OEBPS/page-42.html (9325 bytes)
+EPUB  ch  46 OEBPS/page-43.html (10407 bytes)
+EPUB  ch  47 OEBPS/page-44.html (8029 bytes)
+EPUB  ch  48 OEBPS/page-45.html (10354 bytes)
+EPUB  ch  49 OEBPS/page-46.html (7506 bytes)
+EPUB  ch  50 OEBPS/page-47.html (8740 bytes)
+EPUB  ch  51 OEBPS/page-48.html (6958 bytes)
+EPUB  ch  52 OEBPS/page-49.html (10105 bytes)
+EPUB  ch  53 OEBPS/page-50.html (10975 bytes)
+EPUB  ch  54 OEBPS/page-51.html (10614 bytes)
+EPUB  ch  55 OEBPS/page-52.html (10016 bytes)
+EPUB  ch  56 OEBPS/page-53.html (7165 bytes)
+EPUB  ch  57 OEBPS/page-54.html (7206 bytes)
+EPUB  ch  58 OEBPS/page-55.html (7038 bytes)
+EPUB  ch  59 OEBPS/page-56.html (7163 bytes)
+EPUB  ch  60 OEBPS/page-57.html (7533 bytes)
+EPUB  ch  61 OEBPS/page-58.html (9938 bytes)
+EPUB  ch  62 OEBPS/page-59.html (10089 bytes)
+EPUB  ch  63 OEBPS/page-60.html (10651 bytes)
+EPUB  ch  64 OEBPS/page-61.html (10203 bytes)
+EPUB  ch  65 OEBPS/page-62.html (10566 bytes)
+EPUB  ch  66 OEBPS/page-63.html (7825 bytes)
+EPUB  ch  67 OEBPS/page-64.html (9093 bytes)
+EPUB  ch  68 OEBPS/page-65.html (8880 bytes)
+EPUB  ch  69 OEBPS/page-66.html (10824 bytes)
+EPUB  ch  70 OEBPS/page-67.html (10340 bytes)
+EPUB  ch  71 OEBPS/page-68.html (10679 bytes)
+EPUB  ch  72 OEBPS/page-69.html (10131 bytes)
+EPUB  ch  73 OEBPS/page-70.html (10494 bytes)
+EPUB  ch  74 OEBPS/page-71.html (8630 bytes)
+EPUB  ch  75 OEBPS/page-72.html (10412 bytes)
+EPUB  ch  76 OEBPS/page-73.html (7337 bytes)
+EPUB  ch  77 OEBPS/page-74.html (11878 bytes)
+EPUB  ch  78 OEBPS/page-75.html (10157 bytes)
+EPUB  ch  79 OEBPS/page-76.html (9374 bytes)
+EPUB  ch  80 OEBPS/page-77.html (8692 bytes)
+EPUB  ch  81 OEBPS/page-78.html (8205 bytes)
+EPUB  ch  82 OEBPS/page-79.html (7861 bytes)
+EPUB  ch  83 OEBPS/page-80.html (8352 bytes)
+EPUB  ch  84 OEBPS/page-81.html (8176 bytes)
+EPUB  ch  85 OEBPS/page-82.html (9698 bytes)
+EPUB  ch  86 OEBPS/page-83.html (7456 bytes)
+EPUB  ch  87 OEBPS/page-84.html (9186 bytes)
+EPUB  ch  88 OEBPS/page-85.html (6797 bytes)
+EPUB  ch  89 OEBPS/page-86.html (8056 bytes)
+EPUB  ch  90 OEBPS/page-87.html (7139 bytes)
+EPUB  ch  91 OEBPS/page-88.html (8116 bytes)
+EPUB  ch  92 OEBPS/page-89.html (9591 bytes)
+EPUB  ch  93 OEBPS/page-90.html (9426 bytes)
+EPUB  ch  94 OEBPS/page-91.html (7020 bytes)
+EPUB  ch  95 OEBPS/page-92.html (7183 bytes)
+EPUB  ch  96 OEBPS/page-93.html (9177 bytes)
+EPUB  ch  97 OEBPS/page-94.html (11722 bytes)
+EPUB  ch  98 OEBPS/notes.html (606 bytes)
+EPUB contents from toc.ncx, 98 entries:
+EPUB  Information -> ch 1
+EPUB  Table of Contents -> ch 2
+EPUB  Chapter 1: Nightmare Begins -> ch 3
+EPUB  Chapter 2: Slave Caravan -> ch 4
+EPUB  Chapter 3: The Strings of Fate -> ch 5
+EPUB  Chapter 4: Mountain King -> ch 6
+EPUB  Chapter 5: Broken Chains -> ch 7
+EPUB  Chapter 6: Confronting the Tyrant -> ch 8
+EPUB  Chapter 7: Three Slaves and a Hero -> ch 9
+EPUB  Chapter 8: Nothing at All -> ch 10
+EPUB  Chapter 9: Wishful Thinking -> ch 11
+EPUB  Chapter 10: First Man Down -> ch 12
+EPUB  Chapter 11: Crossroads -> ch 13
+EPUB  Chapter 12: The Smell of Blood -> ch 14
+EPUB  Chapter 13: Moment of Truth -> ch 15
+EPUB  Chapter 14: Child of Shadows -> ch 16
+EPUB  Chapter 15: Shadow Slave -> ch 17
+EPUB  Chapter 16: Rebirth -> ch 18
+EPUB  Chapter 17: Three Simple Words -> ch 19
+EPUB  Chapter 18: Absence of Light -> ch 20
+EPUB  Chapter 19: Crossing the Bridge -> ch 21
+EPUB  Chapter 20: Outcast Once Again -> ch 22
+EPUB  Chapter 21: First Performance -> ch 23
+EPUB  Chapter 22: Corpse Corner -> ch 24
+EPUB  Chapter 23: Dreams and Nightmares -> ch 25
+EPUB  Chapter 24: Moving Up in the World -> ch 26
+EPUB  Chapter 25: Wilderness Survival -> ch 27
+EPUB  Chapter 26: Changing Star -> ch 28
+EPUB  Chapter 27: Measure of Power -> ch 29
+EPUB  Chapter 28: Training Montage -> ch 30
+EPUB  Chapter 29: The Last Day on Earth -> ch 31
+EPUB  Chapter 30: Starless Void -> ch 32
+EPUB  Chapter 31: Low Tide -> ch 33
+EPUB  Chapter 32: Making a Choice -> ch 34
+EPUB  Chapter 33: Carapace Scavenger -> ch 35
+EPUB  Chapter 34: Only Steel Remembers -> ch 36
+EPUB  Chapter 35: A Shadow, a Star and an Oracle -> ch 37
+EPUB  Chapter 36: Bonfire -> ch 38
+EPUB  Chapter 37: Getting to Know Each Other -> ch 39
+EPUB  Chapter 38: Questions in the Dark -> ch 40
+EPUB  Chapter 39: Journey to the West -> ch 41
+EPUB  Chapter 40: Weak Point -> ch 42
+EPUB  Chapter 41: Strength in Numbers -> ch 43
+EPUB  Chapter 42: Essence of Combat -> ch 44
+EPUB  Chapter 43: Repetition -> ch 45
+EPUB  Chapter 44: Cassie's Dream -> ch 46
+EPUB  Chapter 45: Sound of Laughter -> ch 47
+EPUB  Chapter 46: Experience -> ch 48
+EPUB  Chapter 47: Echo -> ch 49
+EPUB  Chapter 48: The Storm -> ch 50
+EPUB  Chapter 49: Natural Element -> ch 51
+EPUB  Chapter 50: Death Trap -> ch 52
+EPUB  Chapter 51: Carapace Centurion -> ch 53
+EPUB  Chapter 52: Clarity -> ch 54
+EPUB  Chapter 53: Immortal Flame -> ch 55
+EPUB  Chapter 54: Spoils of War -> ch 56
+EPUB  Chapter 55: Lucky People -> ch 57
+EPUB  Chapter 56: The Heaviest Thing in the World -> ch 58
+EPUB  Chapter 57: Use of Weapons -> ch 59
+EPUB  Chapter 58: Survival of the Fittest -> ch 60
+EPUB  Chapter 59: Shadow of the Crimson Spire -> ch 61
+EPUB  Chapter 60: Bone Ridge -> ch 62
+EPUB  Chapter 61: Sea of Ash -> ch 63
+EPUB  Chapter 62: Hide and Seek -> ch 64
+EPUB  Chapter 63: Lord of Ashes -> ch 65
+EPUB  Chapter 64: Pursued by Demons -> ch 66
+EPUB  Chapter 65: Lights in the Darkness -> ch 67
+EPUB  Chapter 66: First Part of the Plan -> ch 68
+EPUB  Chapter 67: Racing Against Time -> ch 69
+EPUB  Chapter 68: Beacon of Death -> ch 70
+EPUB  Chapter 69: The Guest -> ch 71
+EPUB  Chapter 70: Judgement of the Blade -> ch 72
+EPUB  Chapter 71: One Small Mistake -> ch 73
+EPUB  Chapter 72: Demon Slayers -> ch 74
+EPUB  Chapter 73: The Circle of Death -> ch 75
+EPUB  Chapter 74: Midnight Shard -> ch 76
+EPUB  Chapter 75: Broken Dreams -> ch 77
+EPUB  Chapter 76: The Abyss -> ch 78
+EPUB  Chapter 77: Enthralled -> ch 79
+EPUB  Chapter 78: Bliss -> ch 80
+EPUB  Chapter 79: Twist of Fate -> ch 81
+EPUB  Chapter 80: Spirit of Exploration -> ch 82
+EPUB  Chapter 81: Weaver's Eye -> ch 83
+EPUB  Chapter 82: Fear of the Unknown -> ch 84
+EPUB  Chapter 83: Five -> ch 85
+EPUB  Chapter 84: Black Seed -> ch 86
+EPUB  Chapter 85: One Step at a Time -> ch 87
+EPUB  Chapter 86: Final Clue -> ch 88
+EPUB  Chapter 87: Plan of Escape -> ch 89
+EPUB  Chapter 88: Boat Builders -> ch 90
+EPUB  Chapter 89: Demon's Bones -> ch 91
+EPUB  Chapter 90: Nightfall -> ch 92
+EPUB  Chapter 91: Escape -> ch 93
+EPUB  Chapter 92: Journey into the Night -> ch 94
+EPUB  Chapter 93: Black Water -> ch 95
+EPUB  Chapter 94: Battle in the Depths -> ch 96
+EPUB  Chapter 95: Starlight -> ch 97
+EPUB  Notes -> ch 98
+[164587]   Wait complete:  8279x4_DRF (489 ms)
+DRAW screen=0 fast: drawing 26 ms, panel 564 ms

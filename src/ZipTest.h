@@ -15,4 +15,8 @@ namespace tome {
 
 void runZipTest(const char* path, SdFileSource& card);
 
+// EPUB step 6b: EPUBINFO <path> reads the book's container, package and
+// contents and prints title, author, cover, chapters and contents, timed.
+void runEpubInfo(const char* path, SdFileSource& card);
+
 }  // namespace tome
