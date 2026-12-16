@@ -113,12 +113,20 @@ void stretchContrast(GrayImage& image, int cutoffPercent) {
   for (size_t i = 0; i < count; ++i) image.pixels[i] = map[image.pixels[i]];
 }
 
-void drawDithered(Canvas& canvas, const GrayImage& image, int x, int y) {
-  constexpr int kMaxWidth = 480;
-  if (image.width <= 0 || image.width > kMaxWidth) return;
-  // The error still to place: this row and the next (+1 on each side so the
-  // edges need no checks). Static: 2 KB, kept off loop()'s small stack.
-  static int16_t rows[2][kMaxWidth + 2];
+namespace {
+
+constexpr int kMaxDitherWidth = 480;
+// The error still to place: this row and the next (+1 on each side so the
+// edges need no checks). Static: 2 KB, kept off loop()'s small stack, and
+// one copy shared by both uses of dither() below.
+int16_t ditherRows[2][kMaxDitherWidth + 2];
+
+// Floyd-Steinberg: calls setBlack(col, row) for each pixel that comes out
+// black. Shared by drawing onto the screen and making Home's bits.
+template <class SetBlack>
+void dither(const GrayImage& image, SetBlack setBlack) {
+  if (image.width <= 0 || image.width > kMaxDitherWidth) return;
+  auto& rows = ditherRows;
   memset(rows, 0, sizeof(rows));
   int16_t* here = rows[0];
   int16_t* next = rows[1];
@@ -127,7 +135,7 @@ void drawDithered(Canvas& canvas, const GrayImage& image, int x, int y) {
     for (int col = 0; col < image.width; ++col) {
       const int value = line[col] + here[col + 1];
       const bool black = value < 128;
-      if (black) canvas.setPixel(x + col, y + row, true);
+      if (black) setBlack(col, row);
       const int error = value - (black ? 0 : 255);
       // Floyd-Steinberg: 7/16 right, 3/16 down-left, 5/16 down, 1/16 down-right.
       here[col + 2] = static_cast<int16_t>(here[col + 2] + error * 7 / 16);
@@ -140,6 +148,18 @@ void drawDithered(Canvas& canvas, const GrayImage& image, int x, int y) {
     next = done;
     memset(next, 0, sizeof(rows[0]));
   }
+}
+
+}  // namespace
+
+void drawDithered(Canvas& canvas, const GrayImage& image, int x, int y) {
+  dither(image, [&](int col, int row) { canvas.setPixel(x + col, y + row, true); });
+}
+
+void ditherToBits(const GrayImage& image, uint8_t* bits) {
+  const int rowBytes = (image.width + 7) / 8;
+  memset(bits, 0, static_cast<size_t>(rowBytes) * image.height);
+  dither(image, [&](int col, int row) { bits[row * rowBytes + col / 8] |= static_cast<uint8_t>(0x80 >> (col % 8)); });
 }
 
 void drawCover(Canvas& canvas, const GrayImage& cover, int x, int y, int w, int h, uint8_t* scratch) {
@@ -190,6 +210,57 @@ bool decodeCoverFile(const uint8_t* data, size_t length, GrayImage& out) {
   out.width = width;
   out.height = height;
   out.pixels = const_cast<uint8_t*>(data + kHeader);
+  return true;
+}
+
+}  // namespace tome
+
+namespace tome {
+
+namespace {
+constexpr uint8_t kHomeMagic[4] = {'T', 'H', 'C', '1'};
+
+uint32_t readLe32(const uint8_t* p) {
+  return static_cast<uint32_t>(p[0]) | static_cast<uint32_t>(p[1]) << 8 | static_cast<uint32_t>(p[2]) << 16 |
+         static_cast<uint32_t>(p[3]) << 24;
+}
+}  // namespace
+
+size_t encodeHomeCover(const char* bookName, const Bitmap& cover, uint8_t* out) {
+  size_t nameLength = strlen(bookName);
+  if (nameLength > kHomeCoverNameMax) nameLength = kHomeCoverNameMax;
+  size_t at = 0;
+  memcpy(out, kHomeMagic, 4);
+  at += 4;
+  out[at++] = static_cast<uint8_t>(nameLength);
+  memcpy(out + at, bookName, nameLength);
+  at += nameLength;
+  out[at++] = static_cast<uint8_t>(cover.width);
+  out[at++] = static_cast<uint8_t>(cover.width >> 8);
+  out[at++] = static_cast<uint8_t>(cover.height);
+  out[at++] = static_cast<uint8_t>(cover.height >> 8);
+  const size_t bitsBytes = static_cast<size_t>((cover.width + 7) / 8) * cover.height;
+  memcpy(out + at, cover.bits, bitsBytes);
+  at += bitsBytes;
+  const uint32_t crc = crc32(out, at);
+  for (int i = 0; i < 4; ++i) out[at++] = static_cast<uint8_t>(crc >> (8 * i));
+  return at;
+}
+
+bool decodeHomeCover(const uint8_t* data, size_t length, char* nameOut, size_t nameSize, Bitmap& out) {
+  if (length < 4 + 1 + 4 + 4 || memcmp(data, kHomeMagic, 4) != 0) return false;
+  const size_t nameLength = data[4];
+  const size_t sizeAt = 5 + nameLength;
+  if (nameLength > kHomeCoverNameMax || nameLength + 1 > nameSize || length < sizeAt + 4 + 4) return false;
+  const int width = data[sizeAt] | data[sizeAt + 1] << 8;
+  const int height = data[sizeAt + 2] | data[sizeAt + 3] << 8;
+  if (width != kHomeCoverWidth || height != kHomeCoverHeight) return false;
+  const size_t bitsAt = sizeAt + 4;
+  if (length != bitsAt + kHomeCoverBitsBytes + 4) return false;
+  if (readLe32(data + length - 4) != crc32(data, length - 4)) return false;
+  memcpy(nameOut, data + 5, nameLength);
+  nameOut[nameLength] = '\0';
+  out = Bitmap{width, height, data + bitsAt};
   return true;
 }
 

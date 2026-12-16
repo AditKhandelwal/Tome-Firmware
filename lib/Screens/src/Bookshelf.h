@@ -51,6 +51,10 @@ class Bookshelf {
   virtual const char* currentChapter() = 0;
   // The current book's author(s), "" if unknown (.txt).
   virtual const char* currentAuthor() { return ""; }
+  // The current book's small cover for Home (kHomeCoverWidth x
+  // kHomeCoverHeight, already black and white; kept in flash, no card read),
+  // or nullptr: Home draws the empty frame.
+  virtual const Bitmap* currentCover() { return nullptr; }
 
   // Book i's cover, if one has been made (a quick read). `out` stays valid
   // until the next cover() / makeCover(). False: draw the placeholder.

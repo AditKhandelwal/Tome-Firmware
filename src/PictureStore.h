@@ -46,6 +46,13 @@ class PictureStore {
   static const char* problemOnCard(PictureKind kind, const char* sdPath);
   static bool loadFromCard(PictureKind kind, const char* sdPath, uint8_t* bits, Bitmap& out);
 
+  // Home's small cover of the current book (/bookcover.bin, a CoverImage.h
+  // "THC1" file, ~1.2 KB). Saved tmp-then-rename; load returns the bytes
+  // read (0 = none).
+  bool saveBookCover(const uint8_t* data, size_t length);
+  size_t loadBookCover(uint8_t* out, size_t room);
+  void removeBookCover();
+
  private:
   bool mounted_ = false;
 };

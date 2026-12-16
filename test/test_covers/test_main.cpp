@@ -4,6 +4,7 @@
 #include <unity.h>
 
 #include <cstring>
+#include <string>
 #include <vector>
 
 #include "CoverImage.h"
@@ -145,6 +146,51 @@ void test_cover_file_round_trip() {
   TEST_ASSERT_FALSE(decodeCoverFile(file.data(), file.size(), back));
 }
 
+// Home's bits match what drawDithered puts on the screen, pixel for pixel.
+void test_dither_to_bits_matches_drawing() {
+  Image img(kHomeCoverWidth, kHomeCoverHeight);
+  for (int y = 0; y < img.g.height; ++y)
+    for (int x = 0; x < img.g.width; ++x) img.bytes[static_cast<size_t>(y) * img.g.width + x] = static_cast<uint8_t>(x * 3 + y);
+  std::vector<uint8_t> bits(kHomeCoverBitsBytes, 0xAA);  // junk: must be cleared
+  ditherToBits(img.g, bits.data());
+  Screen s;
+  drawDithered(s.canvas, img.g, 0, 0);
+  const int rowBytes = (kHomeCoverWidth + 7) / 8;
+  for (int y = 0; y < kHomeCoverHeight; ++y)
+    for (int x = 0; x < kHomeCoverWidth; ++x) {
+      const bool bit = (bits[y * rowBytes + x / 8] & (0x80 >> (x % 8))) != 0;
+      TEST_ASSERT_EQUAL(s.canvas.isBlack(x, y), bit);
+    }
+  for (int y = 0; y < kHomeCoverHeight; ++y) TEST_ASSERT_EQUAL(0, bits[y * rowBytes + rowBytes - 1] & 0x0F);  // padding
+}
+
+void test_home_cover_file_round_trip() {
+  std::vector<uint8_t> bits(kHomeCoverBitsBytes);
+  for (size_t i = 0; i < bits.size(); ++i) bits[i] = static_cast<uint8_t>(i * 13);
+  const Bitmap cover{kHomeCoverWidth, kHomeCoverHeight, bits.data()};
+  std::vector<uint8_t> file(kHomeCoverFileMax);
+  const size_t n = encodeHomeCover("Shadow Slave Vol3.epub", cover, file.data());
+  char name[128];
+  Bitmap back{};
+  TEST_ASSERT_TRUE(decodeHomeCover(file.data(), n, name, sizeof(name), back));
+  TEST_ASSERT_EQUAL_STRING("Shadow Slave Vol3.epub", name);
+  TEST_ASSERT_EQUAL(kHomeCoverWidth, back.width);
+  TEST_ASSERT_EQUAL(kHomeCoverHeight, back.height);
+  TEST_ASSERT_EQUAL_MEMORY(bits.data(), back.bits, bits.size());
+  // Damaged, cut, or a name too long for the caller's room: refused.
+  file[40] ^= 1;
+  TEST_ASSERT_FALSE(decodeHomeCover(file.data(), n, name, sizeof(name), back));
+  file[40] ^= 1;
+  TEST_ASSERT_FALSE(decodeHomeCover(file.data(), n - 1, name, sizeof(name), back));
+  TEST_ASSERT_FALSE(decodeHomeCover(file.data(), n, name, 8, back));
+  // The longest name fits the most room; longer names are cut to it.
+  std::string longName(300, 'a');
+  const size_t m = encodeHomeCover(longName.c_str(), cover, file.data());
+  TEST_ASSERT_EQUAL(kHomeCoverFileMax, m);
+  TEST_ASSERT_TRUE(decodeHomeCover(file.data(), m, name, sizeof(name), back));
+  TEST_ASSERT_EQUAL(kHomeCoverNameMax, strlen(name));
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_picture_headers);
@@ -152,5 +198,7 @@ int main(int, char**) {
   RUN_TEST(test_stretch_contrast);
   RUN_TEST(test_dither_greys);
   RUN_TEST(test_cover_file_round_trip);
+  RUN_TEST(test_dither_to_bits_matches_drawing);
+  RUN_TEST(test_home_cover_file_round_trip);
   return UNITY_END();
 }

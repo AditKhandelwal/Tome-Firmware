@@ -28,7 +28,7 @@ constexpr int kDateBaseline = 178;
 constexpr int kPictureTop = 196;      // 432 x 176 picture
 constexpr int kCardTop = 390;         // "continue reading", 120 tall
 constexpr int kCardHeight = 120;
-constexpr int kCoverW = 76, kCoverH = 112;
+constexpr int kCoverW = kHomeCoverWidth, kCoverH = kHomeCoverHeight;  // 76 x 112
 constexpr int kShortcutTop = 526;     // five shortcuts, 104 tall
 constexpr int kShortcutHeight = 104;
 constexpr int kShortcutsLeft = 0;     // 5 columns across the whole 480 px: "Settings" needs 93
@@ -127,13 +127,20 @@ void HomeScreen::draw(Canvas& canvas) {
 
   canvas.drawBitmap(picture_ != nullptr ? *picture_ : images::HomeDefault, kMargin, kPictureTop);
 
-  // Continue reading: the current book (cover picture in Phase 5), or an
-  // invitation to the Library.
+  // Continue reading: the current book with its cover, or an invitation to
+  // the Library.
   const Rect card = bookCardArea();
-  canvas.drawRect(card.x, card.y + (kCardHeight - kCoverH) / 2, kCoverW, kCoverH, 2);  // empty cover
+  const char* title = shelf_ != nullptr ? shelf_->currentTitle() : nullptr;
+  const Bitmap* cover = title != nullptr ? shelf_->currentCover() : nullptr;
+  const int coverY = card.y + (kCardHeight - kCoverH) / 2;
+  if (cover != nullptr) {
+    canvas.drawBitmap(*cover, card.x, coverY);
+    canvas.drawRect(card.x - 1, coverY - 1, kCoverW + 2, kCoverH + 2, 1);  // as the Library's covers
+  } else {
+    canvas.drawRect(card.x, coverY, kCoverW, kCoverH, 2);  // empty cover
+  }
   const int textX = card.x + kCoverW + 16;
   canvas.drawText(NotoSans22Bold, textX, card.y + 28, "CONTINUE READING");
-  const char* title = shelf_ != nullptr ? shelf_->currentTitle() : nullptr;
   if (title != nullptr) {
     const int textW = card.right() - textX;
     const char* chapter = shelf_->currentChapter();

@@ -24,6 +24,7 @@
 #include "CoverMaker.h"
 #include "EpubBook.h"
 #include "SdByteReader.h"
+#include "PictureStore.h"
 #include "SdFileSource.h"
 #include "SystemStatus.h"
 
@@ -43,10 +44,12 @@ class SdBookshelf : public Bookshelf {
   void loadCurrent();
 
   // Covers: made by `maker`, with `book` as its own EPUB (so making a cover
-  // or reading a title never closes the book being read).
-  void setCovers(CoverMaker* maker, EpubBook* book) {
+  // or reading a title never closes the book being read). `flash` keeps
+  // Home's small copy of the current book's cover.
+  void setCovers(CoverMaker* maker, EpubBook* book, PictureStore* flash) {
     covers_ = maker;
     coverBook_ = book;
+    flash_ = flash;
   }
 
   Status refresh() override;
@@ -61,6 +64,7 @@ class SdBookshelf : public Bookshelf {
   const char* currentAuthor() override { return currentAuthor_; }
   bool cover(int i, GrayImage& out) override;
   bool makeCover(int i) override;
+  const Bitmap* currentCover() override;
 
   // After a page turn: save the reader's position if it moved.
   void savePosition(uint32_t position, int chapter, int bookPercent);
@@ -123,6 +127,19 @@ class SdBookshelf : public Bookshelf {
   char* titles_ = nullptr;  // EPUB titles per Library row (PSRAM, made on first use)
   CoverMaker* covers_ = nullptr;
   EpubBook* coverBook_ = nullptr;
+
+  // Home's small cover (flash copy). Read from flash the first time Home
+  // asks; remade when a different book is opened.
+  PictureStore* flash_ = nullptr;
+  bool allocateHomeCover();
+  void loadHomeCover();
+  void updateHomeCover(const char* path);
+  uint8_t* homeFile_ = nullptr;  // the flash file, then the bits point into it (PSRAM)
+  uint8_t* homeGray_ = nullptr;  // the cover shrunk to Home's size, before dithering (PSRAM)
+  uint8_t* homeBits_ = nullptr;
+  Bitmap homeCover_{};
+  char homeCoverName_[DirEntry::kNameMax] = "";  // the book it belongs to; "" = none
+  bool homeCoverLoaded_ = false;
 };
 
 }  // namespace tome

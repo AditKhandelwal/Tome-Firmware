@@ -680,7 +680,7 @@ void setup() {
   }
   // The current book (name + title) from NVS: Home's card needs no card read.
   bookshelf.loadCurrent();
-  bookshelf.setCovers(&coverMaker, &coverBook);
+  bookshelf.setCovers(&coverMaker, &coverBook, &pictures);
   if (auto* room = static_cast<uint8_t*>(
           heap_caps_malloc(tome::LibraryScreen::kCoverScratchBytes, MALLOC_CAP_SPIRAM))) {
     libraryScreen.setCoverMemory(room);  // none: placeholders only

@@ -33,6 +33,7 @@
 
 using tome::AppsScreen;
 using tome::Bookshelf;
+using tome::Bitmap;
 using tome::GrayImage;
 using tome::kCoverHeight;
 using tome::kCoverWidth;
@@ -1062,6 +1063,8 @@ class FakeShelf : public Bookshelf {
     return openWorks;
   }
   const char* currentAuthor() override { return author; }
+  const Bitmap* homeCover = nullptr;
+  const Bitmap* currentCover() override { return homeCover; }
   bool cover(int i, GrayImage& out) override {
     for (int b : withCover) {
       if (b != i) continue;
@@ -1238,6 +1241,18 @@ void test_home_card_continues_the_current_book() {
   Canvas canvas = portrait();
   home.draw(canvas);
   savePreview(canvas, "home-continue.pbm");
+
+  // Its cover in the frame (flash copy): drawn, framed, text beside it.
+  const int coverY = card.y + (card.h - tome::kHomeCoverHeight) / 2;
+  const Rect inside{card.x + 10, coverY + 10, tome::kHomeCoverWidth - 20, tome::kHomeCoverHeight - 20};
+  TEST_ASSERT_FALSE(anyBlack(canvas, inside));  // no cover yet: the empty frame
+  std::vector<uint8_t> bits(tome::kHomeCoverBitsBytes, 0x55);  // a grey-ish pattern
+  const Bitmap coverBits{tome::kHomeCoverWidth, tome::kHomeCoverHeight, bits.data()};
+  shelf.homeCover = &coverBits;
+  canvas = portrait();
+  home.draw(canvas);
+  TEST_ASSERT_TRUE(anyBlack(canvas, inside));
+  savePreview(canvas, "home-cover.pbm");
 
   // The book is gone (other card): the Library instead.
   shelf.openWorks = false;

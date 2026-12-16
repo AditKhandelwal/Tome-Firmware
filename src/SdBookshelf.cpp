@@ -112,6 +112,67 @@ bool SdBookshelf::cover(int i, GrayImage& out) {
   return rowId(i, id, &size) && covers_->load(id, out);
 }
 
+// --- Home's small cover ---
+
+bool SdBookshelf::allocateHomeCover() {
+  if (homeFile_ != nullptr) return true;
+  const size_t gray = static_cast<size_t>(kHomeCoverWidth) * kHomeCoverHeight;
+  auto* room = static_cast<uint8_t*>(
+      heap_caps_malloc(kHomeCoverFileMax + gray + kHomeCoverBitsBytes, MALLOC_CAP_SPIRAM));
+  if (room == nullptr) return false;
+  homeFile_ = room;
+  homeGray_ = room + kHomeCoverFileMax;
+  homeBits_ = homeGray_ + gray;
+  return true;
+}
+
+void SdBookshelf::loadHomeCover() {
+  if (homeCoverLoaded_) return;
+  homeCoverLoaded_ = true;
+  homeCoverName_[0] = '\0';
+  if (flash_ == nullptr || !allocateHomeCover()) return;
+  const size_t n = flash_->loadBookCover(homeFile_, kHomeCoverFileMax);
+  if (n > 0 && !decodeHomeCover(homeFile_, n, homeCoverName_, sizeof(homeCoverName_), homeCover_)) {
+    homeCoverName_[0] = '\0';
+  }
+}
+
+const Bitmap* SdBookshelf::currentCover() {
+  loadHomeCover();
+  if (homeCoverName_[0] == '\0' || strcmp(homeCoverName_, currentName_) != 0) return nullptr;
+  return &homeCover_;
+}
+
+// After opening a book: make Home's copy of its cover, unless it's there
+// already. The book's cover is made first if it's missing (the first time a
+// book is opened: ~1 s more). No cover: Home's copy goes.
+void SdBookshelf::updateHomeCover(const char* path) {
+  loadHomeCover();
+  if (flash_ == nullptr || homeFile_ == nullptr || strcmp(homeCoverName_, currentName_) == 0) return;
+  const uint32_t start = millis();
+  GrayImage cover;
+  const bool haveCover = covers_ != nullptr && coverBook_ != nullptr && isEpub(currentName_) &&
+                         covers_->ensure(*coverBook_, path, currentId_) != CoverMaker::Result::Failed &&
+                         covers_->load(currentId_, cover);
+  if (!haveCover) {
+    flash_->removeBookCover();
+    homeCoverName_[0] = '\0';
+    return;
+  }
+  GrayImage small;
+  small.width = kHomeCoverWidth;
+  small.height = kHomeCoverHeight;
+  small.pixels = homeGray_;
+  fillCrop(cover, small);
+  ditherToBits(small, homeBits_);
+  const size_t n = encodeHomeCover(currentName_, Bitmap{kHomeCoverWidth, kHomeCoverHeight, homeBits_}, homeFile_);
+  const bool saved = flash_->saveBookCover(homeFile_, n);
+  // Use it from the file bytes, as a load would.
+  if (!decodeHomeCover(homeFile_, n, homeCoverName_, sizeof(homeCoverName_), homeCover_)) homeCoverName_[0] = '\0';
+  Serial.printf("HOMECOVER %s %s in %lu ms\n", currentName_, saved ? "saved" : "NOT SAVED (shown until restart)",
+                static_cast<unsigned long>(millis() - start));
+}
+
 bool SdBookshelf::makeCover(int i) {
   if (covers_ == nullptr || coverBook_ == nullptr || i < 0 || i >= count() ||
       !isEpub(listing_.at(order_[i]).name)) {
@@ -241,6 +302,7 @@ bool SdBookshelf::openByName(const char* name) {
   currentPercent_ = -2;  // differs from any real value: rememberPercent() writes it
   rememberPercent();
   rememberChapter();
+  updateHomeCover(path);
 
   reader_.setGlyphs(loadFont_());
   if (epub) {

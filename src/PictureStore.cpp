@@ -179,6 +179,41 @@ const char* PictureStore::problemOnCard(PictureKind kind, const char* sdPath) {
   return checkHeader(header, got > 0 ? got : 0, kind, info);
 }
 
+namespace {
+constexpr char kBookCoverPath[] = "/bookcover.bin";
+constexpr char kBookCoverTmp[] = "/bookcover.tmp";
+}  // namespace
+
+bool PictureStore::saveBookCover(const uint8_t* data, size_t length) {
+  if (!mounted_) return false;
+  File out = LittleFS.open(kBookCoverTmp, "w");
+  if (!out) return false;
+  const bool written = out.write(data, length) == length;
+  out.close();
+  if (!written) {
+    LittleFS.remove(kBookCoverTmp);
+    return false;
+  }
+  if (!LittleFS.rename(kBookCoverTmp, kBookCoverPath)) {  // see use(): rename may not replace
+    LittleFS.remove(kBookCoverPath);
+    if (!LittleFS.rename(kBookCoverTmp, kBookCoverPath)) return false;
+  }
+  return true;
+}
+
+size_t PictureStore::loadBookCover(uint8_t* out, size_t room) {
+  if (!mounted_ || !LittleFS.exists(kBookCoverPath)) return 0;
+  File f = LittleFS.open(kBookCoverPath, "r");
+  if (!f) return 0;
+  const size_t n = f.read(out, room);
+  f.close();
+  return n;
+}
+
+void PictureStore::removeBookCover() {
+  if (mounted_ && LittleFS.exists(kBookCoverPath)) LittleFS.remove(kBookCoverPath);
+}
+
 bool PictureStore::loadFromCard(PictureKind kind, const char* sdPath, uint8_t* bits, Bitmap& out) {
   if (bits == nullptr) return false;
   const uint32_t start = millis();
