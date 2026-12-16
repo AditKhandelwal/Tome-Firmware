@@ -1,10 +1,12 @@
 #include "LibraryScreen.h"
 
 #include <cstdio>
+#include <cstring>
 
 #include "Widgets.h"
 #include "art/FileBook.h"
 #include "fonts/NotoSans24.h"
+#include "fonts/NotoSans22Bold.h"
 #include "fonts/NotoSans24Bold.h"
 
 namespace tome {
@@ -21,7 +23,148 @@ constexpr int kIconX = kMargin;
 constexpr int kNameX = kMargin + 32 + 16;
 constexpr int kRight = 480 - kMargin;
 
+// The Featured page.
+constexpr int kFeatureTop = 116;
+constexpr int kBigW = kCoverWidth;   // 196 x 294: the cache's own size, drawn without shrinking
+constexpr int kBigH = kCoverHeight;
+constexpr int kDetailsX = kMargin + kBigW + 20;  // 240
+constexpr int kDetailsW = kRight - kDetailsX;    // 216
+constexpr int kDividerY = 428;
+constexpr int kRecentLabelBaseline = 462;
+constexpr int kRecentTop = 478;
+constexpr int kSmallW = 132;
+constexpr int kSmallH = 198;
+constexpr int kSmallGap = 18;
+constexpr int kHintBaseline = 776;
+
+// The menu button (3 lines), top right. Does nothing yet (step 4).
+void drawMenuButton(Canvas& canvas) {
+  for (int i = 0; i < 3; ++i) canvas.fillRect(430, 74 + i * 10, 26, 4);
+}
+
+// A tight black tag in a cover's top-right corner: "34%", "NEW" or "Done".
+void drawPercentTag(Canvas& canvas, int x, int y, int w, int percent) {
+  char text[8];
+  if (percent < 0) {
+    snprintf(text, sizeof(text), "NEW");
+  } else if (percent >= 100) {
+    snprintf(text, sizeof(text), "Done");
+  } else {
+    snprintf(text, sizeof(text), "%d%%", percent);
+  }
+  const int tw = Canvas::textWidth(fonts::NotoSans22Bold, text);
+  const int left = x + w - tw - 10;
+  canvas.fillRect(left, y, tw + 10, 28, false);
+  canvas.drawText(fonts::NotoSans22Bold, left + 5, y + 22, text);
+  canvas.invertRect(left, y, tw + 10, 28);  // white text on black
+}
+
 }  // namespace
+
+LibraryScreen::Area LibraryScreen::featuredArea() { return {0, kFeatureTop, 480, kDividerY - kFeatureTop}; }
+
+LibraryScreen::Area LibraryScreen::recentArea(int slot) {
+  return {kMargin + slot * (kSmallW + kSmallGap), kRecentTop, kSmallW, kSmallH + 36};
+}
+
+bool LibraryScreen::hasFeatured() const {
+  return shelfStatus_ == Bookshelf::Status::Ok && shelf_.count() > 0 && shelf_.percent(0) >= 0;
+}
+
+int LibraryScreen::recentBook(int slot) const {
+  const int book = slot + (hasFeatured() ? 1 : 0);  // the books after the current one
+  return shelfStatus_ == Bookshelf::Status::Ok && book < shelf_.count() ? book : -1;
+}
+
+Response LibraryScreen::openBook(int book) {
+  if (!shelf_.open(book)) {
+    openFailed_ = true;  // say so, and re-read the list (the card may have changed)
+    shelfStatus_ = shelf_.refresh();
+    return Response::redraw();
+  }
+  openFailed_ = false;
+  return Response::open(readerId_);
+}
+
+bool LibraryScreen::handleBack() {
+  if (view_ != View::List) return false;  // Featured: Back leaves the Library
+  view_ = View::Featured;
+  return true;
+}
+
+// One missing cover per call; the page is drawn again after the last one.
+Response LibraryScreen::idle() {
+  if (pendingCount_ == 0) return Response::nothing();
+  const int book = pending_[--pendingCount_];
+  markTried(book);
+  if (shelf_.makeCover(book)) madeAny_ = true;
+  if (pendingCount_ > 0 || !madeAny_) return Response::nothing();
+  madeAny_ = false;
+  return Response::redraw();
+}
+
+// The book's cover from the cache, else the placeholder (and its cover goes
+// on the list to make, unless that was tried already).
+void LibraryScreen::drawBookCover(Canvas& canvas, int book, int x, int y, int w, int h) {
+  GrayImage cover;
+  if (coverScratch_ != nullptr && shelf_.cover(book, cover)) {
+    drawCover(canvas, cover, x, y, w, h, coverScratch_);
+    return;
+  }
+  drawPlaceholderCover(canvas, w >= kBigW ? titleGlyphs_ : smallGlyphs_, x, y, w, h, shelf_.title(book),
+                       book == 0 && hasFeatured() ? shelf_.currentAuthor() : "");
+  if (!tried(book) && pendingCount_ < kMaxPending) pending_[pendingCount_++] = book;
+}
+
+void LibraryScreen::drawFeatured(Canvas& canvas) {
+  using namespace fonts;
+  pendingCount_ = 0;
+  if (hasFeatured()) {
+    drawBookCover(canvas, 0, kMargin, kFeatureTop, kBigW, kBigH);
+    int y = kFeatureTop + 24;
+    canvas.drawText(NotoSans22Bold, kDetailsX, y, "NOW READING");
+    const int titleStep = titleGlyphs_ != nullptr ? titleGlyphs_->lineHeight() : 30;
+    y += titleStep + 6;
+    const int titleLines = drawWrappedTitle(canvas, titleGlyphs_, NotoSans24Bold, kDetailsX, y, titleStep,
+                                            kDetailsW, 3, shelf_.title(0));
+    y += (titleLines - 1) * titleStep;
+    const int smallStep = smallGlyphs_ != nullptr ? smallGlyphs_->lineHeight() : 28;
+    const char* author = shelf_.currentAuthor();
+    if (author != nullptr && author[0] != '\0') {
+      y += smallStep + 4;
+      drawTitleText(canvas, smallGlyphs_, NotoSans24, kDetailsX, y, kDetailsW, author);
+    }
+    const char* chapter = shelf_.currentChapter();
+    if (chapter != nullptr && chapter[0] != '\0' && y + smallStep + 12 < 340) {
+      y += smallStep + 12;
+      const int room = (340 - y) / smallStep + 1;  // lines that fit above the bar
+      drawWrappedTitle(canvas, smallGlyphs_, NotoSans24, kDetailsX, y, smallStep, kDetailsW, room < 2 ? room : 2,
+                       chapter);
+    }
+    drawProgressBar(canvas, kDetailsX, 372, kDetailsW, shelf_.percent(0));
+    canvas.drawText(NotoSans22Bold, kDetailsX, 404, "Tap to continue");
+  } else {
+    canvas.drawText(NotoSans24Bold, kMargin, kFeatureTop + 60, "Nothing open yet");
+    canvas.drawText(NotoSans24, kMargin, kFeatureTop + 100, "Tap a book below to start.");
+  }
+  canvas.fillRect(0, kDividerY, canvas.width(), 2);
+  canvas.drawText(NotoSans24Bold, kMargin, kRecentLabelBaseline, hasFeatured() ? "Recent" : "Books");
+  for (int slot = 0; slot < 3; ++slot) {
+    const int book = recentBook(slot);
+    if (book < 0) break;
+    const Area a = recentArea(slot);
+    drawBookCover(canvas, book, a.x, a.y, kSmallW, kSmallH);
+    drawPercentTag(canvas, a.x, a.y, kSmallW, shelf_.percent(book));
+    drawTitleText(canvas, smallGlyphs_, NotoSans24, a.x, a.y + kSmallH + 28, kSmallW, shelf_.title(book));
+  }
+  char hint[40];
+  if (openFailed_) {
+    snprintf(hint, sizeof(hint), "That book can't be opened");
+  } else {
+    snprintf(hint, sizeof(hint), "Swipe up: all books (%d)", shelf_.count());
+  }
+  drawTextCentered(canvas, NotoSans24, canvas.width() / 2, kHintBaseline, hint);
+}
 
 ListLayout LibraryScreen::layout(int count) {
   ListLayout l;
@@ -37,13 +180,36 @@ ListLayout LibraryScreen::layout(int count) {
 void LibraryScreen::onEnter() {
   shelfStatus_ = shelf_.refresh();
   openFailed_ = false;
+  view_ = View::Featured;  // always opens on the Featured page
+  pendingCount_ = 0;
+  madeAny_ = false;
+  memset(tried_, 0, sizeof(tried_));  // the order may have changed: try covers again
   page_ = layout(shelfStatus_ == Bookshelf::Status::Ok ? shelf_.count() : 0).clampPage(page_);
 }
 
 Response LibraryScreen::onEvent(const InputEvent& event) {
   const int count = shelfStatus_ == Bookshelf::Status::Ok ? shelf_.count() : 0;
   const ListLayout l = layout(count);
+  if (view_ == View::Featured) {
+    if (count == 0) return Response::nothing();
+    if (event.type == EventType::Swipe && event.direction == SwipeDirection::Up) {
+      view_ = View::List;
+      page_ = 0;
+      return Response::redraw();
+    }
+    if (event.type != EventType::Tap) return Response::nothing();
+    if (hasFeatured() && featuredArea().contains(event.x, event.y)) return openBook(0);
+    for (int slot = 0; slot < 3; ++slot) {
+      const int book = recentBook(slot);
+      if (book >= 0 && recentArea(slot).contains(event.x, event.y)) return openBook(book);
+    }
+    return Response::nothing();
+  }
   if (event.type == EventType::Swipe) {
+    if (event.direction == SwipeDirection::Down && page_ == 0) {  // above the first page: Featured
+      view_ = View::Featured;
+      return Response::redraw();
+    }
     int next = page_;
     if (event.direction == SwipeDirection::Up) next = l.clampPage(page_ + 1);
     if (event.direction == SwipeDirection::Down) next = l.clampPage(page_ - 1);
@@ -54,13 +220,7 @@ Response LibraryScreen::onEvent(const InputEvent& event) {
   if (event.type != EventType::Tap || count == 0) return Response::nothing();
   const int index = l.itemAt(page_, event.x, event.y);
   if (index < 0) return Response::nothing();
-  if (!shelf_.open(index)) {
-    openFailed_ = true;  // say so, and re-read the list (the card may have changed)
-    shelfStatus_ = shelf_.refresh();
-    return Response::redraw();
-  }
-  openFailed_ = false;
-  return Response::open(readerId_);
+  return openBook(index);
 }
 
 void LibraryScreen::draw(Canvas& canvas) {
@@ -68,6 +228,12 @@ void LibraryScreen::draw(Canvas& canvas) {
   canvas.clear();
   drawStatusBar(canvas, status_, /*withTime=*/true, /*withLine=*/true);
   drawTitle(canvas, "Library", true);
+  drawMenuButton(canvas);
+  const bool listed = shelfStatus_ == Bookshelf::Status::Ok && shelf_.count() > 0;
+  if (view_ == View::Featured && listed) {
+    drawFeatured(canvas);
+    return;
+  }
   canvas.drawText(NotoSans24, kMargin, kSubtitleBaseline,
                   openFailed_ ? "That book can't be opened" : "Recently opened first");
   canvas.fillRect(0, kListTop - 4, canvas.width(), 2);

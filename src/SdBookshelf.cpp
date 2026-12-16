@@ -26,6 +26,7 @@ constexpr char kNvsCurrentName[] = "bookName";
 constexpr char kNvsCurrentTitle[] = "bookTitle";
 constexpr char kNvsCurrentPercent[] = "bookPct";
 constexpr char kNvsCurrentChapter[] = "bookChap";
+constexpr char kNvsCurrentAuthor[] = "bookAuthor";
 
 bool isBook(const DirEntry& e) { return !e.isDir && (hasExtension(e.name, ".txt") || hasExtension(e.name, ".epub")); }
 bool isEpub(const char* name) { return hasExtension(name, ".epub"); }
@@ -52,6 +53,7 @@ void SdBookshelf::loadCurrent() {
   store.getString(kNvsCurrentTitle, currentTitle_, sizeof(currentTitle_));
   currentPercent_ = store.getChar(kNvsCurrentPercent, -1);
   store.getString(kNvsCurrentChapter, currentChapter_, sizeof(currentChapter_));
+  store.getString(kNvsCurrentAuthor, currentAuthor_, sizeof(currentAuthor_));
   store.end();
 }
 
@@ -79,20 +81,49 @@ Bookshelf::Status SdBookshelf::refresh() {
   return Status::Ok;
 }
 
-// The id and saved state of Library row i. The id needs the file's
-// last-changed time: open it to read that. `size` gets the file's size.
-bool SdBookshelf::rowState(int i, char* id, BookState& state, uint32_t* size) {
-  const DirEntry& e = listing_.at(order_[i]);
+void SdBookshelf::rowPath(int i, char* out, size_t size) const {
+  snprintf(out, size, "%s/%s", kBooksFolder, listing_.at(order_[i]).name);
+}
+
+// The id of Library row i. It needs the file's last-changed time: open it to
+// read that. `size` gets the file's size.
+bool SdBookshelf::rowId(int i, char* id, uint32_t* size) {
   char path[200];
-  snprintf(path, sizeof(path), "%s/%s", kBooksFolder, e.name);
+  rowPath(i, path, sizeof(path));
   FsFile f = SDCardManager::getInstance().open(path);
   if (!f) return false;
   uint16_t date = 0, time = 0;
   f.getModifyDateTime(&date, &time);
   *size = static_cast<uint32_t>(f.fileSize());
-  bookId(e.name, *size, (static_cast<uint32_t>(date) << 16) | time, id);
+  bookId(listing_.at(order_[i]).name, *size, (static_cast<uint32_t>(date) << 16) | time, id);
   f.close();
-  return readState(id, state);
+  return true;
+}
+
+// The id and saved state of Library row i.
+bool SdBookshelf::rowState(int i, char* id, BookState& state, uint32_t* size) {
+  return rowId(i, id, size) && readState(id, state);
+}
+
+bool SdBookshelf::cover(int i, GrayImage& out) {
+  if (covers_ == nullptr || i < 0 || i >= count() || !isEpub(listing_.at(order_[i]).name)) return false;
+  char id[kBookIdChars];
+  uint32_t size = 0;
+  return rowId(i, id, &size) && covers_->load(id, out);
+}
+
+bool SdBookshelf::makeCover(int i) {
+  if (covers_ == nullptr || coverBook_ == nullptr || i < 0 || i >= count() ||
+      !isEpub(listing_.at(order_[i]).name)) {
+    return false;  // .txt books keep the drawn placeholder
+  }
+  char id[kBookIdChars];
+  uint32_t size = 0;
+  if (!rowId(i, id, &size)) return false;
+  char path[200];
+  rowPath(i, path, sizeof(path));
+  const CoverMaker::Result result = covers_->ensure(*coverBook_, path, id);
+  return result == CoverMaker::Result::Made;
 }
 
 const char* SdBookshelf::title(int i) {
@@ -115,7 +146,8 @@ const char* SdBookshelf::title(int i) {
     char path[200];
     snprintf(path, sizeof(path), "%s/%s", kBooksFolder, name);
     char real[BookState::kTitleMax + 1];
-    if (size > 0 && epub_.readTitle(path, real, sizeof(real)) && real[0] != '\0') {
+    EpubBook& reader = coverBook_ != nullptr ? *coverBook_ : epub_;  // not the open book's
+    if (size > 0 && reader.readTitle(path, real, sizeof(real)) && real[0] != '\0') {
       if (s.firstOpened == 0 && s.position == 0) s = BookState{};  // a new book: nothing opened yet
       copyTitle(real, s.title, sizeof(s.title));
       s.bookSize = size;
@@ -180,10 +212,12 @@ bool SdBookshelf::openByName(const char* name) {
     char shown[BookState::kTitleMax + 1];
     epub_.shownTitle(path, shown, sizeof(shown));
     if (shown[0] != '\0') copyTitle(shown, state_.title, sizeof(state_.title));
+    copyTitle(epub_.info().author(), currentAuthor_, sizeof(currentAuthor_));
     if (state_.chapter >= epub_.chapterCount()) state_.chapter = 0, state_.position = 0;
     state_.textFormat = EpubBook::kTextFormat;
   } else {
     epub_.close();
+    currentAuthor_[0] = '\0';
     state_.chapter = 0;
     state_.textFormat = 0;
     state_.storedPercent = BookState::kPercentUnknown;
@@ -201,6 +235,7 @@ bool SdBookshelf::openByName(const char* name) {
   if (store.begin(kNvsNamespace, /*readOnly=*/false)) {
     store.putString(kNvsCurrentName, currentName_);
     store.putString(kNvsCurrentTitle, currentTitle_);
+    store.putString(kNvsCurrentAuthor, currentAuthor_);
     store.end();
   }
   currentPercent_ = -2;  // differs from any real value: rememberPercent() writes it

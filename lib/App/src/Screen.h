@@ -98,6 +98,12 @@ class Screen {
   // add ghosting, so its footer clock updates on the next page turn instead.
   virtual bool redrawsForStatus() const { return true; }
 
+  // Slow work the screen does when nothing else is happening, a slice at a
+  // time (the Library makes one missing book cover per call). main.cpp calls
+  // it through Navigator::idle() after the screen has been drawn and no input
+  // is waiting. Return redraw() when there's something new to show.
+  virtual Response idle() { return Response::nothing(); }
+
   // Draw the whole screen. The Navigator calls this after onEnter and after
   // a Redraw response; the caller then refreshes the panel.
   virtual void draw(Canvas& canvas) = 0;

@@ -11,6 +11,8 @@
 
 #include <cstdint>
 
+#include "CoverImage.h"
+
 namespace tome {
 
 class Bookshelf {
@@ -47,6 +49,21 @@ class Bookshelf {
   // it's at (nullptr for books without chapters, like .txt).
   virtual int currentPercent() = 0;
   virtual const char* currentChapter() = 0;
+  // The current book's author(s), "" if unknown (.txt).
+  virtual const char* currentAuthor() { return ""; }
+
+  // Book i's cover, if one has been made (a quick read). `out` stays valid
+  // until the next cover() / makeCover(). False: draw the placeholder.
+  virtual bool cover(int i, GrayImage& out) {
+    (void)i;
+    (void)out;
+    return false;
+  }
+  // Makes book i's cover (slow: ~1 s). False if it has none it can use.
+  virtual bool makeCover(int i) {
+    (void)i;
+    return false;
+  }
 };
 
 }  // namespace tome

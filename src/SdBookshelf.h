@@ -21,6 +21,7 @@
 #include "ReadingScreen.h"
 #include "RecentBooks.h"
 #include "Bookmarks.h"
+#include "CoverMaker.h"
 #include "EpubBook.h"
 #include "SdByteReader.h"
 #include "SdFileSource.h"
@@ -41,6 +42,13 @@ class SdBookshelf : public Bookshelf {
   // Reads the current book's name and title from NVS (at boot).
   void loadCurrent();
 
+  // Covers: made by `maker`, with `book` as its own EPUB (so making a cover
+  // or reading a title never closes the book being read).
+  void setCovers(CoverMaker* maker, EpubBook* book) {
+    covers_ = maker;
+    coverBook_ = book;
+  }
+
   Status refresh() override;
   int count() const override { return listing_.count(); }
   const char* title(int i) override;  // valid until the next call
@@ -50,6 +58,9 @@ class SdBookshelf : public Bookshelf {
   bool openCurrent() override;
   int currentPercent() override { return currentPercent_; }
   const char* currentChapter() override { return currentChapter_[0] ? currentChapter_ : nullptr; }
+  const char* currentAuthor() override { return currentAuthor_; }
+  bool cover(int i, GrayImage& out) override;
+  bool makeCover(int i) override;
 
   // After a page turn: save the reader's position if it moved.
   void savePosition(uint32_t position, int chapter, int bookPercent);
@@ -68,7 +79,9 @@ class SdBookshelf : public Bookshelf {
 
  private:
   bool openByName(const char* name);
+  bool rowId(int i, char* id, uint32_t* size);
   bool rowState(int i, char* id, BookState& state, uint32_t* size);
+  void rowPath(int i, char* out, size_t size) const;
   bool readState(const char* id, BookState& out);
   bool writeState(const char* id, const BookState& state);
   void loadRecent();
@@ -94,7 +107,8 @@ class SdBookshelf : public Bookshelf {
   // The open (current) book.
   char currentName_[DirEntry::kNameMax] = "";
   char currentTitle_[BookState::kTitleMax + 1] = "";
-  char currentChapter_[BookState::kTitleMax + 1] = "";  // EPUB: the chapter's contents name; "" = none
+  char currentChapter_[BookState::kTitleMax + 1] = "";
+  char currentAuthor_[BookState::kTitleMax + 1] = "";  // EPUB: its creators; "" = unknown  // EPUB: the chapter's contents name; "" = none
   void rememberChapter();
   char currentId_[kBookIdChars] = "";
   int currentPercent_ = -1;  // kept in NVS too, so Home has it at boot
@@ -107,6 +121,8 @@ class SdBookshelf : public Bookshelf {
   static constexpr int kTitleCacheRows = 1000;
   static constexpr size_t kTitleRoom = BookState::kTitleMax + 1;
   char* titles_ = nullptr;  // EPUB titles per Library row (PSRAM, made on first use)
+  CoverMaker* covers_ = nullptr;
+  EpubBook* coverBook_ = nullptr;
 };
 
 }  // namespace tome

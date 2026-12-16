@@ -82,6 +82,9 @@ class Navigator {
   // Something outside the screen changed what it shows (the minute ticked
   // over, the battery % moved): redraw it with a fast refresh.
   void redrawCurrent();
+  // Nothing is happening: let the current screen do a slice of slow work
+  // (Screen::idle). Not while the overlay is open.
+  void idle();
   // The same, but only if what's shown displays the time or battery
   // (Screen::redrawsForStatus; an open overlay always does).
   void statusChanged();

@@ -189,4 +189,72 @@ int drawTitleText(Canvas& canvas, GlyphCache* glyphs, const Font& fallback, int 
   return canvas.drawText(*glyphs, x, baselineY, out) - x;
 }
 
+namespace {
+int widthOf(GlyphCache* glyphs, const Font& fallback, const char* text) {
+  return glyphs != nullptr ? Canvas::textWidth(*glyphs, text) : Canvas::textWidth(fallback, text);
+}
+}  // namespace
+
+int drawWrappedTitle(Canvas& canvas, GlyphCache* glyphs, const Font& fallback, int x, int baselineY, int lineStep,
+                     int maxWidth, int maxLines, const char* utf8, bool centred) {
+  int lines = 0;
+  const char* p = utf8;
+  while (*p == ' ') ++p;
+  while (*p != '\0' && lines < maxLines) {
+    char line[256];
+    size_t length = 0;
+    if (lines + 1 < maxLines) {
+      // Add words while they fit; a single word too long for a line is cut.
+      const char* q = p;
+      while (*q != '\0') {
+        const char* end = q;
+        while (*end != '\0' && *end != ' ') ++end;
+        const size_t candidate = static_cast<size_t>(end - p);
+        if (candidate >= sizeof(line)) break;
+        memcpy(line, p, candidate);
+        line[candidate] = '\0';
+        if (length > 0 && widthOf(glyphs, fallback, line) > maxWidth) break;
+        length = candidate;
+        q = end;
+        while (*q == ' ') ++q;
+        if (widthOf(glyphs, fallback, line) > maxWidth) break;  // one long word: this line only
+      }
+    } else {
+      length = strlen(p);  // the last line: everything left, cut to fit below
+    }
+    if (length >= sizeof(line)) length = sizeof(line) - 1;
+    memcpy(line, p, length);
+    line[length] = '\0';
+    const int baseline = baselineY + lines * lineStep;
+    if (centred) {
+      const int w = widthOf(glyphs, fallback, line);
+      const int shown = w <= maxWidth ? w : maxWidth;
+      drawTitleText(canvas, glyphs, fallback, x - shown / 2, baseline, maxWidth, line);
+    } else {
+      drawTitleText(canvas, glyphs, fallback, x, baseline, maxWidth, line);
+    }
+    ++lines;
+    p += length;
+    while (*p == ' ') ++p;
+  }
+  return lines;
+}
+
+void drawPlaceholderCover(Canvas& canvas, GlyphCache* glyphs, int x, int y, int w, int h, const char* title,
+                          const char* author) {
+  canvas.fillRect(x, y, w, h, false);
+  canvas.drawRect(x, y, w, h, 2);
+  canvas.drawRect(x + 6, y + 6, w - 12, h - 12, 1);
+  const int step = glyphs != nullptr ? glyphs->lineHeight() : 30;
+  const int maxLines = (h * 3 / 5) / step > 5 ? 5 : (h * 3 / 5) / step;
+  const int first = y + h / 5 + step / 2;
+  const int lines = drawWrappedTitle(canvas, glyphs, fonts::NotoSans22Bold, x + w / 2, first, step, w - 20,
+                                     maxLines < 1 ? 1 : maxLines, title, /*centred=*/true);
+  const int ruleY = first + (lines - 1) * step + step / 2;
+  canvas.fillRect(x + w / 2 - 16, ruleY, 32, 2);
+  if (author != nullptr && author[0] != '\0' && ruleY + 50 < y + h - 12) {
+    drawWrappedTitle(canvas, glyphs, fonts::NotoSans22Bold, x + w / 2, y + h - 22, step, w - 20, 1, author, true);
+  }
+}
+
 }  // namespace tome

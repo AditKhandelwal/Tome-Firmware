@@ -33,6 +33,12 @@ class FakeScreen : public Screen {
     return reply;
   }
   void draw(Canvas&) override { ++draws; }
+  int idles = 0;
+  Response idleReply = Response::nothing();
+  Response idle() override {
+    ++idles;
+    return idleReply;
+  }
   bool isMenu() const override { return menu; }
   bool backButton = false;  // draws the "<" beside its title
   bool hasBackButton() const override { return backButton; }
@@ -461,6 +467,26 @@ void test_redraw_current_is_fast_unless_a_full_is_pending() {
   TEST_ASSERT_EQUAL(Refresh::Fast, nav.takeRefresh());
 }
 
+// Background work (the Library making a cover) runs on the current screen,
+// and its redraw goes through like any other; never under quick settings.
+void test_idle_runs_on_the_current_screen_only() {
+  Navigator nav(screens, kScreens, 0);
+  nav.setOverlay(&fakes[11]);
+  nav.start();
+  nav.takeRefresh();
+  fakes[0].idleReply = Response::redraw();
+  nav.idle();
+  TEST_ASSERT_EQUAL(1, fakes[0].idles);
+  TEST_ASSERT_EQUAL(Refresh::Fast, nav.takeRefresh());
+  nav.handle(kPullDown);  // quick settings open
+  TEST_ASSERT_TRUE(nav.overlayOpen());
+  nav.takeRefresh();
+  nav.idle();
+  TEST_ASSERT_EQUAL(1, fakes[0].idles);
+  TEST_ASSERT_EQUAL(0, fakes[11].idles);
+  TEST_ASSERT_EQUAL(Refresh::None, nav.takeRefresh());
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_start_shows_home_with_full_refresh);
@@ -495,5 +521,6 @@ int main() {
   RUN_TEST(test_overlay_open_response_closes_then_opens);
   RUN_TEST(test_overlay_sleep_and_clean);
   RUN_TEST(test_draw_paints_screen_then_overlay);
+  RUN_TEST(test_idle_runs_on_the_current_screen_only);
   return UNITY_END();
 }

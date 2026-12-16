@@ -53,6 +53,18 @@ void fitText(const Font& font, const char* text, int maxWidth, char* out, unsign
 // font) cut to maxWidth with "..." if needed. If `glyphs` is nullptr (no card
 // font), falls back to `fallback` and fitText (non-ASCII shows as '?').
 // Returns the width drawn.
+// Like drawTitleText over up to `maxLines` lines `lineStep` px apart,
+// breaking at spaces; the last line is cut with "..." if the text runs on.
+// centred: each line centred on x (else starting at x). Returns lines drawn.
+int drawWrappedTitle(Canvas& canvas, GlyphCache* glyphs, const Font& fallback, int x, int baselineY, int lineStep,
+                     int maxWidth, int maxLines, const char* utf8, bool centred = false);
+
+// Tome's cover for a book without one (.txt, or a picture it can't read): a
+// framed title page with the title (serif card font if any), a short rule
+// and the author at the bottom (if there's room).
+void drawPlaceholderCover(Canvas& canvas, GlyphCache* glyphs, int x, int y, int w, int h, const char* title,
+                          const char* author);
+
 int drawTitleText(Canvas& canvas, GlyphCache* glyphs, const Font& fallback, int x, int baselineY, int maxWidth,
                   const char* utf8);
 

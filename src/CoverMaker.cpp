@@ -20,6 +20,19 @@ constexpr size_t kPoolBytes = 4096;  // TJpgDec needs ~3.1 KB with its 512-byte 
 
 void cachePath(const char* id, char* out, size_t size) { snprintf(out, size, "%s/%s.cover", kCacheFolder, id); }
 
+// "<id>.nocover": the book has no cover we can use, so the Library doesn't
+// try again every time it's opened (COVERTEST's remake still does).
+void noCoverPath(const char* id, char* out, size_t size) {
+  snprintf(out, size, "%s/%s.nocover", kCacheFolder, id);
+}
+
+void rememberNoCover(const char* id) {
+  char marker[64];
+  noCoverPath(id, marker, sizeof(marker));
+  const uint8_t one = 1;
+  if (sdMakeHiddenFolder(kCacheFolder)) sdWriteSafely(marker, &one, 1);
+}
+
 // What the decoder's two callbacks share: the JPEG in memory, and the grey
 // picture being written.
 struct Decode {
@@ -121,12 +134,18 @@ CoverMaker::Result CoverMaker::ensure(EpubBook& epub, const char* path, const ch
   SDCardManager& sd = SDCardManager::getInstance();
   sd.recoverWrittenFile(cache);
   if (!remake && sd.exists(cache)) return Result::Cached;
+  char marker[64];
+  noCoverPath(id, marker, sizeof(marker));
+  if (!remake && sd.exists(marker)) return Result::NoCover;
   if (!allocate()) return Result::Failed;
 
   const uint32_t start = millis();
   uint8_t* picture = nullptr;
   size_t pictureSize = 0;
-  if (!epub.readCover(path, &picture, &pictureSize)) return Result::NoCover;
+  if (!epub.readCover(path, &picture, &pictureSize)) {
+    rememberNoCover(id);
+    return Result::NoCover;
+  }
   const uint32_t unzipped = millis();
 
   const ImageInfo info = readImageInfo(picture, pictureSize);
@@ -136,6 +155,7 @@ CoverMaker::Result CoverMaker::ensure(EpubBook& epub, const char* path, const ch
     Serial.printf("COVER %s: %s %dx%d: can't decode it (placeholder instead)\n", id, imageFormatName(info.kind),
                   info.width, info.height);
     heap_caps_free(picture);
+    rememberNoCover(id);
     return Result::CantDecode;
   }
   // Standard JPEGs: the ROM decoder (shrinks while decoding, little memory).

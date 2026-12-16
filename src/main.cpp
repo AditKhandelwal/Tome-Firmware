@@ -439,6 +439,10 @@ tome::SdByteReader bookFile;
 tome::ReadingScreen readingScreen(status);
 tome::GlyphCache* loadReaderFont();
 tome::SdBookshelf bookshelf(status, sdFiles, fileListing, bookFile, readingScreen, loadReaderFont);
+// Library covers (and COVERTEST). coverBook is the cover maker's own EPUB:
+// the reader's open book stays open.
+tome::CoverMaker coverMaker;
+tome::EpubBook coverBook;
 tome::LibraryScreen libraryScreen(status, bookshelf, tome::screens::kReading);
 tome::ContentsScreen contentsScreen(status, readingScreen);
 tome::BookmarksScreen bookmarksScreen(status, readingScreen);
@@ -482,6 +486,7 @@ tome::GlyphCache* loadReaderFont() {
         if (chapterGlyphs != nullptr && chapterFontSource.open(path, kChapterFontPx, 400, 50)) {
           chapterGlyphs->clear();
           home.setChapterGlyphs(chapterGlyphs);
+          libraryScreen.setSmallGlyphs(chapterGlyphs);  // titles under the small covers
           readingScreen.setMenuFonts(titleGlyphs, chapterGlyphs);
           Serial.printf("CHAPTER font %d px: %ld bytes of internal RAM\n", kChapterFontPx,
                         static_cast<long>(internalBefore) - static_cast<long>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)));
@@ -675,6 +680,11 @@ void setup() {
   }
   // The current book (name + title) from NVS: Home's card needs no card read.
   bookshelf.loadCurrent();
+  bookshelf.setCovers(&coverMaker, &coverBook);
+  if (auto* room = static_cast<uint8_t*>(
+          heap_caps_malloc(tome::LibraryScreen::kCoverScratchBytes, MALLOC_CAP_SPIRAM))) {
+    libraryScreen.setCoverMemory(room);  // none: placeholders only
+  }
   home.setBookshelf(&bookshelf, tome::screens::kReading);
   // A title outside ASCII needs the card font on Home; plain ASCII titles use
   // the built-in font, so boot stays quick and the card is left alone.
@@ -761,7 +771,6 @@ bool holdScreen = false;
 // COVERTEST /tome/books/x.epub: makes the book's cover again (the cache in
 // /tome/.cache) and shows it at the Library's sizes: Featured 196 x 294,
 // Recent 132 x 198, the grid 120 x 180. Tap or a button goes back.
-tome::CoverMaker coverMaker;
 
 void handleCoverTest(const char* path) {
   if (sdFiles.mount() != tome::FileSource::Status::Ok) {
@@ -782,9 +791,8 @@ void handleCoverTest(const char* path) {
   char id[tome::kBookIdChars];
   tome::bookId(slash != nullptr ? slash + 1 : path, size, (static_cast<uint32_t>(date) << 16) | time, id);
 
-  static tome::EpubBook book;  // its own: the reader's open book stays open
   const uint32_t start = millis();
-  const tome::CoverMaker::Result result = coverMaker.ensure(book, path, id, /*remake=*/true);
+  const tome::CoverMaker::Result result = coverMaker.ensure(coverBook, path, id, /*remake=*/true);
   Serial.printf("COVERTEST %s (id %s): %s in %lu ms\n", path, id, tome::CoverMaker::describe(result),
                 static_cast<unsigned long>(millis() - start));
 
@@ -882,6 +890,7 @@ void handleReadAt(const char* line) {
 
 void loop() {
   // Handle everything waiting, then draw once.
+  bool busy = false;  // input or a command this time round
   Message m;
   while (xQueueReceive(queue, &m, 0) == pdTRUE) {
     if (m.kind == Message::Kind::Status) {
@@ -890,6 +899,7 @@ void loop() {
       continue;
     }
     idle.activity(millis());
+    busy = true;
     if (holdScreen) {  // any input ends the font test page
       holdScreen = false;
       navigator.redrawCurrent();
@@ -937,6 +947,7 @@ void loop() {
 
   char command[kCommandMax];
   while (xQueueReceive(commandQueue, command, 0) == pdTRUE) {
+    busy = true;
     if (strncmp(command, "FONTTEST ", 9) == 0) {
       handleFontTest(command);
     } else if (strncmp(command, "READAT ", 7) == 0) {
@@ -959,6 +970,9 @@ void loop() {
     navigator.takeRefresh();  // drop redraws while the font test page is up
   } else {
     refreshIfNeeded();
+    // Nothing to do: the screen's slow background work (the Library makes one
+    // missing cover, 0.6-1 s). Input that arrives meanwhile waits in the queue.
+    if (!busy) navigator.idle();  // its redraw, if any, comes next time round
   }
   if (idle.expired(millis())) goToSleep("idle");
   delay(10);

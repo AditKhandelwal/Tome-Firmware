@@ -33,6 +33,9 @@
 
 using tome::AppsScreen;
 using tome::Bookshelf;
+using tome::GrayImage;
+using tome::kCoverHeight;
+using tome::kCoverWidth;
 using tome::LibraryScreen;
 using tome::ListLayout;
 using tome::SwipeDirection;
@@ -1032,6 +1035,12 @@ class FakeShelf : public Bookshelf {
   int refreshes = 0;
   int currentPct = -1;
   const char* chapter = nullptr;
+  const char* author = "";
+  // Covers: books with one cached; makeCover() adds books in `canMake`.
+  std::vector<int> withCover;
+  std::vector<int> canMake;
+  std::vector<int> made;
+  std::vector<uint8_t> coverPixels = std::vector<uint8_t>(static_cast<size_t>(kCoverWidth) * kCoverHeight, 90);
 
   Status refresh() override {
     ++refreshes;
@@ -1051,6 +1060,27 @@ class FakeShelf : public Bookshelf {
   bool openCurrent() override {
     ++openCurrentCalls;
     return openWorks;
+  }
+  const char* currentAuthor() override { return author; }
+  bool cover(int i, GrayImage& out) override {
+    for (int b : withCover) {
+      if (b != i) continue;
+      out.width = kCoverWidth;
+      out.height = kCoverHeight;
+      out.pixels = coverPixels.data();
+      return true;
+    }
+    return false;
+  }
+  bool makeCover(int i) override {
+    made.push_back(i);
+    for (int b : canMake) {
+      if (b == i) {
+        withCover.push_back(i);
+        return true;
+      }
+    }
+    return false;
   }
 };
 
@@ -1074,6 +1104,10 @@ void test_library_lists_books_and_opens_the_tapped_one() {
   LibraryScreen library(status, shelf, screens::kReading);
   library.onEnter();
   TEST_ASSERT_EQUAL(1, shelf.refreshes);
+  // It opens on the Featured page; swipe up for every book.
+  TEST_ASSERT_TRUE(LibraryScreen::View::Featured == library.view());
+  TEST_ASSERT_EQUAL(Response::Kind::Redraw, library.onEvent(InputEvent::swipe(SwipeDirection::Up, 240, 600)).kind);
+  TEST_ASSERT_TRUE(LibraryScreen::View::List == library.view());
   Canvas canvas = portrait();
   library.draw(canvas);
   savePreview(canvas, "library.pbm");
@@ -1098,10 +1132,73 @@ void test_library_book_that_cant_open_says_so() {
   shelf.openWorks = false;
   LibraryScreen library(status, shelf, screens::kReading);
   library.onEnter();
-  const ListLayout l = LibraryScreen::layout(12);
-  TEST_ASSERT_EQUAL(Response::Kind::Redraw, library.onEvent(InputEvent::tap(200, l.rowTop(0) + 30)).kind);
+  const LibraryScreen::Area a = LibraryScreen::featuredArea();
+  TEST_ASSERT_EQUAL(Response::Kind::Redraw, library.onEvent(InputEvent::tap(a.x + 100, a.y + 100)).kind);
   TEST_ASSERT_TRUE(library.openFailed());
   TEST_ASSERT_EQUAL(2, shelf.refreshes);  // re-read: the card may have changed
+}
+
+void test_library_featured_page() {
+  SystemStatus status = monday930pm();
+  FakeShelf shelf = twelveBooks();  // book 0 at 37%: the current one
+  shelf.author = "Guiltythree";
+  shelf.chapter = "Chapter 212: The Crimson Spire";
+  shelf.withCover = {0};
+  shelf.canMake = {2};
+  std::vector<uint8_t> scratch(LibraryScreen::kCoverScratchBytes);
+  LibraryScreen library(status, shelf, screens::kReading);
+  library.setCoverMemory(scratch.data());
+  library.onEnter();
+  Canvas canvas = portrait();
+  library.draw(canvas);
+  savePreview(canvas, "library-featured.pbm");
+  TEST_ASSERT_TRUE(anyBlack(canvas, Rect{24, 116, 196, 294}));   // the big cover (grey: dithered dots)
+  TEST_ASSERT_TRUE(anyBlack(canvas, Rect{240, 116, 216, 40}));   // NOW READING
+  TEST_ASSERT_TRUE(anyBlack(canvas, Rect{24, 478, 432, 198}));   // the Recent covers
+
+  // Recent books 1-3 had no cover: made one at a time while idle; book 2's
+  // worked, so the page is drawn again after the last.
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing, library.idle().kind);
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing, library.idle().kind);
+  TEST_ASSERT_EQUAL(Response::Kind::Redraw, library.idle().kind);
+  TEST_ASSERT_EQUAL(3u, shelf.made.size());
+  library.draw(canvas);  // tried already: nothing more to make
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing, library.idle().kind);
+  TEST_ASSERT_EQUAL(3u, shelf.made.size());
+
+  // Taps: the big cover continues book 0; a Recent cover opens its book.
+  const LibraryScreen::Area big = LibraryScreen::featuredArea();
+  TEST_ASSERT_EQUAL(Response::Kind::Open, library.onEvent(InputEvent::tap(big.x + 300, big.y + 250)).kind);
+  TEST_ASSERT_EQUAL(0, shelf.opened);
+  const LibraryScreen::Area r2 = LibraryScreen::recentArea(2);
+  TEST_ASSERT_EQUAL(Response::Kind::Open, library.onEvent(InputEvent::tap(r2.x + 60, r2.y + 100)).kind);
+  TEST_ASSERT_EQUAL(3, shelf.opened);
+
+  // Swipe up: the list; Back (or swipe down on its first page): Featured.
+  library.onEvent(InputEvent::swipe(SwipeDirection::Up, 240, 600));
+  TEST_ASSERT_TRUE(library.handleBack());
+  TEST_ASSERT_TRUE(LibraryScreen::View::Featured == library.view());
+  TEST_ASSERT_FALSE(library.handleBack());  // Featured: Back leaves the Library
+  library.onEvent(InputEvent::swipe(SwipeDirection::Up, 240, 600));
+  library.onEvent(InputEvent::swipe(SwipeDirection::Down, 240, 300));
+  TEST_ASSERT_TRUE(LibraryScreen::View::Featured == library.view());
+}
+
+void test_library_nothing_opened_yet() {
+  SystemStatus status = monday930pm();
+  FakeShelf shelf = twelveBooks();
+  shelf.percents[0] = -1;  // never opened: no current book
+  LibraryScreen library(status, shelf, screens::kReading);
+  library.onEnter();
+  Canvas canvas = portrait();
+  library.draw(canvas);
+  savePreview(canvas, "library-new.pbm");
+  // No Featured book: its area does nothing; the row shows books 0-2.
+  const LibraryScreen::Area big = LibraryScreen::featuredArea();
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing, library.onEvent(InputEvent::tap(big.x + 100, big.y + 100)).kind);
+  const LibraryScreen::Area r0 = LibraryScreen::recentArea(0);
+  library.onEvent(InputEvent::tap(r0.x + 60, r0.y + 100));
+  TEST_ASSERT_EQUAL(0, shelf.opened);
 }
 
 void test_library_card_problems_and_empty() {
@@ -1236,6 +1333,8 @@ int main() {
   RUN_TEST(test_picker_without_pictures);
   RUN_TEST(test_library_lists_books_and_opens_the_tapped_one);
   RUN_TEST(test_library_book_that_cant_open_says_so);
+  RUN_TEST(test_library_featured_page);
+  RUN_TEST(test_library_nothing_opened_yet);
   RUN_TEST(test_library_card_problems_and_empty);
   RUN_TEST(test_home_card_continues_the_current_book);
   RUN_TEST(test_home_card_progress_and_chapter);

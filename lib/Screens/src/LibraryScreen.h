@@ -1,5 +1,29 @@
-// LibraryScreen: Flyleaf's book list (the books in /tome/books).
+// LibraryScreen: Flyleaf's Library (the books in /tome/books).
 //
+// It opens on the FEATURED page (DESIGN.md, "Library"):
+//
+//   < Library                         ===
+//   +--------+  NOW READING
+//   | cover  |  Shadow Slave Vol3      (title, up to 3 lines)
+//   |196x294 |  Guiltythree
+//   |        |  Chapter 212: ...
+//   |        |  [=====     ] 34%
+//   +--------+  Tap to continue
+//   ---------------------------------
+//   Recent
+//   [cover] [cover] [cover]            (132 x 198, % tag on each)
+//   Title   Title   Title
+//        Swipe up: all books (12)
+//
+// - Tap the big cover / its details: continue the current book. Tap a
+//   Recent cover: open that book.
+// - Covers come from the cache (Bookshelf::cover); a book without one gets
+//   Tome's drawn placeholder, and its cover is made afterwards in idle() (one
+//   per call, ~1 s each), then the page is drawn again.
+// - Swipe up: every book (for now the list below; the cover grid is next).
+//   Swipe down on its first page, or Back: the Featured page again.
+//
+// The list:
 //   < Library
 //   Recently opened first
 //   ---------------------------------
@@ -35,11 +59,30 @@ class LibraryScreen : public Screen {
   LibraryScreen(const SystemStatus& status, Bookshelf& shelf, ScreenId readerId)
       : status_(status), shelf_(shelf), readerId_(readerId) {}
 
-  // The card font for titles (nullptr = built-in, English only).
+  // The card font for titles (nullptr = built-in, English only), and its
+  // smaller copy for authors, chapters and titles under covers.
   void setTitleGlyphs(GlyphCache* glyphs) { titleGlyphs_ = glyphs; }
+  void setSmallGlyphs(GlyphCache* glyphs) { smallGlyphs_ = glyphs; }
+  // Memory to shrink a cover into: at least kCoverScratchBytes (PSRAM).
+  // Without it covers are drawn as placeholders.
+  static constexpr int kCoverScratchBytes = 132 * 198;
+  void setCoverMemory(uint8_t* scratch) { coverScratch_ = scratch; }
+
+  // Featured page areas (for taps and tests).
+  struct Area {
+    int x, y, w, h;
+    bool contains(int px, int py) const { return px >= x && px < x + w && py >= y && py < y + h; }
+  };
+  static Area featuredArea();      // the big cover and its details
+  static Area recentArea(int slot);  // a Recent cover and its title (slot 0-2)
+
+  enum class View { Featured, List };
+  View view() const { return view_; }
 
   void onEnter() override;  // re-reads the folder
   Response onEvent(const InputEvent& event) override;
+  bool handleBack() override;  // from the list: the Featured page
+  Response idle() override;    // makes one missing cover
   bool hasBackButton() const override { return true; }
   void draw(Canvas& canvas) override;
 
@@ -58,6 +101,28 @@ class LibraryScreen : public Screen {
   Bookshelf::Status shelfStatus_ = Bookshelf::Status::Ok;
   int page_ = 0;
   bool openFailed_ = false;  // the last tap's book couldn't be opened
+
+  // Featured page.
+  bool hasFeatured() const;  // the first book has been opened: it's the current one
+  int recentBook(int slot) const;  // book index in Recent slot, or -1
+  void drawFeatured(Canvas& canvas);
+  void drawBookCover(Canvas& canvas, int book, int x, int y, int w, int h);
+  Response openBook(int book);
+  View view_ = View::Featured;
+  GlyphCache* smallGlyphs_ = nullptr;
+  uint8_t* coverScratch_ = nullptr;
+  // Covers still to make (books drawn with a placeholder), and which books
+  // have been tried since the Library was opened.
+  static constexpr int kMaxPending = 8;
+  int pending_[kMaxPending] = {};
+  int pendingCount_ = 0;
+  bool madeAny_ = false;
+  static constexpr int kTriedBooks = 1024;
+  uint8_t tried_[kTriedBooks / 8] = {};
+  bool tried(int book) const { return book >= kTriedBooks || (tried_[book / 8] >> (book % 8) & 1) != 0; }
+  void markTried(int book) {
+    if (book < kTriedBooks) tried_[book / 8] = static_cast<uint8_t>(tried_[book / 8] | 1 << (book % 8));
+  }
 };
 
 }  // namespace tome

@@ -115,6 +115,11 @@ void Navigator::goHome() {
 
 void Navigator::redrawCurrent() { request(Refresh::Fast); }
 
+void Navigator::idle() {
+  if (overlayOpen_) return;
+  apply(screens_[current_]->idle());
+}
+
 void Navigator::statusChanged() {
   if (overlayOpen_ || screens_[current_]->redrawsForStatus()) redrawCurrent();
 }
