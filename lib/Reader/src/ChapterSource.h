@@ -20,6 +20,8 @@ class ChapterSource {
   // How big chapter i is compared with the others (an EPUB: its HTML size),
   // known without loading it. Used for the whole-book %.
   virtual uint32_t chapterWeight(int i) const = 0;
+  // The chapter's name from the book's contents, "" if it has none.
+  virtual const char* chapterName(int) const { return ""; }
 };
 
 // 0-100, how far through the whole book a page starting at byte `position`

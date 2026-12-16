@@ -465,6 +465,7 @@ tome::GlyphCache* loadReaderFont() {
         if (chapterGlyphs != nullptr && chapterFontSource.open(path, kChapterFontPx, 400, 50)) {
           chapterGlyphs->clear();
           home.setChapterGlyphs(chapterGlyphs);
+          readingScreen.setMenuFonts(titleGlyphs, chapterGlyphs);
           Serial.printf("CHAPTER font %d px: %ld bytes of internal RAM\n", kChapterFontPx,
                         static_cast<long>(internalBefore) - static_cast<long>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)));
         }

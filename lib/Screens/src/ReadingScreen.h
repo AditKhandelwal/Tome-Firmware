@@ -24,6 +24,7 @@
 #include "GlyphCache.h"
 #include "BookPager.h"
 #include "ChapterSource.h"
+#include "ReadingMenu.h"
 #include "Screen.h"
 #include "SystemStatus.h"
 
@@ -67,9 +68,17 @@ class ReadingScreen : public Screen {
   // 0-100 through the whole book (an EPUB: all chapters, by their sizes).
   int bookPercent() const;
 
-  bool isMenu() const override { return false; }
-  bool redrawsForStatus() const override { return false; }
+  // The reading menu (middle tap). While it's open the screen counts as a
+  // menu, so the Back gestures (edge swipe, Left button) close it.
+  bool menuOpen() const { return menuOpen_; }
+  void setMenuFonts(GlyphCache* title, GlyphCache* small) { menu_.setFonts(title, small); }
+
+  bool isMenu() const override { return menuOpen_; }
+  bool handleBack() override;
+  // The menu shows the time and battery: keep them current while it's open.
+  bool redrawsForStatus() const override { return menuOpen_; }
   void onEnter() override;
+  void onExit() override { menuOpen_ = false; }
   Response onEvent(const InputEvent& event) override;
   void draw(Canvas& canvas) override;
 
@@ -79,6 +88,8 @@ class ReadingScreen : public Screen {
 
  private:
   Response turn(bool forward);
+  Response menuEvent(const InputEvent& event);
+  ReadingMenu::Info menuInfo() const;
   void openPager();
   void drawLine(Canvas& canvas, const LineSpan& line, int baseline);
   void drawFooter(Canvas& canvas);
@@ -97,6 +108,8 @@ class ReadingScreen : public Screen {
   bool laidOut_ = false;
   bool readFailed_ = false;
   int turnsSinceFull_ = 0;
+  ReadingMenu menu_;
+  bool menuOpen_ = false;
 };
 
 }  // namespace tome

@@ -42,6 +42,7 @@ void ReadingScreen::openBook(ByteReader* book, const char* title, uint32_t posit
   startAt_ = position;
   laidOut_ = false;
   turnsSinceFull_ = 0;
+  menuOpen_ = false;
 }
 
 void ReadingScreen::onEnter() {
@@ -113,7 +114,51 @@ Response ReadingScreen::changeChapter(bool forward) {
   return Response::nothing();
 }
 
+bool ReadingScreen::handleBack() {
+  if (!menuOpen_) return false;
+  menuOpen_ = false;  // Back closes the menu, and the page shows again
+  return true;
+}
+
+ReadingMenu::Info ReadingScreen::menuInfo() const {
+  ReadingMenu::Info info;
+  info.title = title_;
+  info.chapter = chapters_ != nullptr ? chapters_->chapterName(chapter_) : "";
+  info.percent = bookPercent();
+  return info;
+}
+
+// The menu is open: taps go to it; the side buttons only close it (never a
+// surprise page turn). Left never gets here: it's a Back gesture on menus.
+Response ReadingScreen::menuEvent(const InputEvent& event) {
+  switch (event.type) {
+    case EventType::ButtonPress:
+      if (event.button == Button::Right) {
+        menuOpen_ = false;
+        return Response::redraw();
+      }
+      return Response::nothing();
+    case EventType::Tap: {
+      const ReadingMenu::Info info = menuInfo();
+      switch (menu_.tap(event.x, event.y, info.chapter[0] != '\0')) {
+        case ReadingMenu::Action::Close:
+          menuOpen_ = false;
+          return Response::redraw();
+        case ReadingMenu::Action::Back:
+          menuOpen_ = false;  // closed when the book is opened again
+          return Response::back();
+        case ReadingMenu::Action::None:
+          return Response::nothing();
+      }
+      return Response::nothing();
+    }
+    default:
+      return Response::nothing();
+  }
+}
+
 Response ReadingScreen::onEvent(const InputEvent& event) {
+  if (menuOpen_) return menuEvent(event);
   switch (event.type) {
     case EventType::ButtonPress:
       if (event.button == Button::Right) return turn(true);
@@ -123,7 +168,10 @@ Response ReadingScreen::onEvent(const InputEvent& event) {
       switch (zoneAt(event.x, kScreenWidth)) {
         case Zone::Next: return turn(true);
         case Zone::Previous: return turn(false);
-        case Zone::Middle: return Response::back();  // the reader menu will open here
+        case Zone::Middle:
+          if (book_ == nullptr || readFailed_) return Response::back();  // nothing to read: leave
+          menuOpen_ = true;
+          return Response::redraw();
       }
       return Response::nothing();
     case EventType::Swipe:
@@ -198,6 +246,7 @@ void ReadingScreen::draw(Canvas& canvas) {
     baseline += glyphs_->lineHeight();
   }
   drawFooter(canvas);
+  if (menuOpen_) menu_.draw(canvas, status_, menuInfo());  // over the page
 }
 
 }  // namespace tome

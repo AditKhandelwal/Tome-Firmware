@@ -158,6 +158,26 @@ def book_file(d, s, w):
         d.line([(s(9), s(y)), (s(16), s(y))], fill=BLACK, width=w)
 
 
+def contents_list(d, s, w):
+    # A table of contents: a dot and a line per entry.
+    for y in (6, 12, 18):
+        d.ellipse([s(3), s(y - 1.5), s(6), s(y + 1.5)], fill=BLACK)
+        d.line([(s(9), s(y)), (s(21), s(y))], fill=BLACK, width=w)
+
+
+def text_aa(d, s, w):
+    # "Aa" as two capital A's, big and small (the fonts have no icon glyphs).
+    d.line([(s(2), s(20)), (s(8), s(3)), (s(14), s(20))], fill=BLACK, width=w, joint="curve")
+    d.line([(s(4.5), s(14)), (s(11.5), s(14))], fill=BLACK, width=w)
+    d.line([(s(13), s(20)), (s(17.5), s(9)), (s(22), s(20))], fill=BLACK, width=w, joint="curve")
+    d.line([(s(15), s(16)), (s(20), s(16))], fill=BLACK, width=w)
+
+
+def bookmark(d, s, w):
+    # A ribbon with a notch at the bottom.
+    closed(d, s, [(6, 3), (18, 3), (18, 21), (12, 16), (6, 21)], w)
+
+
 def save_and_convert(img, name):
     ART_DIR.mkdir(exist_ok=True)
     png = ART_DIR / f"{name}.png"
@@ -180,6 +200,9 @@ def main():
     # Quick settings buttons, 36 px.
     for name, fn in [("QsLight", sun), ("QsClean", refresh), ("QsSleep", moon),
                      ("QsSettings", sliders)]:
+        save_and_convert(icon(fn, size=36), name)
+    # Reading menu row, 36 px (Settings reuses QsSettings).
+    for name, fn in [("MenuContents", contents_list), ("MenuText", text_aa), ("MenuBookmarks", bookmark)]:
         save_and_convert(icon(fn, size=36), name)
     # Files list, 32 px: folder, book (.epub), deck, any other file.
     for name, fn in [("FileFolder", folder_filled), ("FileBook", book_file), ("FileDeck", cards),

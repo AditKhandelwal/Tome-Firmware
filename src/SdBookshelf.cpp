@@ -211,7 +211,7 @@ bool SdBookshelf::openByName(const char* name) {
   }
   bookOpen_ = true;
   Serial.printf("BOOK open %s (id %s, %lu bytes) at byte %lu in %lu ms\n", path, currentId_,
-                static_cast<unsigned long>(book_.size()), static_cast<unsigned long>(state_.position),
+                static_cast<unsigned long>(state_.bookSize), static_cast<unsigned long>(state_.position),
                 static_cast<unsigned long>(millis() - start));
   return true;
 }

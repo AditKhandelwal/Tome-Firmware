@@ -16,21 +16,39 @@ int drawTextCentered(Canvas& canvas, const Font& font, int centerX, int baseline
   return width;
 }
 
+void drawBackArrow(Canvas& canvas, int x, int baselineY) {
+  // A "<" of two 4 px thick strokes, 26 px tall, as high as the title's
+  // capitals; drawn in code because the fonts have no arrow.
+  constexpr int kHalf = 13;
+  const int tipY = baselineY - kHalf;
+  for (int i = 0; i <= kHalf; ++i) {
+    const int sx = x + 2 + i * 12 / kHalf;  // 12 px from the tip to the open end
+    canvas.fillRect(sx, tipY - i - 1, 4, 3);  // upper stroke
+    canvas.fillRect(sx, tipY + i - 1, 4, 3);  // lower stroke
+  }
+}
+
 void drawTitle(Canvas& canvas, const char* title, bool withBack) {
   int x = kMargin;
   if (withBack) {
-    // A "<" of two 4 px thick strokes, 26 px tall, as high as the title's
-    // capitals; drawn in code because the fonts have no arrow.
-    constexpr int kHalf = 13;
-    const int tipY = kTitleBaseline - kHalf;
-    for (int i = 0; i <= kHalf; ++i) {
-      const int sx = x + 2 + i * 12 / kHalf;  // 12 px from the tip to the open end
-      canvas.fillRect(sx, tipY - i - 1, 4, 3);  // upper stroke
-      canvas.fillRect(sx, tipY + i - 1, 4, 3);  // lower stroke
-    }
-    x += 34;
+    drawBackArrow(canvas, x, kTitleBaseline);
+    x += kBackArrowWidth;
   }
   canvas.drawText(fonts::NotoSerif32, x, kTitleBaseline, title);
+}
+
+void drawProgressBar(Canvas& canvas, int x, int baselineY, int width, int percent) {
+  constexpr int kHeight = 14;
+  constexpr int kGap = 10;  // between the bar and its percent
+  if (percent < 0) return;
+  if (percent > 100) percent = 100;
+  char text[8];
+  snprintf(text, sizeof(text), "%d%%", percent);
+  const int barW = width - Canvas::textWidth(fonts::NotoSans22Bold, "100%") - kGap;
+  const int barY = baselineY - kHeight;
+  canvas.drawRect(x, barY, barW, kHeight, 2);
+  canvas.fillRect(x + 2, barY + 2, (barW - 4) * percent / 100, kHeight - 4);
+  canvas.drawText(fonts::NotoSans22Bold, x + barW + kGap, baselineY, text);
 }
 
 int drawTextRight(Canvas& canvas, const Font& font, int rightX, int baselineY, const char* text) {

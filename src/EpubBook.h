@@ -41,7 +41,7 @@ class EpubBook : public ChapterSource {
   }
   int loadedChapter() const { return loaded_; }
   // The contents name for chapter i ("" if the book names none).
-  const char* chapterName(int i) const {
+  const char* chapterName(int i) const override {
     const int t = open_ ? info_.tocEntryForChapter(i) : -1;
     return t >= 0 && info_.toc(t).label != nullptr ? info_.toc(t).label : "";
   }

@@ -160,9 +160,62 @@ void test_left_button_tap_and_swipe_turn_back() {
   TEST_ASSERT_EQUAL(0, f.screen.position());
 }
 
-void test_middle_tap_goes_back() {
+void test_middle_tap_opens_the_menu_and_the_page_closes_it() {
   Fixture f;
+  f.screen.onEvent(InputEvent::press(Button::Right));
+  const uint32_t at = f.screen.position();
+  TEST_ASSERT_FALSE(f.screen.isMenu());
+  TEST_ASSERT_FALSE(f.screen.redrawsForStatus());
+  TEST_ASSERT_EQUAL(Response::Kind::Redraw, f.screen.onEvent(InputEvent::tap(240, 400)).kind);
+  TEST_ASSERT_TRUE(f.screen.menuOpen());
+  TEST_ASSERT_TRUE(f.screen.isMenu());          // Back gestures now close it
+  TEST_ASSERT_TRUE(f.screen.redrawsForStatus());  // its clock stays current
+
+  f.screen.draw(f.canvas);
+  savePreview(f.canvas, "reading-menu.pbm");
+  // The page still shows between the panels; the panels are drawn.
+  TEST_ASSERT_TRUE(anyBlack(f.canvas, 0, ReadingMenu::topPanelBottom(false), 480, ReadingMenu::kBottomPanelTop));
+  TEST_ASSERT_TRUE(anyBlack(f.canvas, 0, ReadingMenu::kBottomPanelTop, 480, 800));
+
+  // Taps on a panel do nothing (yet); swipes and page taps don't turn.
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing, f.screen.onEvent(InputEvent::tap(240, 790)).kind);
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing, f.screen.onEvent(InputEvent::tap(400, 20)).kind);
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing, f.screen.onEvent(InputEvent::swipe(SwipeDirection::Left, 300, 400)).kind);
+  TEST_ASSERT_TRUE(f.screen.menuOpen());
+  // A tap on the page (even its right side) closes it without turning.
+  TEST_ASSERT_EQUAL(Response::Kind::Redraw, f.screen.onEvent(InputEvent::tap(440, 400)).kind);
+  TEST_ASSERT_FALSE(f.screen.menuOpen());
+  TEST_ASSERT_EQUAL(at, f.screen.position());
+}
+
+void test_right_button_and_back_close_the_menu_without_turning() {
+  Fixture f;
+  const uint32_t at = f.screen.position();
+  f.screen.onEvent(InputEvent::tap(240, 400));
+  TEST_ASSERT_EQUAL(Response::Kind::Redraw, f.screen.onEvent(InputEvent::press(Button::Right)).kind);
+  TEST_ASSERT_FALSE(f.screen.menuOpen());
+  TEST_ASSERT_EQUAL(at, f.screen.position());
+
+  f.screen.onEvent(InputEvent::tap(240, 400));
+  TEST_ASSERT_TRUE(f.screen.handleBack());  // what the Navigator calls for Left / edge swipe
+  TEST_ASSERT_FALSE(f.screen.menuOpen());
+  TEST_ASSERT_FALSE(f.screen.handleBack());  // closed: Back isn't the screen's any more
+  TEST_ASSERT_EQUAL(at, f.screen.position());
+}
+
+void test_menu_arrow_leaves_the_book() {
+  Fixture f;
+  f.screen.onEvent(InputEvent::tap(240, 400));
+  const ReadingMenu::Area a = ReadingMenu::backArea();
+  TEST_ASSERT_EQUAL(Response::Kind::Back, f.screen.onEvent(InputEvent::tap(a.x + 20, a.y + 30)).kind);
+  TEST_ASSERT_FALSE(f.screen.menuOpen());  // not still open when the book comes back
+}
+
+void test_middle_tap_without_a_book_goes_back() {
+  Fixture f;
+  f.screen.openBook(nullptr, "", 0);
   TEST_ASSERT_EQUAL(Response::Kind::Back, f.screen.onEvent(InputEvent::tap(240, 400)).kind);
+  TEST_ASSERT_FALSE(f.screen.menuOpen());
 }
 
 void test_every_20th_turn_asks_for_a_full_refresh() {
@@ -289,7 +342,10 @@ int main() {
   RUN_TEST(test_right_button_tap_and_swipe_turn_forward);
   RUN_TEST(test_last_page_does_not_turn);
   RUN_TEST(test_left_button_tap_and_swipe_turn_back);
-  RUN_TEST(test_middle_tap_goes_back);
+  RUN_TEST(test_middle_tap_opens_the_menu_and_the_page_closes_it);
+  RUN_TEST(test_right_button_and_back_close_the_menu_without_turning);
+  RUN_TEST(test_menu_arrow_leaves_the_book);
+  RUN_TEST(test_middle_tap_without_a_book_goes_back);
   RUN_TEST(test_every_20th_turn_asks_for_a_full_refresh);
   RUN_TEST(test_opening_at_a_saved_position);
   RUN_TEST(test_not_a_menu_and_ignores_clock_ticks);

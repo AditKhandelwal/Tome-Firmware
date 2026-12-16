@@ -29,6 +29,15 @@ void drawStatusBar(Canvas& canvas, const SystemStatus& status, bool withTime, bo
 constexpr int kTitleBaseline = kStatusBarHeight + 56;
 void drawTitle(Canvas& canvas, const char* title, bool withBack);
 
+// The "<" back arrow alone, its left at x, as tall as a title's capitals on
+// `baselineY`. 34 px wide with its gap (drawTitle uses it).
+constexpr int kBackArrowWidth = 34;
+void drawBackArrow(Canvas& canvas, int x, int baselineY);
+
+// A progress bar `width` wide with its percent after it ("37%"), the text on
+// baselineY. Nothing if percent is -1 (unknown: no bar rather than a wrong one).
+void drawProgressBar(Canvas& canvas, int x, int baselineY, int width, int percent);
+
 // Text with its middle at centerX / its right end at rightX. Returns the
 // width drawn.
 int drawTextCentered(Canvas& canvas, const Font& font, int centerX, int baselineY, const char* text);

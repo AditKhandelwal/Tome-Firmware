@@ -29,8 +29,6 @@ constexpr int kPictureTop = 196;      // 432 x 176 picture
 constexpr int kCardTop = 390;         // "continue reading", 120 tall
 constexpr int kCardHeight = 120;
 constexpr int kCoverW = 76, kCoverH = 112;
-constexpr int kProgressHeight = 14;  // the Continue reading bar
-constexpr int kProgressGap = 10;     // between the bar and its percent
 constexpr int kShortcutTop = 526;     // five shortcuts, 104 tall
 constexpr int kShortcutHeight = 104;
 constexpr int kShortcutsLeft = 0;     // 5 columns across the whole 480 px: "Settings" needs 93
@@ -63,15 +61,7 @@ Rect HomeScreen::shortcutArea(int index) {
 // A bar with the percent after it, on the text line ending at `baselineY`.
 // The bar's length doesn't change with the number ("100%" room is kept).
 void HomeScreen::drawProgress(Canvas& canvas, int x, int baselineY, int width, int percent) {
-  if (percent < 0) return;  // unknown: nothing rather than a wrong bar
-  char text[8];
-  snprintf(text, sizeof(text), "%d%%", percent > 100 ? 100 : percent);
-  const int barW = width - Canvas::textWidth(fonts::NotoSans22Bold, "100%") - kProgressGap;
-  const int barY = baselineY - 14;
-  canvas.drawRect(x, barY, barW, kProgressHeight, 2);
-  const int inside = barW - 4;
-  canvas.fillRect(x + 2, barY + 2, inside * (percent > 100 ? 100 : percent) / 100, kProgressHeight - 4);
-  canvas.drawText(fonts::NotoSans22Bold, x + barW + kProgressGap, baselineY, text);
+  drawProgressBar(canvas, x, baselineY, width, percent);
 }
 
 Rect HomeScreen::bookCardArea() { return {kMargin, kCardTop, 480 - 2 * kMargin, kCardHeight}; }
