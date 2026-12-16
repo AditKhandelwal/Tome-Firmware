@@ -131,8 +131,8 @@ void SdBookshelf::loadHomeCover() {
   homeCoverLoaded_ = true;
   homeCoverName_[0] = '\0';
   if (flash_ == nullptr || !allocateHomeCover()) return;
-  const size_t n = flash_->loadBookCover(homeFile_, kHomeCoverFileMax);
-  if (n > 0 && !decodeHomeCover(homeFile_, n, homeCoverName_, sizeof(homeCoverName_), homeCover_)) {
+  const size_t n = flash_->loadBookCover(PictureStore::CoverSlot::Home, homeFile_, kHomeCoverFileMax);
+  if (n > 0 && !decodeCoverBits(homeFile_, n, kHomeCoverWidth, kHomeCoverHeight, homeCoverName_, sizeof(homeCoverName_), homeCover_)) {
     homeCoverName_[0] = '\0';
   }
 }
@@ -155,7 +155,7 @@ void SdBookshelf::updateHomeCover(const char* path) {
                          covers_->ensure(*coverBook_, path, currentId_) != CoverMaker::Result::Failed &&
                          covers_->load(currentId_, cover);
   if (!haveCover) {
-    flash_->removeBookCover();
+    flash_->removeBookCover(PictureStore::CoverSlot::Home);
     homeCoverName_[0] = '\0';
     return;
   }
@@ -165,10 +165,10 @@ void SdBookshelf::updateHomeCover(const char* path) {
   small.pixels = homeGray_;
   fillCrop(cover, small);
   ditherToBits(small, homeBits_);
-  const size_t n = encodeHomeCover(currentName_, Bitmap{kHomeCoverWidth, kHomeCoverHeight, homeBits_}, homeFile_);
-  const bool saved = flash_->saveBookCover(homeFile_, n);
+  const size_t n = encodeCoverBits(currentName_, Bitmap{kHomeCoverWidth, kHomeCoverHeight, homeBits_}, homeFile_);
+  const bool saved = flash_->saveBookCover(PictureStore::CoverSlot::Home, homeFile_, n);
   // Use it from the file bytes, as a load would.
-  if (!decodeHomeCover(homeFile_, n, homeCoverName_, sizeof(homeCoverName_), homeCover_)) homeCoverName_[0] = '\0';
+  if (!decodeCoverBits(homeFile_, n, kHomeCoverWidth, kHomeCoverHeight, homeCoverName_, sizeof(homeCoverName_), homeCover_)) homeCoverName_[0] = '\0';
   Serial.printf("HOMECOVER %s %s in %lu ms\n", currentName_, saved ? "saved" : "NOT SAVED (shown until restart)",
                 static_cast<unsigned long>(millis() - start));
 }

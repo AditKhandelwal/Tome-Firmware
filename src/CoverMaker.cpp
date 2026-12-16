@@ -93,7 +93,7 @@ bool CoverMaker::allocate() {
 
 // Decodes a baseline JPEG to grey in a new PSRAM buffer (out.pixels: the
 // caller frees it), shrunk by the decoder as much as the cover allows.
-bool CoverMaker::decodeJpeg(const uint8_t* data, size_t size, GrayImage& out, int* scaleShift) {
+bool CoverMaker::decodeJpeg(const uint8_t* data, size_t size, int minW, int minH, GrayImage& out, int* scaleShift) {
   Decode d{data, size, 0, nullptr, 0, 0};
   JDEC jd;
   const JRESULT prepared = jd_prepare(&jd, readInput, pool_, kPoolBytes, &d);
@@ -101,10 +101,10 @@ bool CoverMaker::decodeJpeg(const uint8_t* data, size_t size, GrayImage& out, in
     Serial.printf("COVER jpeg: prepare error %d\n", static_cast<int>(prepared));
     return false;
   }
-  // The biggest shrink (1/2^n, n <= 3) that still covers the 196 x 294 cover.
+  // The biggest shrink (1/2^n, n <= 3) that still covers minW x minH.
   int shift = 0;
-  while (shift < 3 && (static_cast<int>(jd.width) >> (shift + 1)) >= kCoverWidth &&
-         (static_cast<int>(jd.height) >> (shift + 1)) >= kCoverHeight) {
+  while (shift < 3 && (static_cast<int>(jd.width) >> (shift + 1)) >= minW &&
+         (static_cast<int>(jd.height) >> (shift + 1)) >= minH) {
     ++shift;
   }
   d.width = (static_cast<int>(jd.width) + (1 << shift) - 1) >> shift;
@@ -149,23 +149,12 @@ CoverMaker::Result CoverMaker::ensure(EpubBook& epub, const char* path, const ch
   const uint32_t unzipped = millis();
 
   const ImageInfo info = readImageInfo(picture, pictureSize);
-  const bool baseline = info.kind == ImageFormat::BaselineJpeg;
-  const bool progressive = info.kind == ImageFormat::ProgressiveJpeg;
-  if (!baseline && !progressive) {
-    Serial.printf("COVER %s: %s %dx%d: can't decode it (placeholder instead)\n", id, imageFormatName(info.kind),
-                  info.width, info.height);
-    heap_caps_free(picture);
-    rememberNoCover(id);
-    return Result::CantDecode;
-  }
-  // Standard JPEGs: the ROM decoder (shrinks while decoding, little memory).
-  // Progressive: stb_image, at full size.
   GrayImage decoded;
   int shift = 0;
-  const bool ok = baseline ? decodeJpeg(picture, pictureSize, decoded, &shift)
-                           : decodeJpegWithStb(picture, pictureSize, info.width, info.height, decoded);
+  const Result decodedAs = decodePicture(picture, pictureSize, kCoverWidth, kCoverHeight, decoded, &shift, id);
   heap_caps_free(picture);
-  if (!ok) return Result::Failed;
+  if (decodedAs == Result::CantDecode) rememberNoCover(id);
+  if (decodedAs != Result::Made) return decodedAs;
   const uint32_t decodedAt = millis();
 
   GrayImage cover;
@@ -188,6 +177,57 @@ CoverMaker::Result CoverMaker::ensure(EpubBook& epub, const char* path, const ch
                 static_cast<unsigned long>(decodedAt - unzipped), static_cast<unsigned long>(scaled - decodedAt),
                 static_cast<unsigned long>(millis() - scaled));
   return saved ? Result::Made : Result::Failed;
+}
+
+CoverMaker::Result CoverMaker::decodePicture(const uint8_t* picture, size_t size, int minW, int minH,
+                                             GrayImage& out, int* shift, const char* what) {
+  const ImageInfo info = readImageInfo(picture, size);
+  const bool baseline = info.kind == ImageFormat::BaselineJpeg;
+  const bool progressive = info.kind == ImageFormat::ProgressiveJpeg;
+  if (!baseline && !progressive) {
+    Serial.printf("COVER %s: %s %dx%d: can't decode it\n", what, imageFormatName(info.kind), info.width, info.height);
+    return Result::CantDecode;
+  }
+  // Standard JPEGs: the ROM decoder (shrinks while decoding, little memory).
+  // Progressive: stb_image, at full size.
+  *shift = 0;
+  const bool ok = baseline ? decodeJpeg(picture, size, minW, minH, out, shift)
+                           : decodeJpegWithStb(picture, size, info.width, info.height, out);
+  return ok ? Result::Made : Result::Failed;
+}
+
+CoverMaker::Result CoverMaker::makeScreenCover(EpubBook& epub, const char* path, uint8_t* bits) {
+  if (!allocate()) return Result::Failed;
+  const uint32_t start = millis();
+  uint8_t* picture = nullptr;
+  size_t pictureSize = 0;
+  if (!epub.readCover(path, &picture, &pictureSize)) return Result::NoCover;
+  GrayImage decoded;
+  int shift = 0;
+  const Result decodedAs =
+      decodePicture(picture, pictureSize, kSleepCoverWidth, kSleepCoverHeight, decoded, &shift, path);
+  heap_caps_free(picture);
+  if (decodedAs != Result::Made) return decodedAs;
+  const uint32_t decodedAt = millis();
+
+  GrayImage screen;
+  screen.width = kSleepCoverWidth;
+  screen.height = kSleepCoverHeight;
+  screen.pixels = static_cast<uint8_t*>(
+      heap_caps_malloc(static_cast<size_t>(kSleepCoverWidth) * kSleepCoverHeight, MALLOC_CAP_SPIRAM));
+  if (screen.pixels == nullptr) {
+    heap_caps_free(decoded.pixels);
+    return Result::Failed;
+  }
+  fillCrop(decoded, screen);
+  heap_caps_free(decoded.pixels);
+  stretchContrast(screen, 1);
+  ditherToBits(screen, bits);
+  heap_caps_free(screen.pixels);
+  Serial.printf("COVER screen %s: decoded %dx%d (1/%d); total %lu ms (decode %lu ms)\n", path, decoded.width,
+                decoded.height, 1 << shift, static_cast<unsigned long>(millis() - start),
+                static_cast<unsigned long>(decodedAt - start));
+  return Result::Made;
 }
 
 bool CoverMaker::load(const char* id, GrayImage& out) {

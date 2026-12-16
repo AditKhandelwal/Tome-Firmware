@@ -40,9 +40,19 @@ class CoverMaker {
   // the next load() or ensure(). False if there's none (or it's damaged).
   bool load(const char* id, GrayImage& out);
 
+  // The sleep screen's cover: the EPUB's ORIGINAL cover picture decoded
+  // again (sharper than the 196 x 294 cache), filled + cropped to 480 x 800,
+  // dithered into `bits` (coverBitsBytes(480, 800) = 48 KB). ~1-1.5 s.
+  // Uses ~1.5 MB of PSRAM for a moment. Closes any book `epub` had open.
+  Result makeScreenCover(EpubBook& epub, const char* path, uint8_t* bits);
+
  private:
   bool allocate();
-  bool decodeJpeg(const uint8_t* data, size_t size, GrayImage& out, int* scaleShift);
+  // Decodes `picture` (any JPEG we can) to grey, at least minW x minH if it's
+  // that big (the ROM decoder shrinks while decoding). out.pixels: free it.
+  Result decodePicture(const uint8_t* picture, size_t size, int minW, int minH, GrayImage& out, int* shift,
+                       const char* what);
+  bool decodeJpeg(const uint8_t* data, size_t size, int minW, int minH, GrayImage& out, int* scaleShift);
 
   uint8_t* file_ = nullptr;   // one cover file (coverFileSize), PSRAM
   uint8_t* cover_ = nullptr;  // the 196 x 294 grey cover being made, PSRAM

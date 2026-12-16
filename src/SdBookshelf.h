@@ -65,6 +65,10 @@ class SdBookshelf : public Bookshelf {
   bool cover(int i, GrayImage& out) override;
   bool makeCover(int i) override;
   const Bitmap* currentCover() override;
+  // File names (no folder): Library row i's, and the current book's ("" = none).
+  const char* fileName(int i) const { return listing_.at(order_[i]).name; }
+  const char* currentName() const { return currentName_; }
+  static constexpr const char* kFolder = "/tome/books";
 
   // After a page turn: save the reader's position if it moved.
   void savePosition(uint32_t position, int chapter, int bookPercent);

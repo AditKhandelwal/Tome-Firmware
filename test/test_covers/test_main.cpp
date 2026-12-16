@@ -99,6 +99,32 @@ void test_fill_crop_keeps_the_middle() {
   TEST_ASSERT_EQUAL(50, big.at(0, 0));
 }
 
+// Enlarging blends between pixels: a black-to-white edge becomes a ramp
+// (not a hard step), and flat areas stay flat.
+void test_fill_crop_enlarges_smoothly() {
+  Image src(4, 6, 255);
+  for (int y = 0; y < 6; ++y) src.bytes[static_cast<size_t>(y) * 4 + 0] = src.bytes[static_cast<size_t>(y) * 4 + 1] = 0;
+  Image dst(40, 60, 7);
+  fillCrop(src.g, dst.g);
+  TEST_ASSERT_EQUAL(0, dst.at(0, 30));    // inside the black half
+  TEST_ASSERT_EQUAL(255, dst.at(39, 30)); // inside the white half
+  int greys = 0;
+  for (int x = 0; x < 40; ++x) {
+    const uint8_t v = dst.at(x, 30);
+    if (v > 20 && v < 235) ++greys;
+    if (x > 0) TEST_ASSERT_TRUE(v >= dst.at(x - 1, 30));  // never goes back down
+  }
+  TEST_ASSERT_TRUE(greys >= 5);  // a ramp, ~1 source pixel wide
+  for (int y = 0; y < 60; ++y) TEST_ASSERT_EQUAL(dst.at(5, 0), dst.at(5, y));  // columns don't change down
+  // A shape that needs cropping: 2:3 into 3:5 cuts the sides, keeps the middle.
+  Image wide(20, 30, 255);
+  for (int y = 0; y < 30; ++y) wide.bytes[static_cast<size_t>(y) * 20 + 10] = 0;  // a line down the middle
+  Image screen(48, 80, 7);
+  fillCrop(wide.g, screen.g);
+  TEST_ASSERT_TRUE(screen.at(24, 40) < 200 || screen.at(23, 40) < 200);  // still in the middle
+  TEST_ASSERT_EQUAL(255, screen.at(0, 40));
+}
+
 void test_stretch_contrast() {
   Image img(100, 1);
   for (int i = 0; i < 100; ++i) img.bytes[i] = static_cast<uint8_t>(100 + i / 2);  // greys 100..149
@@ -169,32 +195,36 @@ void test_home_cover_file_round_trip() {
   for (size_t i = 0; i < bits.size(); ++i) bits[i] = static_cast<uint8_t>(i * 13);
   const Bitmap cover{kHomeCoverWidth, kHomeCoverHeight, bits.data()};
   std::vector<uint8_t> file(kHomeCoverFileMax);
-  const size_t n = encodeHomeCover("Shadow Slave Vol3.epub", cover, file.data());
+  const size_t n = encodeCoverBits("Shadow Slave Vol3.epub", cover, file.data());
   char name[128];
   Bitmap back{};
-  TEST_ASSERT_TRUE(decodeHomeCover(file.data(), n, name, sizeof(name), back));
+  TEST_ASSERT_TRUE(decodeCoverBits(file.data(), n, kHomeCoverWidth, kHomeCoverHeight, name, sizeof(name), back));
   TEST_ASSERT_EQUAL_STRING("Shadow Slave Vol3.epub", name);
   TEST_ASSERT_EQUAL(kHomeCoverWidth, back.width);
   TEST_ASSERT_EQUAL(kHomeCoverHeight, back.height);
   TEST_ASSERT_EQUAL_MEMORY(bits.data(), back.bits, bits.size());
   // Damaged, cut, or a name too long for the caller's room: refused.
   file[40] ^= 1;
-  TEST_ASSERT_FALSE(decodeHomeCover(file.data(), n, name, sizeof(name), back));
+  TEST_ASSERT_FALSE(decodeCoverBits(file.data(), n, kHomeCoverWidth, kHomeCoverHeight, name, sizeof(name), back));
   file[40] ^= 1;
-  TEST_ASSERT_FALSE(decodeHomeCover(file.data(), n - 1, name, sizeof(name), back));
-  TEST_ASSERT_FALSE(decodeHomeCover(file.data(), n, name, 8, back));
+  TEST_ASSERT_FALSE(decodeCoverBits(file.data(), n - 1, kHomeCoverWidth, kHomeCoverHeight, name, sizeof(name), back));
+  TEST_ASSERT_FALSE(decodeCoverBits(file.data(), n, kHomeCoverWidth, kHomeCoverHeight, name, 8, back));
   // The longest name fits the most room; longer names are cut to it.
   std::string longName(300, 'a');
-  const size_t m = encodeHomeCover(longName.c_str(), cover, file.data());
+  const size_t m = encodeCoverBits(longName.c_str(), cover, file.data());
   TEST_ASSERT_EQUAL(kHomeCoverFileMax, m);
-  TEST_ASSERT_TRUE(decodeHomeCover(file.data(), m, name, sizeof(name), back));
-  TEST_ASSERT_EQUAL(kHomeCoverNameMax, strlen(name));
+  TEST_ASSERT_TRUE(decodeCoverBits(file.data(), m, kHomeCoverWidth, kHomeCoverHeight, name, sizeof(name), back));
+  TEST_ASSERT_EQUAL(kCoverNameMax, strlen(name));
+  // A Home-size file isn't taken as a sleep cover.
+  TEST_ASSERT_FALSE(decodeCoverBits(file.data(), m, kSleepCoverWidth, kSleepCoverHeight, name, sizeof(name), back));
+  TEST_ASSERT_EQUAL(48000u, coverBitsBytes(kSleepCoverWidth, kSleepCoverHeight));
 }
 
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_picture_headers);
   RUN_TEST(test_fill_crop_keeps_the_middle);
+  RUN_TEST(test_fill_crop_enlarges_smoothly);
   RUN_TEST(test_stretch_contrast);
   RUN_TEST(test_dither_greys);
   RUN_TEST(test_cover_file_round_trip);

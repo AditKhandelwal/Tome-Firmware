@@ -688,8 +688,37 @@ class FakePictures : public tome::PictureLibrary {
     snprintf(inUse, sizeof(inUse), "%s", name);
     return nullptr;
   }
-  void useBuiltIn(tome::PictureKind) override { inUse[0] = '\0'; }
+  void useBuiltIn(tome::PictureKind) override {
+    inUse[0] = '\0';
+    cover = SleepCover::None;
+  }
   void current(tome::PictureKind, char* out, size_t size) override { snprintf(out, size, "%s", inUse); }
+
+  // Sleep covers: three books, one .txt; the current book has a cover
+  // unless `currentHasCover` is false.
+  SleepCover cover = SleepCover::None;
+  char pinned[64] = "";
+  bool currentHasCover = true;
+  int coverLoads = 0;
+  std::vector<std::string> books = {"Dune.epub", "notes.txt", "Shadow Slave Vol3.epub"};
+  SleepCover sleepCover(char* name, size_t size) override {
+    snprintf(name, size, "%s", cover == SleepCover::Pinned ? pinned : "");
+    return cover;
+  }
+  int listBooks() override { return static_cast<int>(books.size()); }
+  const char* bookTitle(int i) override { return books[i].c_str(); }
+  const char* bookName(int i) override { return books[i].c_str(); }
+  bool loadCover(const char* name, uint8_t* bits, tome::Bitmap& out) override {
+    ++coverLoads;
+    if (name == nullptr ? !currentHasCover : strstr(name, ".epub") == nullptr) return false;
+    memset(bits, 0x0F, tome::pictureBytes(tome::PictureKind::Sleep));
+    out = tome::Bitmap{480, 800, bits};
+    return true;
+  }
+  void useCover(const char* name) override {
+    cover = name != nullptr ? SleepCover::Pinned : SleepCover::Current;
+    snprintf(pinned, sizeof(pinned), "%s", name != nullptr ? name : "");
+  }
 };
 
 tome::DirEntry pictureStorage[16];
@@ -708,16 +737,17 @@ void test_picker_preview_and_use() {
   tome::PicturePickerScreen picker(status, tome::PictureKind::Sleep, pics, listing);
   picker.setPreviewBuffer(previewBits);
   picker.onEnter();
-  // Rows: Built-in, cover, moon, photo (not 1-bit), wide (wrong size).
-  TEST_ASSERT_EQUAL(Response::Kind::Nothing, tapPickerRow(picker, 3).kind);
-  TEST_ASSERT_EQUAL(Response::Kind::Nothing, tapPickerRow(picker, 4).kind);
+  // Rows: Built-in, Current book's cover, Pin a book's cover..., then the
+  // pictures: cover, moon, photo (not 1-bit), wide (wrong size).
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing, tapPickerRow(picker, 5).kind);
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing, tapPickerRow(picker, 6).kind);
   TEST_ASSERT_FALSE(picker.previewing());
 
   Canvas canvas = portrait();
   picker.draw(canvas);
   savePreview(canvas, "picker.pbm");
 
-  TEST_ASSERT_EQUAL(Response::Kind::Clean, tapPickerRow(picker, 2).kind);  // moon: preview, full refresh
+  TEST_ASSERT_EQUAL(Response::Kind::Clean, tapPickerRow(picker, 4).kind);  // moon: preview, full refresh
   TEST_ASSERT_TRUE(picker.previewing());
   TEST_ASSERT_FALSE(picker.hasBackButton());  // the picture covers the title
   picker.draw(canvas);
@@ -726,7 +756,7 @@ void test_picker_preview_and_use() {
   TEST_ASSERT_FALSE(picker.previewing());
   TEST_ASSERT_EQUAL(0, pics.uses);
 
-  tapPickerRow(picker, 2);
+  tapPickerRow(picker, 4);
   TEST_ASSERT_EQUAL(Response::Kind::Back, tapRect(picker, tome::PicturePickerScreen::useArea()).kind);
   TEST_ASSERT_EQUAL_STRING("moon.bmp", pics.inUse);
 
@@ -739,6 +769,64 @@ void test_picker_preview_and_use() {
   tapPickerRow(picker, 0);
   tapRect(picker, tome::PicturePickerScreen::useArea());
   TEST_ASSERT_EQUAL_STRING("", pics.inUse);  // built-in again
+}
+
+void test_picker_sleep_covers() {
+  using SleepCover = tome::PictureLibrary::SleepCover;
+  SystemStatus status = monday930pm();
+  FakePictures pics;
+  tome::DirListing listing(pictureStorage, 16);
+  tome::PicturePickerScreen picker(status, tome::PictureKind::Sleep, pics, listing);
+  picker.setPreviewBuffer(previewBits);
+  picker.onEnter();
+
+  // Current book's cover: previewed full screen, Use picks it.
+  TEST_ASSERT_EQUAL(Response::Kind::Clean, tapPickerRow(picker, 1).kind);
+  TEST_ASSERT_TRUE(picker.previewing());
+  TEST_ASSERT_EQUAL(Response::Kind::Back, tapRect(picker, tome::PicturePickerScreen::useArea()).kind);
+  TEST_ASSERT_TRUE(SleepCover::Current == pics.cover);
+
+  // No current cover (a .txt book): says so, nothing changes.
+  pics.currentHasCover = false;
+  picker.onEnter();
+  TEST_ASSERT_EQUAL(Response::Kind::Redraw, tapPickerRow(picker, 1).kind);
+  TEST_ASSERT_FALSE(picker.previewing());
+  TEST_ASSERT_EQUAL_STRING("No cover to use", picker.message());
+
+  // Pin a book's cover...: the books; the .txt can't be picked; Back returns.
+  picker.onEnter();
+  TEST_ASSERT_EQUAL(Response::Kind::Redraw, tapPickerRow(picker, 2).kind);
+  TEST_ASSERT_TRUE(picker.choosingBook());
+  Canvas canvas = portrait();
+  picker.draw(canvas);
+  savePreview(canvas, "picker-books.pbm");
+  const int loads = pics.coverLoads;
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing, tapPickerRow(picker, 1).kind);  // notes.txt: "No cover"
+  TEST_ASSERT_EQUAL(loads, pics.coverLoads);
+  TEST_ASSERT_TRUE(picker.handleBack());
+  TEST_ASSERT_FALSE(picker.choosingBook());
+  TEST_ASSERT_FALSE(picker.handleBack());  // the pictures: Back leaves
+
+  // Pin Shadow Slave: preview, Use.
+  tapPickerRow(picker, 2);
+  TEST_ASSERT_EQUAL(Response::Kind::Clean, tapPickerRow(picker, 2).kind);
+  TEST_ASSERT_TRUE(picker.previewing());
+  TEST_ASSERT_EQUAL(Response::Kind::Back, tapRect(picker, tome::PicturePickerScreen::useArea()).kind);
+  TEST_ASSERT_TRUE(SleepCover::Pinned == pics.cover);
+  TEST_ASSERT_EQUAL_STRING("Shadow Slave Vol3.epub", pics.pinned);
+
+  // Now a "Pinned:" row (in use) sits before "Pin a book's cover...", and the
+  // pictures move down one.
+  picker.onEnter();
+  canvas = portrait();
+  picker.draw(canvas);
+  savePreview(canvas, "picker-pinned.pbm");
+  TEST_ASSERT_EQUAL(Response::Kind::Clean, tapPickerRow(picker, 2).kind);  // the pinned cover's preview
+  picker.handleBack();
+  TEST_ASSERT_EQUAL(Response::Kind::Clean, tapPickerRow(picker, 5).kind);  // moon
+  // A picture (or Tome Default) replaces the cover.
+  tapRect(picker, tome::PicturePickerScreen::useArea());
+  TEST_ASSERT_EQUAL_STRING("moon.bmp", pics.inUse);
 }
 
 void test_picker_use_can_fail() {
@@ -1403,6 +1491,7 @@ int main() {
   RUN_TEST(test_files_draws);
   RUN_TEST(test_settings_picture_rows_open_the_pickers);
   RUN_TEST(test_picker_preview_and_use);
+  RUN_TEST(test_picker_sleep_covers);
   RUN_TEST(test_picker_use_can_fail);
   RUN_TEST(test_picker_without_pictures);
   RUN_TEST(test_library_lists_books_and_opens_the_tapped_one);

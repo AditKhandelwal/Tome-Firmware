@@ -62,25 +62,34 @@ size_t encodeCoverFile(const GrayImage& image, uint8_t* out);  // out: coverFile
 // On success `out` points INTO `data` (no copy). False if damaged.
 bool decodeCoverFile(const uint8_t* data, size_t length, GrayImage& out);
 
-// --- Home's small cover ---
-// The current book's cover, already shrunk and dithered, kept in the reader's
-// flash so Home can draw it without mounting the card (~0.4 s).
-constexpr int kHomeCoverWidth = 76;
+// --- Black-and-white covers kept in flash ---
+// A book's cover, already shrunk and dithered, kept in the reader's flash so
+// Home and the sleep screen can draw it without mounting the card (~0.4 s).
+constexpr size_t coverBitsBytes(int width, int height) { return static_cast<size_t>((width + 7) / 8) * height; }
+constexpr int kHomeCoverWidth = 76;  // Home's Continue reading card
 constexpr int kHomeCoverHeight = 112;
-constexpr size_t kHomeCoverBitsBytes = static_cast<size_t>((kHomeCoverWidth + 7) / 8) * kHomeCoverHeight;
+constexpr size_t kHomeCoverBitsBytes = coverBitsBytes(kHomeCoverWidth, kHomeCoverHeight);
+constexpr int kSleepCoverWidth = 480;  // the whole screen, filled (DESIGN.md)
+constexpr int kSleepCoverHeight = 800;
 
 // Dithers `image` into packed bits (a Bitmap's rows of (w + 7) / 8 bytes,
 // 1 = black). `bits` needs that many bytes per row, for every row.
 void ditherToBits(const GrayImage& image, uint8_t* bits);
 
-// Its flash file: "THC1", the book's file name (length u8, then the bytes),
+// The flash file: "THC1", the book's file name (length u8, then the bytes),
 // width u16, height u16, the bits, then a CRC-32 of everything before it.
-// The name says which book it belongs to: Home only draws it for that one.
-constexpr size_t kHomeCoverNameMax = 127;
-constexpr size_t kHomeCoverFileMax = 4 + 1 + kHomeCoverNameMax + 4 + kHomeCoverBitsBytes + 4;
-size_t encodeHomeCover(const char* bookName, const Bitmap& cover, uint8_t* out);  // out: kHomeCoverFileMax
+// The name says which book it belongs to: it's only drawn for that one.
+constexpr size_t kCoverNameMax = 127;
+constexpr size_t coverBitsFileMax(int width, int height) {
+  return 4 + 1 + kCoverNameMax + 4 + coverBitsBytes(width, height) + 4;
+}
+constexpr size_t kHomeCoverFileMax = coverBitsFileMax(kHomeCoverWidth, kHomeCoverHeight);
+constexpr size_t kSleepCoverFileMax = coverBitsFileMax(kSleepCoverWidth, kSleepCoverHeight);
+// out: coverBitsFileMax(cover's size) bytes. Names longer than kCoverNameMax are cut.
+size_t encodeCoverBits(const char* bookName, const Bitmap& cover, uint8_t* out);
 // `nameOut` gets the book's file name; `out.bits` points INTO `data`.
-// False if damaged or not Home's size.
-bool decodeHomeCover(const uint8_t* data, size_t length, char* nameOut, size_t nameSize, Bitmap& out);
+// False if damaged or not width x height.
+bool decodeCoverBits(const uint8_t* data, size_t length, int width, int height, char* nameOut, size_t nameSize,
+                     Bitmap& out);
 
 }  // namespace tome

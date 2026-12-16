@@ -10,6 +10,14 @@
 // list; Use makes it the picture and goes back to Settings. The preview is
 // drawn with a full refresh so a dense picture leaves no ghosts.
 //
+// The sleep picker also offers book covers (DESIGN.md "Sleep cover"):
+//   Tome Default
+//   Current book's cover        follows the book read last
+//   Pinned: <book>              only while one is pinned
+//   Pin a book's cover...       -> the books (Back: the pictures again)
+//   <pictures>
+// Covers preview full screen like pictures (made on the spot, ~1-1.5 s).
+//
 // One class serves both pictures (two screens in the list, one per kind).
 // They share the listing and the preview buffer: only one is ever shown.
 //
@@ -43,19 +51,27 @@ class PicturePickerScreen : public Screen {
   bool hasBackButton() const override { return !previewing_; }
   void draw(Canvas& canvas) override;
 
-  static ListLayout layout(int count);  // rows: Tome Default + one per picture
+  static ListLayout layout(int count);  // rows: Tome Default (+ cover rows) + one per picture
   static Rect cancelArea();
   static Rect useArea();
 
   // For tests.
   bool previewing() const { return previewing_; }
+  bool choosingBook() const { return booksMode_; }
   int page() const { return page_; }
   const char* message() const { return message_; }
 
  private:
   void load();
-  // Row i of the list: -1 = Tome Default (built-in), else the listing index.
-  static int entryOfRow(int row) { return row - 1; }
+  // What a row of the pictures list is.
+  enum class RowKind : uint8_t { Default, CurrentCover, PinnedCover, PinBook, Picture };
+  int extraRows() const;  // rows before the pictures
+  RowKind kindOfRow(int row) const;
+  int entryOfRow(int row) const { return row - extraRows(); }  // listing index of a Picture row
+  int rowCount() const { return booksMode_ ? bookCount_ : listing_.count() + extraRows(); }
+  Response startPreview(int row);
+  void drawPictures(Canvas& canvas);
+  void drawBooks(Canvas& canvas);
 
   const SystemStatus& status_;
   PictureKind kind_;
@@ -70,8 +86,16 @@ class PicturePickerScreen : public Screen {
   static constexpr int kMaxRows = 8;
   const char* problems_[kMaxRows] = {};
 
+  // Sleep covers.
+  PictureLibrary::SleepCover cover_ = PictureLibrary::SleepCover::None;
+  char pinned_[DirEntry::kNameMax] = "";  // the pinned book's file name
+  bool booksMode_ = false;                // choosing a book to pin
+  int bookCount_ = 0;
+
   bool previewing_ = false;
-  int previewRow_ = 0;  // which row is being previewed
+  RowKind previewKind_ = RowKind::Default;  // what is being previewed
+  int previewEntry_ = 0;                    // a Picture's listing index
+  char previewBook_[DirEntry::kNameMax] = "";  // a book's file name ("" = the current book)
   Bitmap preview_{};
   const char* message_ = nullptr;  // why the last Use failed, shown under the title
 

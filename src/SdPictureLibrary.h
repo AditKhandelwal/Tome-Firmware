@@ -7,8 +7,11 @@
 
 #pragma once
 
+#include "CoverMaker.h"
+#include "EpubBook.h"
 #include "PictureLibrary.h"
 #include "PictureStore.h"
+#include "SdBookshelf.h"
 #include "SdFileSource.h"
 
 namespace tome {
@@ -27,6 +30,25 @@ class SdPictureLibrary : public PictureLibrary {
   void useBuiltIn(PictureKind kind) override;
   void current(PictureKind kind, char* out, size_t size) override { store_.current(kind, out, size); }
 
+  // Sleep covers: the books come from `shelf`, covers are made by `maker`
+  // with its own EPUB `book`.
+  void setBooks(SdBookshelf* shelf, CoverMaker* maker, EpubBook* book) {
+    shelf_ = shelf;
+    maker_ = maker;
+    book_ = book;
+  }
+  SleepCover sleepCover(char* pinnedName, size_t size) override { return store_.sleepCover(pinnedName, size); }
+  int listBooks() override;
+  const char* bookTitle(int i) override;
+  const char* bookName(int i) override;
+  bool loadCover(const char* bookName, uint8_t* bits, Bitmap& out) override;
+  void useCover(const char* bookName) override;
+
+  // For the sleep screen: what it should show, into `bits` (pictureBytes(Sleep)).
+  // False: the sleep picture. A pinned book that's gone falls back to the
+  // current book's cover.
+  bool sleepScreen(uint8_t* bits, Bitmap& out);
+
  private:
   // "/tome/images/<home|sleep>/<name>"
   static void pathOf(PictureKind kind, const char* name, char* out, size_t size);
@@ -36,6 +58,10 @@ class SdPictureLibrary : public PictureLibrary {
   Bitmap homeBuiltIn_;
   Bitmap sleepBuiltIn_;
   void (*changed_)(PictureKind);
+  SdBookshelf* shelf_ = nullptr;
+  CoverMaker* maker_ = nullptr;
+  EpubBook* book_ = nullptr;
+  uint8_t* coverFile_ = nullptr;  // the flash file (kSleepCoverFileMax, PSRAM, made on first use)
 };
 
 }  // namespace tome

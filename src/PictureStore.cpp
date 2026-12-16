@@ -126,6 +126,7 @@ const char* PictureStore::use(PictureKind kind, const char* sdPath, SdFileSource
     name.print(baseName(sdPath));
     name.close();
   }
+  if (kind == PictureKind::Sleep) setSleepCover(PictureLibrary::SleepCover::None, "");  // a picture, not a cover
   Serial.printf("PICTURES %s <- %s in %lu ms\n", pictureName(kind), sdPath,
                 static_cast<unsigned long>(millis() - start));
   return nullptr;
@@ -138,6 +139,7 @@ void PictureStore::useBuiltIn(PictureKind kind) {
   LittleFS.remove(path);
   flashPath(kind, "name", path, sizeof(path));
   LittleFS.remove(path);
+  if (kind == PictureKind::Sleep) setSleepCover(PictureLibrary::SleepCover::None, "");
   Serial.printf("PICTURES %s <- built-in\n", pictureName(kind));
 }
 
@@ -180,38 +182,81 @@ const char* PictureStore::problemOnCard(PictureKind kind, const char* sdPath) {
 }
 
 namespace {
-constexpr char kBookCoverPath[] = "/bookcover.bin";
-constexpr char kBookCoverTmp[] = "/bookcover.tmp";
-}  // namespace
+constexpr char kSleepChoicePath[] = "/sleep.cover";
+constexpr char kSleepChoiceTmp[] = "/sleep.cotmp";
 
-bool PictureStore::saveBookCover(const uint8_t* data, size_t length) {
-  if (!mounted_) return false;
-  File out = LittleFS.open(kBookCoverTmp, "w");
+const char* coverPath(PictureStore::CoverSlot slot) {
+  return slot == PictureStore::CoverSlot::Home ? "/bookcover.bin" : "/sleepcover.bin";
+}
+const char* coverTmp(PictureStore::CoverSlot slot) {
+  return slot == PictureStore::CoverSlot::Home ? "/bookcover.tmp" : "/sleepcover.tmp";
+}
+
+// Writes `path` through `tmp`, then renames it over the old one.
+bool writeFlashSafely(const char* path, const char* tmp, const uint8_t* data, size_t length) {
+  File out = LittleFS.open(tmp, "w");
   if (!out) return false;
   const bool written = out.write(data, length) == length;
   out.close();
   if (!written) {
-    LittleFS.remove(kBookCoverTmp);
+    LittleFS.remove(tmp);
     return false;
   }
-  if (!LittleFS.rename(kBookCoverTmp, kBookCoverPath)) {  // see use(): rename may not replace
-    LittleFS.remove(kBookCoverPath);
-    if (!LittleFS.rename(kBookCoverTmp, kBookCoverPath)) return false;
+  if (!LittleFS.rename(tmp, path)) {  // see use(): rename may not replace
+    LittleFS.remove(path);
+    if (!LittleFS.rename(tmp, path)) return false;
   }
   return true;
 }
+}  // namespace
 
-size_t PictureStore::loadBookCover(uint8_t* out, size_t room) {
-  if (!mounted_ || !LittleFS.exists(kBookCoverPath)) return 0;
-  File f = LittleFS.open(kBookCoverPath, "r");
+bool PictureStore::saveBookCover(CoverSlot slot, const uint8_t* data, size_t length) {
+  return mounted_ && writeFlashSafely(coverPath(slot), coverTmp(slot), data, length);
+}
+
+size_t PictureStore::loadBookCover(CoverSlot slot, uint8_t* out, size_t room) {
+  if (!mounted_ || !LittleFS.exists(coverPath(slot))) return 0;
+  File f = LittleFS.open(coverPath(slot), "r");
   if (!f) return 0;
   const size_t n = f.read(out, room);
   f.close();
   return n;
 }
 
-void PictureStore::removeBookCover() {
-  if (mounted_ && LittleFS.exists(kBookCoverPath)) LittleFS.remove(kBookCoverPath);
+void PictureStore::removeBookCover(CoverSlot slot) {
+  if (mounted_ && LittleFS.exists(coverPath(slot))) LittleFS.remove(coverPath(slot));
+}
+
+PictureLibrary::SleepCover PictureStore::sleepCover(char* pinnedName, size_t size) {
+  if (size > 0) pinnedName[0] = '\0';
+  if (!mounted_ || !LittleFS.exists(kSleepChoicePath)) return PictureLibrary::SleepCover::None;
+  File f = LittleFS.open(kSleepChoicePath, "r");
+  if (!f) return PictureLibrary::SleepCover::None;
+  char text[8 + DirEntry::kNameMax] = "";
+  const size_t n = f.read(reinterpret_cast<uint8_t*>(text), sizeof(text) - 1);
+  f.close();
+  text[n] = '\0';
+  if (strcmp(text, "current") == 0) return PictureLibrary::SleepCover::Current;
+  if (strncmp(text, "pin\n", 4) == 0 && text[4] != '\0') {
+    snprintf(pinnedName, size, "%s", text + 4);
+    return PictureLibrary::SleepCover::Pinned;
+  }
+  return PictureLibrary::SleepCover::None;
+}
+
+void PictureStore::setSleepCover(PictureLibrary::SleepCover choice, const char* pinnedName) {
+  if (!mounted_) return;
+  if (choice == PictureLibrary::SleepCover::None) {
+    if (LittleFS.exists(kSleepChoicePath)) LittleFS.remove(kSleepChoicePath);
+    return;
+  }
+  char text[8 + DirEntry::kNameMax];
+  const int n = choice == PictureLibrary::SleepCover::Current ? snprintf(text, sizeof(text), "current")
+                                                              : snprintf(text, sizeof(text), "pin\n%s", pinnedName);
+  writeFlashSafely(kSleepChoicePath, kSleepChoiceTmp, reinterpret_cast<const uint8_t*>(text),
+                   static_cast<size_t>(n < static_cast<int>(sizeof(text)) ? n : sizeof(text) - 1));
+  Serial.printf("PICTURES sleep <- %s cover%s%s\n", choice == PictureLibrary::SleepCover::Current ? "current" : "pinned",
+                choice == PictureLibrary::SleepCover::Pinned ? " " : "", choice == PictureLibrary::SleepCover::Pinned ? pinnedName : "");
 }
 
 bool PictureStore::loadFromCard(PictureKind kind, const char* sdPath, uint8_t* bits, Bitmap& out) {

@@ -16,6 +16,7 @@
 
 #include "Bitmap.h"
 #include "PictureKind.h"
+#include "PictureLibrary.h"
 #include "SdFileSource.h"
 
 namespace tome {
@@ -46,12 +47,20 @@ class PictureStore {
   static const char* problemOnCard(PictureKind kind, const char* sdPath);
   static bool loadFromCard(PictureKind kind, const char* sdPath, uint8_t* bits, Bitmap& out);
 
-  // Home's small cover of the current book (/bookcover.bin, a CoverImage.h
-  // "THC1" file, ~1.2 KB). Saved tmp-then-rename; load returns the bytes
+  // Book covers in flash, one per slot (CoverImage.h "THC1" files): Home's
+  // small one (/bookcover.bin, ~1.2 KB) and the sleep screen's
+  // (/sleepcover.bin, ~48 KB). Saved tmp-then-rename; load returns the bytes
   // read (0 = none).
-  bool saveBookCover(const uint8_t* data, size_t length);
-  size_t loadBookCover(uint8_t* out, size_t room);
-  void removeBookCover();
+  enum class CoverSlot : uint8_t { Home, Sleep };
+  bool saveBookCover(CoverSlot slot, const uint8_t* data, size_t length);
+  size_t loadBookCover(CoverSlot slot, uint8_t* out, size_t room);
+  void removeBookCover(CoverSlot slot);
+
+  // Whether sleep shows a book's cover (/sleep.cover: "current", or "pin"
+  // then the book's file name; no file = the sleep picture). use() and
+  // useBuiltIn() for the sleep picture clear it.
+  PictureLibrary::SleepCover sleepCover(char* pinnedName, size_t size);
+  void setSleepCover(PictureLibrary::SleepCover choice, const char* pinnedName);
 
  private:
   bool mounted_ = false;

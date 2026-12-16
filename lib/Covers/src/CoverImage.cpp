@@ -75,6 +75,35 @@ void fillCrop(const GrayImage& src, GrayImage& dst) {
   const int64_t cropH = widthLimits ? static_cast<int64_t>(src.width) * dst.height / dst.width : src.height;
   const int64_t left = (src.width - cropW) / 2;
   const int64_t top = (src.height - cropH) / 2;
+  if (cropW < dst.width || cropH < dst.height) {
+    // Enlarging (a small cover on the whole screen): blend the 4 nearest
+    // source pixels (bilinear), so it looks soft rather than blocky. Fixed
+    // point: positions in 1/256ths of a source pixel.
+    for (int y = 0; y < dst.height; ++y) {
+      // The middle of dst row y, in source rows, minus half a pixel.
+      int64_t sy = top * 256 + (cropH * 256 * (2 * y + 1)) / (2 * dst.height) - 128;
+      if (sy < 0) sy = 0;
+      int y0 = static_cast<int>(sy >> 8);
+      if (y0 > src.height - 1) y0 = src.height - 1;
+      const int y1 = y0 + 1 < src.height ? y0 + 1 : y0;
+      const int fy = static_cast<int>(sy & 255);
+      const uint8_t* row0 = src.pixels + static_cast<size_t>(y0) * src.width;
+      const uint8_t* row1 = src.pixels + static_cast<size_t>(y1) * src.width;
+      for (int x = 0; x < dst.width; ++x) {
+        int64_t sx = left * 256 + (cropW * 256 * (2 * x + 1)) / (2 * dst.width) - 128;
+        if (sx < 0) sx = 0;
+        int x0 = static_cast<int>(sx >> 8);
+        if (x0 > src.width - 1) x0 = src.width - 1;
+        const int x1 = x0 + 1 < src.width ? x0 + 1 : x0;
+        const int fx = static_cast<int>(sx & 255);
+        const int topMix = row0[x0] * (256 - fx) + row0[x1] * fx;
+        const int bottomMix = row1[x0] * (256 - fx) + row1[x1] * fx;
+        dst.pixels[static_cast<size_t>(y) * dst.width + x] =
+            static_cast<uint8_t>((topMix * (256 - fy) + bottomMix * fy + 32768) >> 16);
+      }
+    }
+    return;
+  }
   for (int y = 0; y < dst.height; ++y) {
     // The source rows this row covers: [y0, y1), at least one.
     const int y0 = static_cast<int>(top + cropH * y / dst.height);
@@ -226,9 +255,9 @@ uint32_t readLe32(const uint8_t* p) {
 }
 }  // namespace
 
-size_t encodeHomeCover(const char* bookName, const Bitmap& cover, uint8_t* out) {
+size_t encodeCoverBits(const char* bookName, const Bitmap& cover, uint8_t* out) {
   size_t nameLength = strlen(bookName);
-  if (nameLength > kHomeCoverNameMax) nameLength = kHomeCoverNameMax;
+  if (nameLength > kCoverNameMax) nameLength = kCoverNameMax;
   size_t at = 0;
   memcpy(out, kHomeMagic, 4);
   at += 4;
@@ -247,16 +276,17 @@ size_t encodeHomeCover(const char* bookName, const Bitmap& cover, uint8_t* out) 
   return at;
 }
 
-bool decodeHomeCover(const uint8_t* data, size_t length, char* nameOut, size_t nameSize, Bitmap& out) {
+bool decodeCoverBits(const uint8_t* data, size_t length, int expectWidth, int expectHeight, char* nameOut,
+                     size_t nameSize, Bitmap& out) {
   if (length < 4 + 1 + 4 + 4 || memcmp(data, kHomeMagic, 4) != 0) return false;
   const size_t nameLength = data[4];
   const size_t sizeAt = 5 + nameLength;
-  if (nameLength > kHomeCoverNameMax || nameLength + 1 > nameSize || length < sizeAt + 4 + 4) return false;
+  if (nameLength > kCoverNameMax || nameLength + 1 > nameSize || length < sizeAt + 4 + 4) return false;
   const int width = data[sizeAt] | data[sizeAt + 1] << 8;
   const int height = data[sizeAt + 2] | data[sizeAt + 3] << 8;
-  if (width != kHomeCoverWidth || height != kHomeCoverHeight) return false;
+  if (width != expectWidth || height != expectHeight) return false;
   const size_t bitsAt = sizeAt + 4;
-  if (length != bitsAt + kHomeCoverBitsBytes + 4) return false;
+  if (length != bitsAt + coverBitsBytes(width, height) + 4) return false;
   if (readLe32(data + length - 4) != crc32(data, length - 4)) return false;
   memcpy(nameOut, data + 5, nameLength);
   nameOut[nameLength] = '\0';

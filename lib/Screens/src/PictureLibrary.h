@@ -42,6 +42,41 @@ class PictureLibrary {
 
   // The file name of the picture in use, "" for the built-in one.
   virtual void current(PictureKind kind, char* out, size_t size) = 0;
+
+  // --- Sleep: a book's cover instead of a picture (DESIGN.md "Sleep cover") ---
+  // Picking a picture or the built-in one (use / useBuiltIn) ends it.
+  enum class SleepCover : uint8_t {
+    None,     // the sleep picture
+    Current,  // the cover of the book read last (follows it)
+    Pinned,   // one chosen book's cover
+  };
+  // What sleep shows; for Pinned, `pinnedName` gets the book's file name.
+  virtual SleepCover sleepCover(char* pinnedName, size_t size) {
+    if (size > 0) pinnedName[0] = '\0';
+    return SleepCover::None;
+  }
+  // The books that can be pinned, in the Library's order. listBooks()
+  // re-reads them and returns how many (0: none, or no card).
+  virtual int listBooks() { return 0; }
+  virtual const char* bookTitle(int i) {
+    (void)i;
+    return "";
+  }
+  virtual const char* bookName(int i) {  // its file name
+    (void)i;
+    return "";
+  }
+  // The sleep cover of book `bookName` (nullptr = the current book), made if
+  // needed (~1-1.5 s), into `bits` (pictureBytes(Sleep)). False if it has
+  // no cover that can be used.
+  virtual bool loadCover(const char* bookName, uint8_t* bits, Bitmap& out) {
+    (void)bookName;
+    (void)bits;
+    (void)out;
+    return false;
+  }
+  // Sleep shows book `bookName`'s cover (pinned), or nullptr: the current book's.
+  virtual void useCover(const char* bookName) { (void)bookName; }
 };
 
 }  // namespace tome

@@ -579,12 +579,17 @@ void refreshIfNeeded() {
   Serial.flush();
   // Stop the I/O task first: nothing may use I2C or the panel while shutting down.
   vTaskSuspend(ioTaskHandle);
-  sdFiles.unmount();  // the card's bus pins would otherwise feed it power while asleep
 
-  // Sleep screen: just the picture, no text (user's choice, 2026-12-14): the
-  // one chosen (in flash), else the built-in one.
+  // Sleep screen: just a picture, no text (user's choice, 2026-12-14). A book
+  // cover if one was chosen (its flash copy; made from the card first if the
+  // book changed, ~1-1.5 s with the light already off), else the picture
+  // chosen (in flash), else the built-in one.
   tome::Bitmap sleepPicture{};
-  if (!pictures.load(tome::PictureKind::Sleep, sleepBits, sleepPicture)) sleepPicture = TOME_SLEEP_PICTURE;
+  const uint32_t coverStart = millis();
+  const bool cover = pictureLibrary.sleepScreen(sleepBits, sleepPicture);
+  if (cover) Serial.printf("SLEEP cover ready in %lu ms\n", static_cast<unsigned long>(millis() - coverStart));
+  sdFiles.unmount();  // the card's bus pins would otherwise feed it power while asleep
+  if (!cover && !pictures.load(tome::PictureKind::Sleep, sleepBits, sleepPicture)) sleepPicture = TOME_SLEEP_PICTURE;
   tome::Canvas canvas = makeCanvas();
   canvas.clear();
   canvas.drawBitmap(sleepPicture, 0, 0);
@@ -681,6 +686,7 @@ void setup() {
   // The current book (name + title) from NVS: Home's card needs no card read.
   bookshelf.loadCurrent();
   bookshelf.setCovers(&coverMaker, &coverBook, &pictures);
+  pictureLibrary.setBooks(&bookshelf, &coverMaker, &coverBook);  // the sleep picker's book covers
   if (auto* room = static_cast<uint8_t*>(
           heap_caps_malloc(tome::LibraryScreen::kCoverScratchBytes, MALLOC_CAP_SPIRAM))) {
     libraryScreen.setCoverMemory(room);  // none: placeholders only
