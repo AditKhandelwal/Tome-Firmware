@@ -1,0 +1,6 @@
+{
+  "name": "Library",
+  "version": "0.0.0",
+  "description": "Books list, book state and bookmarks (plain C++). RecentBooks uses Files' DirListing.",
+  "dependencies": [{ "name": "Files" }]
+}

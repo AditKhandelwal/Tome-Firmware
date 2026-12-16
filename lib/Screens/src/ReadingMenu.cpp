@@ -184,6 +184,7 @@ ReadingMenu::Tap ReadingMenu::tap(int x, int y, bool hasChapter, Panel panel, bo
     if (y < kBottomPanelTop) return {Action::Close};
     if (buttonArea(0).contains(x, y)) return {Action::OpenContents};
     if (buttonArea(1).contains(x, y)) return {Action::OpenLayout};
+    if (buttonArea(2).contains(x, y)) return {Action::OpenBookmarks};
     return {};  // the other options come in later pieces
   }
   if (y < kTextPanelTop) return {Action::Close};

@@ -40,6 +40,7 @@ class ReadingMenu {
     Back,        // "< Library"
     OpenContents,  // the Contents option
     OpenLayout,    // the Layout option: opens its Font tab
+    OpenBookmarks,  // the Bookmarks option
     Done,        // "Done": back to the options
     ShowFont,    // the tabs
     ShowLayout,

@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "BookState.h"
+#include "Bookmarks.h"
 #include "Crc32.h"
 #include "RecentBooks.h"
 
@@ -98,6 +99,47 @@ void test_stored_percent_wins_and_round_trips() {
   TEST_ASSERT_TRUE(decodeBookState(bytes, encodeBookState(s, bytes), back));
   TEST_ASSERT_EQUAL(42, back.storedPercent);
   TEST_ASSERT_EQUAL(42, back.percent());
+}
+
+void test_bookmarks_order_pages_and_file() {
+  static Bookmarks marks;  // static: ~13 KB
+  marks.clear();
+  Bookmark a;
+  a.chapter = 2;
+  a.position = 500;
+  strcpy(a.chapterName, "Chapter 3");
+  strcpy(a.snippet, "It was a dark night");
+  Bookmark b = a;
+  b.chapter = 1;
+  b.position = 9000;
+  Bookmark c = a;
+  c.position = 100;
+  TEST_ASSERT_TRUE(marks.add(a));
+  TEST_ASSERT_TRUE(marks.add(b));
+  TEST_ASSERT_TRUE(marks.add(c));
+  TEST_ASSERT_FALSE(marks.add(a));  // already marked
+  TEST_ASSERT_EQUAL(3, marks.count());
+  TEST_ASSERT_EQUAL(1, marks.at(0).chapter);  // in reading order
+  TEST_ASSERT_EQUAL(100, marks.at(1).position);
+  // A page holding bytes [0, 600) of chapter 2: both of its marks are on it.
+  TEST_ASSERT_TRUE(marks.anyIn(2, 0, 600));
+  TEST_ASSERT_FALSE(marks.anyIn(2, 600, 900));
+  TEST_ASSERT_FALSE(marks.anyIn(1, 0, 600));  // same bytes, other chapter
+
+  static uint8_t bytes[kBookmarksMaxBytes];
+  const size_t n = encodeBookmarks(marks, bytes);
+  static Bookmarks back;
+  TEST_ASSERT_TRUE(decodeBookmarks(bytes, n, back));
+  TEST_ASSERT_EQUAL(3, back.count());
+  TEST_ASSERT_EQUAL_STRING("It was a dark night", back.at(2).snippet);
+  bytes[10] ^= 1;  // damaged: nothing, not something wrong
+  TEST_ASSERT_FALSE(decodeBookmarks(bytes, n, back));
+  TEST_ASSERT_FALSE(decodeBookmarks(bytes, n - 1, back));
+
+  TEST_ASSERT_EQUAL(2, marks.removeIn(2, 0, 600));
+  TEST_ASSERT_EQUAL(1, marks.count());
+  marks.removeAt(0);
+  TEST_ASSERT_EQUAL(0, marks.count());
 }
 
 void test_percent() {
@@ -215,6 +257,7 @@ int main() {
   RUN_TEST(test_damaged_book_state_is_rejected);
   RUN_TEST(test_long_title_cut_on_a_character_boundary);
   RUN_TEST(test_percent);
+  RUN_TEST(test_bookmarks_order_pages_and_file);
   RUN_TEST(test_stored_percent_wins_and_round_trips);
   RUN_TEST(test_book_state_chapter_and_old_files);
   RUN_TEST(test_recent_books_newest_first_and_capped);

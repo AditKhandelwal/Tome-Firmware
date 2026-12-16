@@ -20,6 +20,7 @@
 #include "GlyphCache.h"
 #include "ReadingScreen.h"
 #include "RecentBooks.h"
+#include "Bookmarks.h"
 #include "EpubBook.h"
 #include "SdByteReader.h"
 #include "SdFileSource.h"
@@ -53,9 +54,17 @@ class SdBookshelf : public Bookshelf {
   // After a page turn: save the reader's position if it moved.
   void savePosition(uint32_t position, int chapter, int bookPercent);
 
+  // The open book's bookmarks (PSRAM, made on the first call; nullptr if
+  // there's no room). Change them, then saveMarks().
+  Bookmarks* marks();
+  bool saveMarks();
+
   // The reader now shows something else (a test command): stop saving
   // positions into the current book until one is opened again.
-  void detach() { bookOpen_ = false; }
+  void detach() {
+    bookOpen_ = false;
+    if (marks_ != nullptr) marks_->clear();  // not the test text's marks
+  }
 
  private:
   bool openByName(const char* name);
@@ -92,6 +101,9 @@ class SdBookshelf : public Bookshelf {
   BookState state_;
   bool bookOpen_ = false;
   EpubBook epub_;
+  Bookmarks* marks_ = nullptr;      // ~14 KB, PSRAM
+  uint8_t* marksBytes_ = nullptr;   // the file, read or written (kBookmarksMaxBytes, PSRAM)
+  void loadMarks();
   static constexpr int kTitleCacheRows = 1000;
   static constexpr size_t kTitleRoom = BookState::kTitleMax + 1;
   char* titles_ = nullptr;  // EPUB titles per Library row (PSRAM, made on first use)

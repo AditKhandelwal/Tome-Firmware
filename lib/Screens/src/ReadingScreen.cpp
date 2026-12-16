@@ -4,6 +4,8 @@
 
 #include <cstdio>
 
+#include "BookState.h"  // copyTitle
+#include "CalendarTime.h"
 #include "ScreenIds.h"
 #include "Widgets.h"
 #include "fonts/NotoSans22Bold.h"
@@ -162,14 +164,85 @@ bool ReadingScreen::goToContents(int i) {
     return false;
   }
   const int32_t offset = chapters_->anchorOffset(e.fragment);
-  book_ = text;
-  chapter_ = e.chapter;
-  startAt_ = offset > 0 && static_cast<uint32_t>(offset) < text->size() ? static_cast<uint32_t>(offset) : 0;
+  return jumpTo(e.chapter, offset > 0 ? static_cast<uint32_t>(offset) : 0);
+}
+
+// Shows `position` in `chapter` (a .txt: chapter 0) when the screen shows
+// again. A place past the end opens at the start.
+bool ReadingScreen::jumpTo(int chapter, uint32_t position) {
+  if (book_ == nullptr) return false;
+  if (chapters_ != nullptr) {
+    if (chapter < 0 || chapter >= chapters_->chapterCount()) return false;
+    ByteReader* text = chapters_->loadChapter(chapter);
+    if (text == nullptr) {
+      readFailed_ = true;
+      return false;
+    }
+    book_ = text;
+    chapter_ = chapter;
+  } else if (chapter != 0) {
+    return false;
+  }
+  startAt_ = position < book_->size() ? position : 0;
   anchored_ = false;  // a jump is like a page turn: the page shown is the place
   laidOut_ = false;   // laid out when the reading screen shows again
+  readFailed_ = false;
   turnsSinceFull_ = 0;
   menuOpen_ = false;
   return true;
+}
+
+bool ReadingScreen::pageMarked() const {
+  if (marks_ == nullptr || !laidOut_ || readFailed_) return false;
+  const Page& p = pager_.page();
+  return marks_->anyIn(chapter_, p.start, p.next > p.start ? p.next : p.start + 1);
+}
+
+bool ReadingScreen::toggleMark() {
+  if (marks_ == nullptr || !laidOut_ || readFailed_ || book_ == nullptr) return false;
+  const Page& p = pager_.page();
+  if (pageMarked()) {
+    marks_->removeIn(chapter_, p.start, p.next > p.start ? p.next : p.start + 1);
+  } else {
+    Bookmark m;
+    m.chapter = static_cast<uint16_t>(chapter_);
+    m.position = p.start;
+    m.created = status_.timeValid ? static_cast<uint32_t>(toEpochSeconds(status_.now)) : 0;
+    m.percent = static_cast<uint8_t>(bookPercent());
+    copyTitle(chapters_ != nullptr ? chapters_->chapterName(chapter_) : "", m.chapterName, sizeof(m.chapterName));
+    // The page's first words: line breaks and marks become spaces, runs of
+    // spaces one; cut on a character (copyTitle).
+    const TextSpan& text = pager_.text();
+    char words[Bookmark::kTextMax * 2 + 1];
+    size_t n = 0;
+    for (uint32_t at = p.start; at < p.next && at < text.base + text.length && n + 1 < sizeof(words); ++at) {
+      const uint8_t c = text.bytes[at - text.base];
+      const bool space = c < 0x20 || c == ' ';
+      if (space) {
+        if (n > 0 && words[n - 1] != ' ') words[n++] = ' ';
+      } else {
+        words[n++] = static_cast<char>(c);
+      }
+    }
+    while (n > 0 && words[n - 1] == ' ') --n;
+    words[n] = '\0';
+    copyTitle(words, m.snippet, sizeof(m.snippet));
+    if (!marks_->add(m)) return false;  // full (100)
+  }
+  if (saver_ != nullptr) saver_->saveBookmarks();
+  return true;
+}
+
+void ReadingScreen::removeBookmark(int i) {
+  if (marks_ == nullptr || i < 0 || i >= marks_->count()) return;
+  marks_->removeAt(i);
+  if (saver_ != nullptr) saver_->saveBookmarks();
+}
+
+bool ReadingScreen::goToBookmark(int i) {
+  if (marks_ == nullptr || i < 0 || i >= marks_->count()) return false;
+  const Bookmark& m = marks_->at(i);
+  return jumpTo(m.chapter, m.position);
 }
 
 bool ReadingScreen::handleBack() {
@@ -259,6 +332,10 @@ Response ReadingScreen::menuEvent(const InputEvent& event) {
           if (!hasContents()) return Response::nothing();  // greyed out
           menuOpen_ = false;  // the page shows again after the list
           return Response::open(contentsId_);
+        case ReadingMenu::Action::OpenBookmarks:
+          if (marks_ == nullptr) return Response::nothing();
+          menuOpen_ = false;
+          return Response::open(bookmarksId_);
         case ReadingMenu::Action::OpenLayout:
         case ReadingMenu::Action::ShowFont:
           panel_ = ReadingMenu::Panel::Font;
@@ -289,6 +366,9 @@ Response ReadingScreen::onEvent(const InputEvent& event) {
       if (event.button == Button::Left) return turn(false);
       return Response::nothing();
     case EventType::Tap:
+      if (marks_ != nullptr && event.x >= kScreenWidth - kMarkCorner && event.y < kMarkCorner) {
+        return toggleMark() ? Response::redraw() : Response::nothing();  // the ribbon corner
+      }
       switch (zoneAt(event.x, kScreenWidth)) {
         case Zone::Next: return turn(true);
         case Zone::Previous: return turn(false);
@@ -346,6 +426,19 @@ void ReadingScreen::drawFooter(Canvas& canvas) {
   drawTextRight(canvas, NotoSans22Bold, canvas.width() - kMarginX, baseline, text);
 }
 
+// A ribbon in the top margin, right: 22 x 24 px with a notch at the bottom.
+void ReadingScreen::drawRibbon(Canvas& canvas) {
+  constexpr int kW = 22, kH = 24, kNotch = 8;
+  const int x = canvas.width() - kMarginX - kW - 8;
+  canvas.fillRect(x, 0, kW, kH - kNotch);
+  for (int row = 0; row < kNotch; ++row) {  // two tails: a V cut up from the bottom
+    const int cut = (row + 1) * (kW / 2) / kNotch;  // half the V's width on this row
+    const int y = kH - kNotch + row;
+    canvas.fillRect(x, y, kW / 2 - cut, 1);
+    canvas.fillRect(x + kW / 2 + cut, y, kW / 2 - cut, 1);
+  }
+}
+
 int ReadingScreen::bookPercent() const {
   if (book_ == nullptr) return 0;
   const uint32_t size = book_->size();
@@ -370,6 +463,7 @@ void ReadingScreen::draw(Canvas& canvas) {
     drawLine(canvas, page.lines[i], kTextTop + page.lines[i].y + glyphs_->ascender());
   }
   drawFooter(canvas);
+  if (pageMarked()) drawRibbon(canvas);
   if (menuOpen_) menu_.draw(canvas, status_, menuInfo(), panel_);  // over the page
 }
 

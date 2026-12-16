@@ -23,12 +23,20 @@
 #include "ByteReader.h"
 #include "GlyphCache.h"
 #include "BookPager.h"
+#include "Bookmarks.h"
 #include "ChapterSource.h"
 #include "ReadingMenu.h"
 #include "Screen.h"
 #include "SystemStatus.h"
 
 namespace tome {
+
+// Saves the open book's marks after a change (main.cpp: the card).
+class BookmarkSaver {
+ public:
+  virtual ~BookmarkSaver() = default;
+  virtual void saveBookmarks() = 0;
+};
 
 class ReadingScreen : public Screen {
  public:
@@ -86,6 +94,24 @@ class ReadingScreen : public Screen {
   // The Contents screen to open from the menu (set by main.cpp).
   void setContentsScreen(ScreenId id) { contentsId_ = id; }
 
+  // Bookmarks: the open book's list (main.cpp loads it with the book) and
+  // who saves it. A page is marked if a mark's byte is on it; a ribbon then
+  // shows top-right. Tapping that corner adds / removes the mark.
+  static constexpr int kMarkCorner = 80;  // px square, top-right
+  void setBookmarks(Bookmarks* marks, BookmarkSaver* saver) {
+    marks_ = marks;
+    saver_ = saver;
+  }
+  const Bookmarks* bookmarks() const { return marks_; }
+  bool pageMarked() const;
+  // Marks the page shown (or unmarks it: every mark on it). False if it can't.
+  bool toggleMark();
+  // Deletes mark i and saves.
+  void removeBookmark(int i);
+  // Jumps to mark i, like a Contents entry.
+  bool goToBookmark(int i);
+  void setBookmarksScreen(ScreenId id) { bookmarksId_ = id; }
+
   // The reading menu (middle tap). While it's open the screen counts as a
   // menu, so the Back gestures (edge swipe, Left button) close it.
   bool menuOpen() const { return menuOpen_; }
@@ -123,6 +149,8 @@ class ReadingScreen : public Screen {
   void openPager();
   void drawLine(Canvas& canvas, const LineSpan& line, int baseline);
   void drawFooter(Canvas& canvas);
+  void drawRibbon(Canvas& canvas);
+  bool jumpTo(int chapter, uint32_t position);
 
   const SystemStatus& status_;
   GlyphCache* glyphs_ = nullptr;
@@ -139,6 +167,9 @@ class ReadingScreen : public Screen {
   bool readFailed_ = false;
   int turnsSinceFull_ = 0;
   ScreenId contentsId_ = 0;
+  ScreenId bookmarksId_ = 0;
+  Bookmarks* marks_ = nullptr;
+  BookmarkSaver* saver_ = nullptr;
   ReadingMenu menu_;
   bool menuOpen_ = false;
   ReadingMenu::Panel panel_ = ReadingMenu::Panel::Main;

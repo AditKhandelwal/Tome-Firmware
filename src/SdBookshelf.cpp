@@ -5,6 +5,8 @@
 #include <SDCardManager.h>
 #include <esp_heap_caps.h>
 
+#include <new>  // placement new
+
 #include <cstdio>
 #include <cstring>
 
@@ -210,6 +212,7 @@ bool SdBookshelf::openByName(const char* name) {
     reader_.openBook(&book_, currentTitle_, state_.position);
   }
   bookOpen_ = true;
+  loadMarks();
   Serial.printf("BOOK open %s (id %s, %lu bytes) at byte %lu in %lu ms\n", path, currentId_,
                 static_cast<unsigned long>(state_.bookSize), static_cast<unsigned long>(state_.position),
                 static_cast<unsigned long>(millis() - start));
@@ -277,6 +280,49 @@ bool SdBookshelf::writeState(const char* id, const BookState& state) {
   snprintf(path, sizeof(path), "%s/%s.book", kStateFolder, id);
   uint8_t bytes[kBookStateMaxBytes];
   return writeSafely(path, bytes, encodeBookState(state, bytes));
+}
+
+// The open book's bookmarks (/tome/.state/<id>.marks), read when it opens.
+// No file or a damaged one: no marks.
+Bookmarks* SdBookshelf::marks() {
+  if (marks_ == nullptr) {
+    void* room = heap_caps_malloc(sizeof(Bookmarks), MALLOC_CAP_SPIRAM);
+    marksBytes_ = static_cast<uint8_t*>(heap_caps_malloc(kBookmarksMaxBytes, MALLOC_CAP_SPIRAM));
+    if (room == nullptr || marksBytes_ == nullptr) {
+      heap_caps_free(room);
+      heap_caps_free(marksBytes_);
+      marksBytes_ = nullptr;
+      return nullptr;
+    }
+    marks_ = new (room) Bookmarks();  // build it in that memory ("placement new")
+  }
+  return marks_;
+}
+
+void SdBookshelf::loadMarks() {
+  if (marks() == nullptr) return;
+  marks_->clear();
+  char path[64];
+  snprintf(path, sizeof(path), "%s/%s.marks", kStateFolder, currentId_);
+  SDCardManager& sd = SDCardManager::getInstance();
+  sd.recoverWrittenFile(path);
+  FsFile f = sd.open(path);
+  if (!f) return;
+  const int n = f.read(marksBytes_, kBookmarksMaxBytes);
+  f.close();
+  if (n <= 0 || !decodeBookmarks(marksBytes_, static_cast<size_t>(n), *marks_)) marks_->clear();
+}
+
+// After every add / remove: the whole small file, tmp-then-replace.
+bool SdBookshelf::saveMarks() {
+  if (!bookOpen_ || marks_ == nullptr) return false;
+  char path[64];
+  snprintf(path, sizeof(path), "%s/%s.marks", kStateFolder, currentId_);
+  const uint32_t start = millis();
+  const bool ok = writeSafely(path, marksBytes_, encodeBookmarks(*marks_, marksBytes_));
+  Serial.printf("MARKS saved %d %s in %lu ms\n", marks_->count(), ok ? "ok" : "FAILED",
+                static_cast<unsigned long>(millis() - start));
+  return ok;
 }
 
 void SdBookshelf::loadRecent() {

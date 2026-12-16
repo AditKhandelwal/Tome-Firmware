@@ -51,6 +51,7 @@
 #include "FontTest.h"
 #include "FtGlyphSource.h"
 #include "GlyphCache.h"
+#include "BookmarksScreen.h"
 #include "ContentsScreen.h"
 #include "LibraryScreen.h"
 #include "SdBookshelf.h"
@@ -437,6 +438,14 @@ tome::GlyphCache* loadReaderFont();
 tome::SdBookshelf bookshelf(status, sdFiles, fileListing, bookFile, readingScreen, loadReaderFont);
 tome::LibraryScreen libraryScreen(status, bookshelf, tome::screens::kReading);
 tome::ContentsScreen contentsScreen(status, readingScreen);
+tome::BookmarksScreen bookmarksScreen(status, readingScreen);
+
+// The reading screen changed the open book's marks: save them to the card.
+class MarksSaver : public tome::BookmarkSaver {
+ public:
+  void saveBookmarks() override { bookshelf.saveMarks(); }
+};
+MarksSaver marksSaver;
 
 // Uses the shared fileListing: call it before listing anything else.
 tome::GlyphCache* loadReaderFont() {
@@ -463,6 +472,7 @@ tome::GlyphCache* loadReaderFont() {
           titleGlyphs->clear();
           libraryScreen.setTitleGlyphs(titleGlyphs);
           contentsScreen.setGlyphs(titleGlyphs);
+          bookmarksScreen.setGlyphs(titleGlyphs);
           home.setTitleGlyphs(titleGlyphs);
         }
         const size_t internalBefore = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
@@ -519,6 +529,7 @@ tome::QuickSettings quickSettings(status, settings.light);  // the pull-down ove
 tome::Screen* const screenList[tome::screens::kCount] = {
     &home, &filesScreen, &libraryScreen, &kiokuScreen, &settingsScreen, &appsScreen, &dateTimeScreen,
     &aboutScreen, &homePicker, &sleepPicker, &readingScreen, &contentsScreen,
+    &bookmarksScreen,
 };
 tome::Navigator navigator(screenList, tome::screens::kCount, tome::screens::kHome);
 
@@ -652,6 +663,8 @@ void setup() {
     readingScreen.setSectionMemory(room, tome::BookPager::kMemoryBytes);
     readingScreen.setTextSettings(&settings.text, &readerFontLoader);
     readingScreen.setContentsScreen(tome::screens::kContents);
+    readingScreen.setBookmarks(bookshelf.marks(), &marksSaver);  // nullptr (no PSRAM): no bookmarks
+    readingScreen.setBookmarksScreen(tome::screens::kBookmarks);
   } else {
     Serial.println("Reader: no PSRAM for the section");
   }

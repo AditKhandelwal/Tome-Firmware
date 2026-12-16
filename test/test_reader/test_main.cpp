@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "BitmapGlyphSource.h"
+#include "BookmarksScreen.h"
 #include "ContentsScreen.h"
 #include "ReadingScreen.h"
 #include "ScreenIds.h"
@@ -501,6 +502,114 @@ void test_contents_greyed_out_for_txt() {
   savePreview(f.canvas, "reading-menu-txt.pbm");
 }
 
+namespace {
+struct CountingSaver : BookmarkSaver {
+  int saves = 0;
+  void saveBookmarks() override { ++saves; }
+};
+Bookmarks gMarks;  // ~14 KB: not on the stack
+}  // namespace
+
+void test_corner_tap_marks_and_unmarks_the_page() {
+  Fixture f;
+  gMarks.clear();
+  CountingSaver saver;
+  f.screen.setBookmarks(&gMarks, &saver);
+  TEST_ASSERT_FALSE(f.screen.pageMarked());
+  TEST_ASSERT_EQUAL(Response::Kind::Redraw, f.screen.onEvent(InputEvent::tap(460, 20)).kind);
+  TEST_ASSERT_TRUE(f.screen.pageMarked());
+  TEST_ASSERT_EQUAL(1, gMarks.count());
+  TEST_ASSERT_EQUAL(1, saver.saves);
+  TEST_ASSERT_EQUAL(0, gMarks.at(0).position);
+  TEST_ASSERT_EQUAL_STRING_LEN("It is a truth universally", gMarks.at(0).snippet, 25);
+  TEST_ASSERT_LESS_OR_EQUAL(Bookmark::kTextMax, strlen(gMarks.at(0).snippet));
+  TEST_ASSERT_NOT_EQUAL(0u, gMarks.at(0).created);  // the clock is set
+  f.screen.draw(f.canvas);
+  savePreview(f.canvas, "reading-marked.pbm");
+  TEST_ASSERT_TRUE(anyBlack(f.canvas, 400, 0, 456, 24));  // the ribbon
+  TEST_ASSERT_FALSE(f.screen.menuOpen());                 // the corner isn't the menu or a page turn
+  TEST_ASSERT_EQUAL(0, f.screen.position());
+
+  // The next page isn't marked; back on the first it is. Tap again: unmarked.
+  f.screen.onEvent(InputEvent::press(Button::Right));
+  TEST_ASSERT_FALSE(f.screen.pageMarked());
+  f.screen.onEvent(InputEvent::press(Button::Left));
+  TEST_ASSERT_TRUE(f.screen.pageMarked());
+  f.screen.onEvent(InputEvent::tap(460, 20));
+  TEST_ASSERT_FALSE(f.screen.pageMarked());
+  TEST_ASSERT_EQUAL(0, gMarks.count());
+  TEST_ASSERT_EQUAL(2, saver.saves);
+  f.screen.draw(f.canvas);
+  TEST_ASSERT_FALSE(anyBlack(f.canvas, 400, 0, 456, 24));
+}
+
+void test_without_bookmarks_the_corner_turns_the_page() {
+  Fixture f;
+  f.screen.onEvent(InputEvent::tap(460, 20));
+  TEST_ASSERT_GREATER_THAN(0, f.screen.position());
+}
+
+void test_bookmarks_screen_lists_jumps_and_deletes() {
+  Fixture f;
+  gMarks.clear();
+  CountingSaver saver;
+  f.screen.setBookmarks(&gMarks, &saver);
+  f.screen.setBookmarksScreen(tome::screens::kBookmarks);
+  f.screen.toggleMark();  // page 1
+  f.screen.onEvent(InputEvent::press(Button::Right));
+  const uint32_t page2 = f.screen.position();
+  f.screen.toggleMark();  // page 2
+  f.screen.onEvent(InputEvent::press(Button::Right));  // reading page 3
+  TEST_ASSERT_EQUAL(2, gMarks.count());
+
+  // Menu > Bookmarks opens the list.
+  f.screen.onEvent(InputEvent::tap(240, 400));
+  const ReadingMenu::Area b = ReadingMenu::buttonArea(2);
+  const Response open = f.screen.onEvent(InputEvent::tap(b.x + 40, b.y + 40));
+  TEST_ASSERT_EQUAL(Response::Kind::Open, open.kind);
+  TEST_ASSERT_EQUAL(tome::screens::kBookmarks, open.target);
+
+  BookmarksScreen list(f.status, f.screen);
+  list.onEnter();
+  list.draw(f.canvas);
+  savePreview(f.canvas, "bookmarks.pbm");
+  // "Add this page" marks page 3 and stays.
+  const BookmarksScreen::Area add = BookmarksScreen::buttonArea();
+  TEST_ASSERT_EQUAL(Response::Kind::Redraw, list.onEvent(InputEvent::tap(add.x + 20, add.y + 20)).kind);
+  TEST_ASSERT_EQUAL(3, gMarks.count());
+  TEST_ASSERT_TRUE(f.screen.pageMarked());
+  // The X on row 0 deletes page 1's mark.
+  const ListLayout l = BookmarksScreen::layout(3);
+  TEST_ASSERT_EQUAL(Response::Kind::Redraw, list.onEvent(InputEvent::tap(460, l.rowTop(0) + 40)).kind);
+  TEST_ASSERT_EQUAL(2, gMarks.count());
+  TEST_ASSERT_EQUAL(page2, gMarks.at(0).position);
+  TEST_ASSERT_EQUAL(4, saver.saves);
+  // A row jumps there and goes back to the page.
+  TEST_ASSERT_EQUAL(Response::Kind::Back, list.onEvent(InputEvent::tap(200, l.rowTop(0) + 40)).kind);
+  f.screen.onEnter();
+  TEST_ASSERT_EQUAL(page2, f.screen.position());
+  TEST_ASSERT_TRUE(f.screen.pageMarked());
+}
+
+void test_bookmarks_in_chapters() {
+  Fixture f;
+  gMarks.clear();
+  f.screen.setBookmarks(&gMarks, nullptr);
+  ContentsBook book;
+  f.screen.openChapters(&book, "Book", 2, 0);
+  f.screen.onEnter();
+  TEST_ASSERT_TRUE(f.screen.toggleMark());
+  TEST_ASSERT_EQUAL(2, gMarks.at(0).chapter);
+  TEST_ASSERT_EQUAL_STRING("Chapter two starts here.", gMarks.at(0).snippet);
+  f.screen.goToContents(1);
+  f.screen.onEnter();
+  TEST_ASSERT_FALSE(f.screen.pageMarked());  // same byte, another chapter
+  TEST_ASSERT_TRUE(f.screen.goToBookmark(0));
+  f.screen.onEnter();
+  TEST_ASSERT_EQUAL(2, f.screen.chapter());
+  TEST_ASSERT_TRUE(f.screen.pageMarked());
+}
+
 void test_middle_tap_without_a_book_goes_back() {
   Fixture f;
   f.screen.openBook(nullptr, "", 0);
@@ -643,6 +752,10 @@ int main() {
   RUN_TEST(test_contents_jump_and_where_you_are);
   RUN_TEST(test_contents_screen_from_the_menu);
   RUN_TEST(test_contents_greyed_out_for_txt);
+  RUN_TEST(test_corner_tap_marks_and_unmarks_the_page);
+  RUN_TEST(test_without_bookmarks_the_corner_turns_the_page);
+  RUN_TEST(test_bookmarks_screen_lists_jumps_and_deletes);
+  RUN_TEST(test_bookmarks_in_chapters);
   RUN_TEST(test_every_20th_turn_asks_for_a_full_refresh);
   RUN_TEST(test_opening_at_a_saved_position);
   RUN_TEST(test_not_a_menu_and_ignores_clock_ticks);
