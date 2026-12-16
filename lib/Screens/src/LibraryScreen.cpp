@@ -37,6 +37,15 @@ constexpr int kSmallH = 198;
 constexpr int kSmallGap = 18;
 constexpr int kHintBaseline = 776;
 
+// The grid: 3 x 3 covers, 120 x 180, titles under them.
+constexpr int kGridTop = 116;
+constexpr int kGridW = 120;
+constexpr int kGridH = 180;
+constexpr int kGridGapX = (480 - 2 * kMargin - 3 * kGridW) / 2;  // 36
+constexpr int kGridStepY = 224;                                  // cover, title, space
+constexpr int kGridTitleGap = 28;                                // cover bottom -> title baseline
+constexpr int kPageNumberRight = 410;                            // "1 / 2", left of the menu button
+
 // The menu button (3 lines), top right. Does nothing yet (step 4).
 void drawMenuButton(Canvas& canvas) {
   for (int i = 0; i < 3; ++i) canvas.fillRect(430, 74 + i * 10, 26, 4);
@@ -67,6 +76,12 @@ LibraryScreen::Area LibraryScreen::recentArea(int slot) {
   return {kMargin + slot * (kSmallW + kSmallGap), kRecentTop, kSmallW, kSmallH + 36};
 }
 
+LibraryScreen::Area LibraryScreen::gridArea(int slot) {
+  const int column = slot % kGridColumns;
+  const int row = slot / kGridColumns;
+  return {kMargin + column * (kGridW + kGridGapX), kGridTop + row * kGridStepY, kGridW, kGridH + 36};
+}
+
 bool LibraryScreen::hasFeatured() const {
   return shelfStatus_ == Bookshelf::Status::Ok && shelf_.count() > 0 && shelf_.percent(0) >= 0;
 }
@@ -87,7 +102,7 @@ Response LibraryScreen::openBook(int book) {
 }
 
 bool LibraryScreen::handleBack() {
-  if (view_ != View::List) return false;  // Featured: Back leaves the Library
+  if (view_ == View::Featured) return false;  // Featured: Back leaves the Library
   view_ = View::Featured;
   return true;
 }
@@ -166,6 +181,24 @@ void LibraryScreen::drawFeatured(Canvas& canvas) {
   drawTextCentered(canvas, NotoSans24, canvas.width() / 2, kHintBaseline, hint);
 }
 
+void LibraryScreen::drawGrid(Canvas& canvas) {
+  using namespace fonts;
+  pendingCount_ = 0;
+  const int count = shelf_.count();
+  char text[24];
+  snprintf(text, sizeof(text), "%d / %d", page_ + 1, gridPageCount(count));
+  drawTextRight(canvas, NotoSans24, kPageNumberRight, 96, text);
+  if (openFailed_) drawTextCentered(canvas, NotoSans24, canvas.width() / 2, 794, "That book can't be opened");
+  const int first = page_ * kGridPerPage;
+  for (int slot = 0; slot < kGridPerPage && first + slot < count; ++slot) {
+    const int book = first + slot;
+    const Area a = gridArea(slot);
+    drawBookCover(canvas, book, a.x, a.y, kGridW, kGridH);
+    drawPercentTag(canvas, a.x, a.y, kGridW, shelf_.percent(book));
+    drawTitleText(canvas, smallGlyphs_, NotoSans24, a.x, a.y + kGridH + kGridTitleGap, kGridW, shelf_.title(book));
+  }
+}
+
 ListLayout LibraryScreen::layout(int count) {
   ListLayout l;
   l.x = 0;
@@ -193,8 +226,9 @@ Response LibraryScreen::onEvent(const InputEvent& event) {
   if (view_ == View::Featured) {
     if (count == 0) return Response::nothing();
     if (event.type == EventType::Swipe && event.direction == SwipeDirection::Up) {
-      view_ = View::List;
+      view_ = listView_ ? View::List : View::Grid;
       page_ = 0;
+      openFailed_ = false;
       return Response::redraw();
     }
     if (event.type != EventType::Tap) return Response::nothing();
@@ -205,19 +239,28 @@ Response LibraryScreen::onEvent(const InputEvent& event) {
     }
     return Response::nothing();
   }
+  const int pages = view_ == View::Grid ? gridPageCount(count) : l.pageCount();
   if (event.type == EventType::Swipe) {
     if (event.direction == SwipeDirection::Down && page_ == 0) {  // above the first page: Featured
       view_ = View::Featured;
+      openFailed_ = false;
       return Response::redraw();
     }
     int next = page_;
-    if (event.direction == SwipeDirection::Up) next = l.clampPage(page_ + 1);
-    if (event.direction == SwipeDirection::Down) next = l.clampPage(page_ - 1);
+    if (event.direction == SwipeDirection::Up && page_ + 1 < pages) next = page_ + 1;
+    if (event.direction == SwipeDirection::Down && page_ > 0) next = page_ - 1;
     if (next == page_) return Response::nothing();
     page_ = next;
     return Response::redraw();
   }
   if (event.type != EventType::Tap || count == 0) return Response::nothing();
+  if (view_ == View::Grid) {
+    for (int slot = 0; slot < kGridPerPage; ++slot) {
+      const int book = page_ * kGridPerPage + slot;
+      if (book < count && gridArea(slot).contains(event.x, event.y)) return openBook(book);
+    }
+    return Response::nothing();
+  }
   const int index = l.itemAt(page_, event.x, event.y);
   if (index < 0) return Response::nothing();
   return openBook(index);
@@ -232,6 +275,10 @@ void LibraryScreen::draw(Canvas& canvas) {
   const bool listed = shelfStatus_ == Bookshelf::Status::Ok && shelf_.count() > 0;
   if (view_ == View::Featured && listed) {
     drawFeatured(canvas);
+    return;
+  }
+  if (view_ == View::Grid && listed) {
+    drawGrid(canvas);
     return;
   }
   canvas.drawText(NotoSans24, kMargin, kSubtitleBaseline,

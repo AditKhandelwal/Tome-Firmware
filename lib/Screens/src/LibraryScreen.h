@@ -20,10 +20,20 @@
 // - Covers come from the cache (Bookshelf::cover); a book without one gets
 //   Tome's drawn placeholder, and its cover is made afterwards in idle() (one
 //   per call, ~1 s each), then the page is drawn again.
-// - Swipe up: every book (for now the list below; the cover grid is next).
+// - Swipe up: every book, as the cover grid (or the list, if chosen).
 //   Swipe down on its first page, or Back: the Featured page again.
 //
-// The list:
+// The grid (all books):
+//   < Library                   1 / 2  ===
+//   [cover] [cover] [cover]     120 x 180, % tag on each
+//   Title   Title   Title       one line each
+//   [cover] [cover] [cover]
+//   ...                         3 x 3 a page
+//
+// - Same order as the list. Tap a cover (or its title): open that book.
+// - Swipe up / down: next / previous page.
+//
+// The list (View: List, from the menu in step 4):
 //   < Library
 //   Recently opened first
 //   ---------------------------------
@@ -75,9 +85,16 @@ class LibraryScreen : public Screen {
   };
   static Area featuredArea();      // the big cover and its details
   static Area recentArea(int slot);  // a Recent cover and its title (slot 0-2)
+  static Area gridArea(int slot);    // a grid cover and its title (slot 0-8)
+  static constexpr int kGridColumns = 3;
+  static constexpr int kGridRows = 3;
+  static constexpr int kGridPerPage = kGridColumns * kGridRows;
+  static int gridPageCount(int count) { return count <= 0 ? 1 : (count + kGridPerPage - 1) / kGridPerPage; }
 
-  enum class View { Featured, List };
+  enum class View { Featured, Grid, List };
   View view() const { return view_; }
+  // What swipe up shows: the cover grid (default) or the list.
+  void setListView(bool list) { listView_ = list; }
 
   void onEnter() override;  // re-reads the folder
   Response onEvent(const InputEvent& event) override;
@@ -106,6 +123,8 @@ class LibraryScreen : public Screen {
   bool hasFeatured() const;  // the first book has been opened: it's the current one
   int recentBook(int slot) const;  // book index in Recent slot, or -1
   void drawFeatured(Canvas& canvas);
+  void drawGrid(Canvas& canvas);
+  bool listView_ = false;
   void drawBookCover(Canvas& canvas, int book, int x, int y, int w, int h);
   Response openBook(int book);
   View view_ = View::Featured;
@@ -113,7 +132,7 @@ class LibraryScreen : public Screen {
   uint8_t* coverScratch_ = nullptr;
   // Covers still to make (books drawn with a placeholder), and which books
   // have been tried since the Library was opened.
-  static constexpr int kMaxPending = 8;
+  static constexpr int kMaxPending = kGridPerPage;
   int pending_[kMaxPending] = {};
   int pendingCount_ = 0;
   bool madeAny_ = false;

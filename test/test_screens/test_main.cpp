@@ -1107,7 +1107,8 @@ void test_library_lists_books_and_opens_the_tapped_one() {
   LibraryScreen library(status, shelf, screens::kReading);
   library.onEnter();
   TEST_ASSERT_EQUAL(1, shelf.refreshes);
-  // It opens on the Featured page; swipe up for every book.
+  // It opens on the Featured page; swipe up for every book (as a list).
+  library.setListView(true);
   TEST_ASSERT_TRUE(LibraryScreen::View::Featured == library.view());
   TEST_ASSERT_EQUAL(Response::Kind::Redraw, library.onEvent(InputEvent::swipe(SwipeDirection::Up, 240, 600)).kind);
   TEST_ASSERT_TRUE(LibraryScreen::View::List == library.view());
@@ -1177,12 +1178,70 @@ void test_library_featured_page() {
   TEST_ASSERT_EQUAL(Response::Kind::Open, library.onEvent(InputEvent::tap(r2.x + 60, r2.y + 100)).kind);
   TEST_ASSERT_EQUAL(3, shelf.opened);
 
-  // Swipe up: the list; Back (or swipe down on its first page): Featured.
+  // Swipe up: the grid; Back (or swipe down on its first page): Featured.
   library.onEvent(InputEvent::swipe(SwipeDirection::Up, 240, 600));
   TEST_ASSERT_TRUE(library.handleBack());
   TEST_ASSERT_TRUE(LibraryScreen::View::Featured == library.view());
   TEST_ASSERT_FALSE(library.handleBack());  // Featured: Back leaves the Library
   library.onEvent(InputEvent::swipe(SwipeDirection::Up, 240, 600));
+  library.onEvent(InputEvent::swipe(SwipeDirection::Down, 240, 300));
+  TEST_ASSERT_TRUE(LibraryScreen::View::Featured == library.view());
+}
+
+void test_library_grid() {
+  SystemStatus status = monday930pm();
+  FakeShelf shelf = twelveBooks();
+  shelf.withCover = {0, 4};
+  std::vector<uint8_t> scratch(LibraryScreen::kCoverScratchBytes);
+  LibraryScreen library(status, shelf, screens::kReading);
+  library.setCoverMemory(scratch.data());
+  library.onEnter();
+  library.onEvent(InputEvent::swipe(SwipeDirection::Up, 240, 600));
+  TEST_ASSERT_TRUE(LibraryScreen::View::Grid == library.view());
+  TEST_ASSERT_EQUAL(2, LibraryScreen::gridPageCount(12));
+  TEST_ASSERT_EQUAL(1, LibraryScreen::gridPageCount(9));
+  TEST_ASSERT_EQUAL(1, LibraryScreen::gridPageCount(0));
+  Canvas canvas = portrait();
+  library.draw(canvas);
+  savePreview(canvas, "library-grid.pbm");
+
+  // Nine covers, all on the screen, none overlapping, titles inside too.
+  for (int slot = 0; slot < LibraryScreen::kGridPerPage; ++slot) {
+    const LibraryScreen::Area a = LibraryScreen::gridArea(slot);
+    TEST_ASSERT_TRUE(a.x >= 0 && a.x + a.w <= 480 && a.y + a.h <= 800);
+    TEST_ASSERT_TRUE(anyBlack(canvas, Rect{a.x, a.y, a.w, 180}));
+    if (slot % 3 != 2) TEST_ASSERT_TRUE(a.x + a.w < LibraryScreen::gridArea(slot + 1).x);
+    if (slot < 6) TEST_ASSERT_TRUE(a.y + a.h <= LibraryScreen::gridArea(slot + 3).y);
+  }
+  // The 7 without covers are made while idle; the redraw comes after the last.
+  for (int i = 0; i < 6; ++i) TEST_ASSERT_EQUAL(Response::Kind::Nothing, library.idle().kind);
+  shelf.canMake = {1};
+  TEST_ASSERT_EQUAL(Response::Kind::Redraw, library.idle().kind);  // book 1, the last tried, worked
+  TEST_ASSERT_EQUAL(7u, shelf.made.size());
+
+  // A tap on a cover or its title opens that book.
+  const LibraryScreen::Area a5 = LibraryScreen::gridArea(5);
+  TEST_ASSERT_EQUAL(Response::Kind::Open, library.onEvent(InputEvent::tap(a5.x + 60, a5.y + 90)).kind);
+  TEST_ASSERT_EQUAL(5, shelf.opened);
+  library.onEvent(InputEvent::tap(a5.x + 60, a5.y + 200));
+  TEST_ASSERT_EQUAL(5, shelf.opened);
+
+  // Page 2: books 9-11; empty slots do nothing; no page 3.
+  TEST_ASSERT_EQUAL(Response::Kind::Redraw, library.onEvent(InputEvent::swipe(SwipeDirection::Up, 240, 600)).kind);
+  TEST_ASSERT_EQUAL(1, library.page());
+  canvas = portrait();
+  library.draw(canvas);
+  savePreview(canvas, "library-grid2.pbm");
+  const LibraryScreen::Area a1 = LibraryScreen::gridArea(1);
+  library.onEvent(InputEvent::tap(a1.x + 60, a1.y + 90));
+  TEST_ASSERT_EQUAL(10, shelf.opened);
+  const LibraryScreen::Area a4 = LibraryScreen::gridArea(4);
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing, library.onEvent(InputEvent::tap(a4.x + 60, a4.y + 90)).kind);
+  TEST_ASSERT_FALSE(anyBlack(canvas, Rect{a4.x, a4.y, a4.w, 180}));
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing, library.onEvent(InputEvent::swipe(SwipeDirection::Up, 240, 600)).kind);
+  // Down: page 1, then Featured.
+  library.onEvent(InputEvent::swipe(SwipeDirection::Down, 240, 300));
+  TEST_ASSERT_EQUAL(0, library.page());
   library.onEvent(InputEvent::swipe(SwipeDirection::Down, 240, 300));
   TEST_ASSERT_TRUE(LibraryScreen::View::Featured == library.view());
 }
@@ -1349,6 +1408,7 @@ int main() {
   RUN_TEST(test_library_lists_books_and_opens_the_tapped_one);
   RUN_TEST(test_library_book_that_cant_open_says_so);
   RUN_TEST(test_library_featured_page);
+  RUN_TEST(test_library_grid);
   RUN_TEST(test_library_nothing_opened_yet);
   RUN_TEST(test_library_card_problems_and_empty);
   RUN_TEST(test_home_card_continues_the_current_book);
