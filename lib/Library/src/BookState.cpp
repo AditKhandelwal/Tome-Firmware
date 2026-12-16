@@ -9,8 +9,8 @@ namespace tome {
 
 namespace {
 
-constexpr uint8_t kMagic[4] = {'T', 'B', 'K', '2'};
-constexpr uint8_t kMagicV1[4] = {'T', 'B', 'K', '1'};
+constexpr uint8_t kMagic[3] = {'T', 'B', 'K'};  // + '1', '2' or '3' (the version)
+constexpr uint8_t kVersion = 3;
 
 void put32(uint8_t*& p, uint32_t v) {
   for (int i = 0; i < 4; ++i) *p++ = static_cast<uint8_t>(v >> (8 * i));
@@ -38,6 +38,7 @@ void bookId(const char* fileName, uint64_t size, uint32_t modified, char out[kBo
 }
 
 int BookState::percent() const {
+  if (storedPercent <= 100) return storedPercent;
   if (bookSize == 0) return 0;
   if (position >= bookSize) return 100;
   return static_cast<int>(uint64_t{position} * 100 / bookSize);
@@ -58,8 +59,9 @@ void copyTitle(const char* title, char* out, size_t size) {
 
 size_t encodeBookState(const BookState& state, uint8_t* out) {
   uint8_t* p = out;
-  memcpy(p, kMagic, 4);
-  p += 4;
+  memcpy(p, kMagic, 3);
+  p += 3;
+  *p++ = '0' + kVersion;
   put32(p, state.position);
   put32(p, state.bookSize);
   put32(p, state.firstOpened);
@@ -67,6 +69,7 @@ size_t encodeBookState(const BookState& state, uint8_t* out) {
   *p++ = static_cast<uint8_t>(state.chapter);
   *p++ = static_cast<uint8_t>(state.chapter >> 8);
   *p++ = state.textFormat;
+  *p++ = state.storedPercent;
   char title[BookState::kTitleMax + 1];
   copyTitle(state.title, title, sizeof(title));
   const size_t titleLength = strlen(title);
@@ -79,10 +82,12 @@ size_t encodeBookState(const BookState& state, uint8_t* out) {
 }
 
 bool decodeBookState(const uint8_t* data, size_t length, BookState& out) {
-  if (length < 4) return false;
-  const bool v1 = memcmp(data, kMagicV1, 4) == 0;
-  if (!v1 && memcmp(data, kMagic, 4) != 0) return false;
-  const size_t kFixed = 4 + 4 * 4 + (v1 ? 0 : 3) + 1;  // through the title length byte
+  if (length < 4 || memcmp(data, kMagic, 3) != 0) return false;
+  const int version = data[3] - '0';
+  if (version < 1 || version > kVersion) return false;
+  // Bytes after the 4 numbers: v1 none, v2 chapter + format, v3 + percent.
+  const size_t extra = version == 1 ? 0 : version == 2 ? 3 : 4;
+  const size_t kFixed = 4 + 4 * 4 + extra + 1;  // through the title length byte
   if (length < kFixed + 4) return false;
   const size_t titleLength = data[kFixed - 1];
   if (titleLength > BookState::kTitleMax || length != kFixed + titleLength + 4) return false;
@@ -95,10 +100,11 @@ bool decodeBookState(const uint8_t* data, size_t length, BookState& out) {
   s.bookSize = get32(p);
   s.firstOpened = get32(p);
   s.lastOpened = get32(p);
-  if (!v1) {
+  if (version >= 2) {
     s.chapter = static_cast<uint16_t>(p[0] | (p[1] << 8));
     s.textFormat = p[2];
   }
+  if (version >= 3) s.storedPercent = p[3];
   memcpy(s.title, data + kFixed, titleLength);
   s.title[titleLength] = '\0';
   out = s;

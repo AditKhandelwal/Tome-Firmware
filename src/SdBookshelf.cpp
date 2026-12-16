@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <Preferences.h>
 #include <SDCardManager.h>
+#include <esp_heap_caps.h>
 
 #include <cstdio>
 #include <cstring>
@@ -20,8 +21,10 @@ constexpr char kNvsNamespace[] = "tome";
 constexpr char kNvsCurrentName[] = "bookName";
 constexpr char kNvsCurrentTitle[] = "bookTitle";
 constexpr char kNvsCurrentPercent[] = "bookPct";
+constexpr char kNvsCurrentChapter[] = "bookChap";
 
-bool isTextBook(const DirEntry& e) { return !e.isDir && hasExtension(e.name, ".txt"); }
+bool isBook(const DirEntry& e) { return !e.isDir && (hasExtension(e.name, ".txt") || hasExtension(e.name, ".epub")); }
+bool isEpub(const char* name) { return hasExtension(name, ".epub"); }
 
 // "Shadow Slave.txt" -> "Shadow Slave".
 void titleFromName(const char* name, char* out, size_t size) {
@@ -44,6 +47,7 @@ void SdBookshelf::loadCurrent() {
   store.getString(kNvsCurrentName, currentName_, sizeof(currentName_));
   store.getString(kNvsCurrentTitle, currentTitle_, sizeof(currentTitle_));
   currentPercent_ = store.getChar(kNvsCurrentPercent, -1);
+  store.getString(kNvsCurrentChapter, currentChapter_, sizeof(currentChapter_));
   store.end();
 }
 
@@ -62,39 +66,74 @@ Bookshelf::Status SdBookshelf::refresh() {
     case FileSource::Status::Ok:
       break;
   }
-  listing_.keepOnly(isTextBook);
+  listing_.keepOnly(isBook);
   recentLoaded_ = false;  // read it again: the card may have been swapped
   loadRecent();
   libraryOrder(listing_, recent_, order_);
   memset(percents_, -2, sizeof(percents_));
+  if (titles_ != nullptr) memset(titles_, 0, kTitleCacheRows * kTitleRoom);
   return Status::Ok;
+}
+
+// The id and saved state of Library row i. The id needs the file's
+// last-changed time: open it to read that. `size` gets the file's size.
+bool SdBookshelf::rowState(int i, char* id, BookState& state, uint32_t* size) {
+  const DirEntry& e = listing_.at(order_[i]);
+  char path[200];
+  snprintf(path, sizeof(path), "%s/%s", kBooksFolder, e.name);
+  FsFile f = SDCardManager::getInstance().open(path);
+  if (!f) return false;
+  uint16_t date = 0, time = 0;
+  f.getModifyDateTime(&date, &time);
+  *size = static_cast<uint32_t>(f.fileSize());
+  bookId(e.name, *size, (static_cast<uint32_t>(date) << 16) | time, id);
+  f.close();
+  return readState(id, state);
 }
 
 const char* SdBookshelf::title(int i) {
   static char out[BookState::kTitleMax + 1];
-  titleFromName(listing_.at(order_[i]).name, out, sizeof(out));
-  return out;
+  const char* name = listing_.at(order_[i]).name;
+  titleFromName(name, out, sizeof(out));
+  if (!isEpub(name) || i < 0 || i >= kTitleCacheRows) return out;
+  if (titles_ == nullptr) {
+    titles_ = static_cast<char*>(heap_caps_calloc(kTitleCacheRows, kTitleRoom, MALLOC_CAP_SPIRAM));
+    if (titles_ == nullptr) return out;
+  }
+  char* cached = titles_ + static_cast<size_t>(i) * kTitleRoom;
+  if (cached[0] != '\0') return cached;
+  // An EPUB's real title: saved with its state once read (option b: read
+  // each new book's title the first time the Library lists it, ~45 ms).
+  char id[kBookIdChars];
+  BookState s;
+  uint32_t size = 0;
+  if (!rowState(i, id, s, &size) || s.title[0] == '\0') {
+    char path[200];
+    snprintf(path, sizeof(path), "%s/%s", kBooksFolder, name);
+    char real[BookState::kTitleMax + 1];
+    if (size > 0 && epub_.readTitle(path, real, sizeof(real)) && real[0] != '\0') {
+      if (s.firstOpened == 0 && s.position == 0) s = BookState{};  // a new book: nothing opened yet
+      copyTitle(real, s.title, sizeof(s.title));
+      s.bookSize = size;
+      writeState(id, s);
+    } else {
+      copyTitle(out, s.title, sizeof(s.title));  // unreadable: the file name
+    }
+  }
+  copyTitle(s.title, cached, kTitleRoom);
+  return cached;
 }
 
 int SdBookshelf::percent(int i) {
   if (i < 0 || i >= 1000) return -1;
   if (percents_[i] == -2) {
-    // The id needs the file's last-changed time: open it to read that.
-    const DirEntry& e = listing_.at(order_[i]);
-    char path[200];
-    snprintf(path, sizeof(path), "%s/%s", kBooksFolder, e.name);
-    FsFile f = SDCardManager::getInstance().open(path);
-    int result = -1;
-    if (f) {
-      uint16_t date = 0, time = 0;
-      f.getModifyDateTime(&date, &time);
-      char id[kBookIdChars];
-      bookId(e.name, f.fileSize(), (static_cast<uint32_t>(date) << 16) | time, id);
-      f.close();
-      BookState s;
-      if (readState(id, s)) result = s.percent();
-    }
-    percents_[i] = static_cast<int8_t>(result);
+    char id[kBookIdChars];
+    BookState s;
+    uint32_t size = 0;
+    // Never opened (no saved place yet): "New".
+    percents_[i] = static_cast<int8_t>(rowState(i, id, s, &size) && s.lastOpened + s.position + s.chapter > 0
+                                           ? s.percent()
+                                           : -1);
   }
   return percents_[i];
 }
@@ -122,14 +161,28 @@ bool SdBookshelf::openByName(const char* name) {
   bookId(nameCopy, book_.size(), (static_cast<uint32_t>(date) << 16) | time, currentId_);
 
   // Its saved state, or a fresh one.
+  const bool epub = isEpub(nameCopy);
   if (!readState(currentId_, state_)) {
     state_ = BookState{};
-    state_.firstOpened = now();
     titleFromName(nameCopy, state_.title, sizeof(state_.title));
   }
+  if (state_.firstOpened == 0) state_.firstOpened = now();
   state_.bookSize = book_.size();
   state_.lastOpened = now();
-  if (state_.position >= state_.bookSize) state_.position = 0;  // a finished or changed book: from the start
+  if (epub) {
+    // The EPUB itself: its info and chapters (the .txt reader isn't needed).
+    book_.close();
+    if (!epub_.open(path)) return false;
+    if (epub_.info().title()[0] != '\0') copyTitle(epub_.info().title(), state_.title, sizeof(state_.title));
+    if (state_.chapter >= epub_.chapterCount()) state_.chapter = 0, state_.position = 0;
+    state_.textFormat = EpubBook::kTextFormat;
+  } else {
+    epub_.close();
+    state_.chapter = 0;
+    state_.textFormat = 0;
+    state_.storedPercent = BookState::kPercentUnknown;
+    if (state_.position >= state_.bookSize) state_.position = 0;  // a finished or changed book: from the start
+  }
   writeState(currentId_, state_);
 
   // The recent list and the current book.
@@ -146,10 +199,16 @@ bool SdBookshelf::openByName(const char* name) {
   }
   currentPercent_ = -2;  // differs from any real value: rememberPercent() writes it
   rememberPercent();
+  rememberChapter();
 
   reader_.setGlyphs(loadFont_());
-  reader_.setIndentParagraphs(false);  // .txt: as the file has it
-  reader_.openBook(&book_, currentTitle_, state_.position);
+  if (epub) {
+    reader_.setIndentParagraphs(true);
+    if (!reader_.openChapters(&epub_, currentTitle_, state_.chapter, state_.position)) return false;
+  } else {
+    reader_.setIndentParagraphs(false);  // .txt: as the file has it
+    reader_.openBook(&book_, currentTitle_, state_.position);
+  }
   bookOpen_ = true;
   Serial.printf("BOOK open %s (id %s, %lu bytes) at byte %lu in %lu ms\n", path, currentId_,
                 static_cast<unsigned long>(book_.size()), static_cast<unsigned long>(state_.position),
@@ -157,13 +216,18 @@ bool SdBookshelf::openByName(const char* name) {
   return true;
 }
 
-void SdBookshelf::savePosition(uint32_t position) {
-  if (!bookOpen_ || position == state_.position) return;
+void SdBookshelf::savePosition(uint32_t position, int chapter, int bookPercent) {
+  if (!bookOpen_ || (position == state_.position && chapter == state_.chapter)) return;
   state_.position = position;
+  state_.chapter = static_cast<uint16_t>(chapter);
+  // EPUB: keep the reader's whole-book % (position alone can't give it).
+  // .txt: position / size works, so leave it unknown.
+  state_.storedPercent = epub_.isOpen() ? static_cast<uint8_t>(bookPercent) : BookState::kPercentUnknown;
   state_.lastOpened = now();
   const uint32_t start = millis();
   const bool ok = writeState(currentId_, state_);
   rememberPercent();
+  rememberChapter();
   Serial.printf("BOOK saved byte %lu %s in %lu ms\n", static_cast<unsigned long>(position), ok ? "ok" : "FAILED",
                 static_cast<unsigned long>(millis() - start));
 }
@@ -177,6 +241,20 @@ void SdBookshelf::rememberPercent() {
   Preferences store;
   if (store.begin(kNvsNamespace, /*readOnly=*/false)) {
     store.putChar(kNvsCurrentPercent, static_cast<int8_t>(pct));
+    store.end();
+  }
+}
+
+// The Home card's chapter line. NVS only when the name changes (once a
+// chapter), like the percent.
+void SdBookshelf::rememberChapter() {
+  char name[sizeof(currentChapter_)] = "";
+  if (epub_.isOpen()) copyTitle(epub_.chapterName(state_.chapter), name, sizeof(name));
+  if (strcmp(name, currentChapter_) == 0) return;
+  copyTitle(name, currentChapter_, sizeof(currentChapter_));
+  Preferences store;
+  if (store.begin(kNvsNamespace, /*readOnly=*/false)) {
+    store.putString(kNvsCurrentChapter, currentChapter_);
     store.end();
   }
 }

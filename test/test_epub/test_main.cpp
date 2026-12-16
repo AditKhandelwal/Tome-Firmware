@@ -180,6 +180,12 @@ void test_epub2_book() {
   TEST_ASSERT_EQUAL_STRING("Notes", b.info.toc(3).label);
   TEST_ASSERT_EQUAL(0, b.info.toc(3).depth);
   TEST_ASSERT_EQUAL(2, b.info.toc(3).chapter);
+
+  // The name to show for each chapter.
+  TEST_ASSERT_EQUAL(1, b.info.tocEntryForChapter(0));  // "Chapter 1", not "Volume I"
+  TEST_ASSERT_EQUAL(2, b.info.tocEntryForChapter(1));
+  TEST_ASSERT_EQUAL(3, b.info.tocEntryForChapter(2));
+  TEST_ASSERT_EQUAL(3, b.info.tocEntryForChapter(7));  // no entry of its own: the last one before
 }
 
 void test_epub3_book() {
@@ -203,6 +209,9 @@ void test_epub3_book() {
   TEST_ASSERT_EQUAL(1, b.info.toc(1).chapter);
   TEST_ASSERT_EQUAL(2, b.info.toc(2).chapter);
   TEST_ASSERT_EQUAL_STRING("s2", b.info.toc(2).fragment);
+  TEST_ASSERT_EQUAL(-1, b.info.tocEntryForChapter(0));  // the title page: nothing names it
+  TEST_ASSERT_EQUAL(1, b.info.tocEntryForChapter(1));
+  TEST_ASSERT_EQUAL(2, b.info.tocEntryForChapter(2));
 }
 
 void test_bare_book_still_reads() {

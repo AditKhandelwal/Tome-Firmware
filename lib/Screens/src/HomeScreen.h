@@ -47,6 +47,8 @@ class HomeScreen : public Screen {
   }
   // The card font for the book's title (nullptr = built-in, English only).
   void setTitleGlyphs(GlyphCache* glyphs) { titleGlyphs_ = glyphs; }
+  // The same font, smaller, for the chapter line under the title.
+  void setChapterGlyphs(GlyphCache* glyphs) { chapterGlyphs_ = glyphs; }
 
   // The card's last line when there's a book (exposed for a width test).
 
@@ -64,6 +66,7 @@ class HomeScreen : public Screen {
   Bookshelf* shelf_ = nullptr;
   ScreenId readerId_ = 0;
   GlyphCache* titleGlyphs_ = nullptr;
+  GlyphCache* chapterGlyphs_ = nullptr;
 };
 
 }  // namespace tome

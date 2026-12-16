@@ -405,19 +405,24 @@ tome::PicturePickerScreen sleepPicker(status, tome::PictureKind::Sleep, pictureL
 // opened, a font from /tome/fonts (Literata.ttf if it's there, else the first
 // .ttf/.otf) through FreeType, or the built-in serif (English only) if there's
 // none. The same font is opened a second time at a fixed 26 px for book
-// titles (Library, Home), so titles show in any language. Each has its own
-// glyph cache in PSRAM, made in setup().
+// titles (Library, Home), so titles show in any language, and a third time at
+// 22 px for the Home card's chapter line. Each has its own glyph cache in
+// PSRAM, made in setup().
 constexpr char kFontsFolder[] = "/tome/fonts";
 constexpr int kReaderFontPx = 30;
 constexpr int kTitleFontPx = 26;
+constexpr int kChapterFontPx = 22;  // the UI's smallest size
 constexpr size_t kReaderCacheBytes = 1024 * 1024;
 constexpr size_t kTitleCacheBytes = 256 * 1024;
+constexpr size_t kChapterCacheBytes = 128 * 1024;  // one line of text
 constexpr size_t kFallbackCacheBytes = 128 * 1024;
 tome::FtGlyphSource readerFontSource;
 tome::FtGlyphSource titleFontSource;
+tome::FtGlyphSource chapterFontSource;
 tome::BitmapGlyphSource fallbackFontSource(tome::fonts::NotoSerif32);
 tome::GlyphCache* readerGlyphs = nullptr;    // made in setup()
 tome::GlyphCache* titleGlyphs = nullptr;     // made in setup()
+tome::GlyphCache* chapterGlyphs = nullptr;   // made in setup()
 tome::GlyphCache* fallbackGlyphs = nullptr;  // made in setup()
 bool readerFontTried = false;
 
@@ -456,6 +461,13 @@ tome::GlyphCache* loadReaderFont() {
           libraryScreen.setTitleGlyphs(titleGlyphs);
           home.setTitleGlyphs(titleGlyphs);
         }
+        const size_t internalBefore = heap_caps_get_free_size(MALLOC_CAP_INTERNAL);
+        if (chapterGlyphs != nullptr && chapterFontSource.open(path, kChapterFontPx, 400, 50)) {
+          chapterGlyphs->clear();
+          home.setChapterGlyphs(chapterGlyphs);
+          Serial.printf("CHAPTER font %d px: %ld bytes of internal RAM\n", kChapterFontPx,
+                        static_cast<long>(internalBefore) - static_cast<long>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)));
+        }
       }
     }
   }
@@ -472,7 +484,7 @@ tome::AboutScreen aboutScreen(status, aboutInfo);
 
 // Tome's version, set by hand (0.2 = Phase 2); the git commit comes from
 // tools/version.py at build time.
-constexpr char kVersion[] = "0.3.4";  // 0.{phase}.{step}: Phase 3 (Flyleaf), step 4 done
+constexpr char kVersion[] = "0.3.6";  // 0.{phase}.{step}: Phase 3 (Flyleaf), step 6 (EPUB) done
 #ifndef TOME_COMMIT
 #define TOME_COMMIT "unknown"
 #endif
@@ -605,7 +617,10 @@ void setup() {
   if (auto* room = static_cast<uint8_t*>(heap_caps_malloc(kTitleCacheBytes, MALLOC_CAP_SPIRAM))) {
     titleGlyphs = new tome::GlyphCache(titleFontSource, room, kTitleCacheBytes);
   }
-  if (readerGlyphs == nullptr || fallbackGlyphs == nullptr || titleGlyphs == nullptr) {
+  if (auto* room = static_cast<uint8_t*>(heap_caps_malloc(kChapterCacheBytes, MALLOC_CAP_SPIRAM))) {
+    chapterGlyphs = new tome::GlyphCache(chapterFontSource, room, kChapterCacheBytes);
+  }
+  if (readerGlyphs == nullptr || fallbackGlyphs == nullptr || titleGlyphs == nullptr || chapterGlyphs == nullptr) {
     Serial.println("Reader: no PSRAM for the glyph caches");
   }
   if (auto* room = static_cast<uint8_t*>(heap_caps_malloc(tome::BookPager::kMemoryBytes, MALLOC_CAP_SPIRAM))) {
@@ -807,7 +822,7 @@ void loop() {
                     static_cast<unsigned long>(bookFile.size()),
                     static_cast<unsigned long>(bookFile.reads), static_cast<unsigned long>(bookFile.micros / 1000),
                     static_cast<unsigned long>(g.hits), static_cast<unsigned long>(g.misses));
-      bookshelf.savePosition(readingScreen.position());  // every turn: a power cut loses nothing
+      bookshelf.savePosition(readingScreen.position(), readingScreen.chapter(), readingScreen.bookPercent());  // every turn: a power cut loses nothing
     }
     if (settings.light != lightApplied) {
       // Light first, before the ~0.5 s redraw: you see the change right away.

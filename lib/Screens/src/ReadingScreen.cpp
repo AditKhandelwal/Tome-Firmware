@@ -169,11 +169,17 @@ void ReadingScreen::drawFooter(Canvas& canvas) {
   }
   canvas.drawText(NotoSans22Bold, kMarginX, baseline, text);
 
+  snprintf(text, sizeof(text), "%d%%", bookPercent());
+  drawTextRight(canvas, NotoSans22Bold, canvas.width() - kMarginX, baseline, text);
+}
+
+int ReadingScreen::bookPercent() const {
+  if (book_ == nullptr) return 0;
   const uint32_t size = book_->size();
   const Page& page = pager_.page();
-  const int percent = (size == 0 || page.next >= size) ? 100 : static_cast<int>(uint64_t{page.start} * 100 / size);
-  snprintf(text, sizeof(text), "%d%%", percent);
-  drawTextRight(canvas, NotoSans22Bold, canvas.width() - kMarginX, baseline, text);
+  const bool lastPage = page.next >= size;
+  if (chapters_ != nullptr) return tome::bookPercent(*chapters_, chapter_, page.start, size, lastPage);
+  return (size == 0 || lastPage) ? 100 : static_cast<int>(uint64_t{page.start} * 100 / size);
 }
 
 void ReadingScreen::draw(Canvas& canvas) {

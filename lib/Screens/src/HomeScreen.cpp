@@ -152,7 +152,7 @@ void HomeScreen::draw(Canvas& canvas) {
       drawProgress(canvas, textX, card.y + 106, textW, shelf_->currentPercent());
     } else {  // a tighter four lines: the chapter under the title
       drawTitleText(canvas, titleGlyphs_, NotoSans30Bold, textX, card.y + 62, textW, title);
-      drawTitleText(canvas, titleGlyphs_, NotoSans24, textX, card.y + 90, textW, chapter);
+      drawTitleText(canvas, chapterGlyphs_, NotoSans24, textX, card.y + 90, textW, chapter);
       drawProgress(canvas, textX, card.y + 116, textW, shelf_->currentPercent());
     }
   } else {

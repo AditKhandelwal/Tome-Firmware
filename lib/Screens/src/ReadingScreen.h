@@ -64,6 +64,8 @@ class ReadingScreen : public Screen {
   uint32_t position() const { return laidOut_ ? pager_.position() : startAt_; }
   const Page& page() const { return pager_.page(); }
   const BookPager& pager() const { return pager_; }
+  // 0-100 through the whole book (an EPUB: all chapters, by their sizes).
+  int bookPercent() const;
 
   bool isMenu() const override { return false; }
   bool redrawsForStatus() const override { return false; }

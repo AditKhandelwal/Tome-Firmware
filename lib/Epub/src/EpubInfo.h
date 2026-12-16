@@ -62,6 +62,11 @@ class EpubInfo {
 
   int tocCount() const { return tocCount_; }
   const EpubTocEntry& toc(int i) const { return toc_[i]; }
+  // The contents entry that names chapter `chapter` (for "you're in ..."):
+  // of the entries pointing into it, the first one nested deepest ("Chapter 1"
+  // over its "Volume I"); if none, the last entry of an earlier chapter (a
+  // chapter split over files). -1 if there's nothing before it either.
+  int tocEntryForChapter(int chapter) const;
 
   static const char* describe(Status status);
 

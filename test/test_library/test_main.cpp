@@ -86,6 +86,20 @@ void test_long_title_cut_on_a_character_boundary() {
   TEST_ASSERT_EQUAL_STRING(s.title, back.title);
 }
 
+void test_stored_percent_wins_and_round_trips() {
+  BookState s;
+  s.position = 10;  // place in one chapter: says nothing about the book
+  s.bookSize = 1000;
+  TEST_ASSERT_EQUAL(1, s.percent());
+  s.storedPercent = 42;
+  TEST_ASSERT_EQUAL(42, s.percent());
+  uint8_t bytes[kBookStateMaxBytes];
+  BookState back;
+  TEST_ASSERT_TRUE(decodeBookState(bytes, encodeBookState(s, bytes), back));
+  TEST_ASSERT_EQUAL(42, back.storedPercent);
+  TEST_ASSERT_EQUAL(42, back.percent());
+}
+
 void test_percent() {
   BookState s;
   TEST_ASSERT_EQUAL(0, s.percent());  // empty
@@ -201,6 +215,7 @@ int main() {
   RUN_TEST(test_damaged_book_state_is_rejected);
   RUN_TEST(test_long_title_cut_on_a_character_boundary);
   RUN_TEST(test_percent);
+  RUN_TEST(test_stored_percent_wins_and_round_trips);
   RUN_TEST(test_book_state_chapter_and_old_files);
   RUN_TEST(test_recent_books_newest_first_and_capped);
   RUN_TEST(test_recent_books_round_trip_and_damage);

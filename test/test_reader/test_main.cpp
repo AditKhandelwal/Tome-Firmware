@@ -230,8 +230,31 @@ class FakeChapters : public tome::ChapterSource {
     ++loads;
     return &texts[i];
   }
+  uint32_t chapterWeight(int i) const override { return static_cast<uint32_t>(texts[i].size()); }
+};
+
+// Chapters with set weights (their HTML sizes); the text isn't needed.
+class WeightedChapters : public tome::ChapterSource {
+ public:
+  std::vector<uint32_t> weights{1000, 3000, 0, 1000};
+  int chapterCount() const override { return static_cast<int>(weights.size()); }
+  ByteReader* loadChapter(int) override { return nullptr; }
+  uint32_t chapterWeight(int i) const override { return weights[i]; }
 };
 }  // namespace
+
+void test_book_percent_counts_whole_book() {
+  WeightedChapters book;  // 5000 in all
+  TEST_ASSERT_EQUAL(0, tome::bookPercent(book, 0, 0, 800, false));
+  TEST_ASSERT_EQUAL(10, tome::bookPercent(book, 0, 400, 800, false));  // half of chapter 0 = 500
+  TEST_ASSERT_EQUAL(20, tome::bookPercent(book, 1, 0, 2000, false));   // chapter 0 done
+  TEST_ASSERT_EQUAL(50, tome::bookPercent(book, 1, 1000, 2000, false));
+  TEST_ASSERT_EQUAL(80, tome::bookPercent(book, 3, 0, 900, false));    // the empty one adds nothing
+  TEST_ASSERT_EQUAL(99, tome::bookPercent(book, 3, 899, 900, false));  // never 100 before the end
+  TEST_ASSERT_EQUAL(100, tome::bookPercent(book, 3, 500, 900, true));  // the last page
+  TEST_ASSERT_EQUAL(50, tome::bookPercent(book, 1, 1000, 2000, true));  // last page of a middle chapter: no jump to 100
+  TEST_ASSERT_EQUAL(0, tome::bookPercent(book, 9, 0, 10, false));      // a bad chapter
+}
 
 void test_pages_run_on_across_chapters() {
   Fixture f;
@@ -273,5 +296,6 @@ int main() {
   RUN_TEST(test_without_a_font_says_so);
   RUN_TEST(test_zones);
   RUN_TEST(test_pages_run_on_across_chapters);
+  RUN_TEST(test_book_percent_counts_whole_book);
   return UNITY_END();
 }

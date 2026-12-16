@@ -38,15 +38,21 @@ struct BookState {
   uint32_t bookSize = 0;     // the file's size when last saved (for the %)
   uint32_t firstOpened = 0;  // seconds since 1970, 0 = unknown (clock not set)
   uint32_t lastOpened = 0;
+  uint8_t storedPercent = kPercentUnknown;  // EPUB: the reader's book % when saved (0-100)
   char title[kTitleMax + 1] = "";
 
-  // 0-100, how far through the book.
+  static constexpr uint8_t kPercentUnknown = 255;
+
+  // 0-100, how far through the book: storedPercent if known (EPUBs, where
+  // position is only the place in one chapter), else position / bookSize.
   int percent() const;
 };
 
-// "TBK2": magic, 4 x u32, chapter u16, textFormat u8, title length u8, title, CRC.
-// "TBK1" files (before EPUBs: no chapter / format) still read, as chapter 0.
-constexpr size_t kBookStateMaxBytes = 4 + 4 * 4 + 2 + 1 + 1 + BookState::kTitleMax + 4;
+// "TBK3": magic, 4 x u32, chapter u16, textFormat u8, storedPercent u8,
+//         title length u8, title, CRC.
+// Older files still read: "TBK2" (no storedPercent) and "TBK1" (also no
+// chapter / format: chapter 0).
+constexpr size_t kBookStateMaxBytes = 4 + 4 * 4 + 2 + 1 + 1 + 1 + BookState::kTitleMax + 4;
 
 // Writes `state` into `out` (at least kBookStateMaxBytes); returns the length.
 size_t encodeBookState(const BookState& state, uint8_t* out);

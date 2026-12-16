@@ -355,6 +355,20 @@ EpubInfo::Status EpubInfo::readToc(ZipArchive& zip, Arena& book, Arena& scratch,
   return Status::Ok;
 }
 
+int EpubInfo::tocEntryForChapter(int chapter) const {
+  int best = -1;     // deepest entry pointing into this chapter
+  int earlier = -1;  // the latest-placed entry of an earlier chapter
+  for (int i = 0; i < tocCount_; ++i) {
+    const EpubTocEntry& e = toc_[i];
+    if (e.chapter == chapter) {
+      if (best < 0 || e.depth > toc_[best].depth) best = i;
+    } else if (e.chapter >= 0 && e.chapter < chapter) {
+      if (earlier < 0 || e.chapter >= toc_[earlier].chapter) earlier = i;
+    }
+  }
+  return best >= 0 ? best : earlier;
+}
+
 int EpubInfo::chapterForZipIndex(int zipIndex) const {
   if (zipIndex < 0) return -1;
   for (int i = 0; i < chapterCount_; ++i) {

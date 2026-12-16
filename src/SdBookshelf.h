@@ -20,6 +20,7 @@
 #include "GlyphCache.h"
 #include "ReadingScreen.h"
 #include "RecentBooks.h"
+#include "EpubBook.h"
 #include "SdByteReader.h"
 #include "SdFileSource.h"
 #include "SystemStatus.h"
@@ -47,10 +48,10 @@ class SdBookshelf : public Bookshelf {
   const char* currentTitle() override { return currentTitle_[0] ? currentTitle_ : nullptr; }
   bool openCurrent() override;
   int currentPercent() override { return currentPercent_; }
-  const char* currentChapter() override { return nullptr; }  // .txt: no chapters (EPUB later)
+  const char* currentChapter() override { return currentChapter_[0] ? currentChapter_ : nullptr; }
 
   // After a page turn: save the reader's position if it moved.
-  void savePosition(uint32_t position);
+  void savePosition(uint32_t position, int chapter, int bookPercent);
 
   // The reader now shows something else (a test command): stop saving
   // positions into the current book until one is opened again.
@@ -58,6 +59,7 @@ class SdBookshelf : public Bookshelf {
 
  private:
   bool openByName(const char* name);
+  bool rowState(int i, char* id, BookState& state, uint32_t* size);
   bool readState(const char* id, BookState& out);
   bool writeState(const char* id, const BookState& state);
   void loadRecent();
@@ -83,10 +85,16 @@ class SdBookshelf : public Bookshelf {
   // The open (current) book.
   char currentName_[DirEntry::kNameMax] = "";
   char currentTitle_[BookState::kTitleMax + 1] = "";
+  char currentChapter_[BookState::kTitleMax + 1] = "";  // EPUB: the chapter's contents name; "" = none
+  void rememberChapter();
   char currentId_[kBookIdChars] = "";
   int currentPercent_ = -1;  // kept in NVS too, so Home has it at boot
   BookState state_;
   bool bookOpen_ = false;
+  EpubBook epub_;
+  static constexpr int kTitleCacheRows = 1000;
+  static constexpr size_t kTitleRoom = BookState::kTitleMax + 1;
+  char* titles_ = nullptr;  // EPUB titles per Library row (PSRAM, made on first use)
 };
 
 }  // namespace tome

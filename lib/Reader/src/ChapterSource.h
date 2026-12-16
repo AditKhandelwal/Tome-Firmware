@@ -17,6 +17,15 @@ class ChapterSource {
   // Makes chapter i the one in memory and returns its text (valid until the
   // next call), or nullptr if it couldn't be read.
   virtual ByteReader* loadChapter(int i) = 0;
+  // How big chapter i is compared with the others (an EPUB: its HTML size),
+  // known without loading it. Used for the whole-book %.
+  virtual uint32_t chapterWeight(int i) const = 0;
 };
+
+// 0-100, how far through the whole book a page starting at byte `position`
+// of chapter `chapter` is (`chapterSize` = that chapter's text size). Earlier
+// chapters count by their weight; the current one by how much is read of it.
+// `lastPage`: the page reaches the end of the chapter (the book's last page -> 100).
+int bookPercent(const ChapterSource& book, int chapter, uint32_t position, uint32_t chapterSize, bool lastPage);
 
 }  // namespace tome
