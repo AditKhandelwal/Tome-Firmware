@@ -9,7 +9,8 @@ namespace tome {
 
 namespace {
 
-constexpr uint8_t kMagic[4] = {'T', 'B', 'K', '1'};
+constexpr uint8_t kMagic[4] = {'T', 'B', 'K', '2'};
+constexpr uint8_t kMagicV1[4] = {'T', 'B', 'K', '1'};
 
 void put32(uint8_t*& p, uint32_t v) {
   for (int i = 0; i < 4; ++i) *p++ = static_cast<uint8_t>(v >> (8 * i));
@@ -63,6 +64,9 @@ size_t encodeBookState(const BookState& state, uint8_t* out) {
   put32(p, state.bookSize);
   put32(p, state.firstOpened);
   put32(p, state.lastOpened);
+  *p++ = static_cast<uint8_t>(state.chapter);
+  *p++ = static_cast<uint8_t>(state.chapter >> 8);
+  *p++ = state.textFormat;
   char title[BookState::kTitleMax + 1];
   copyTitle(state.title, title, sizeof(title));
   const size_t titleLength = strlen(title);
@@ -75,12 +79,14 @@ size_t encodeBookState(const BookState& state, uint8_t* out) {
 }
 
 bool decodeBookState(const uint8_t* data, size_t length, BookState& out) {
-  constexpr size_t kFixed = 4 + 4 * 4 + 1;
-  if (length < kFixed + 4 || memcmp(data, kMagic, 4) != 0) return false;
+  if (length < 4) return false;
+  const bool v1 = memcmp(data, kMagicV1, 4) == 0;
+  if (!v1 && memcmp(data, kMagic, 4) != 0) return false;
+  const size_t kFixed = 4 + 4 * 4 + (v1 ? 0 : 3) + 1;  // through the title length byte
+  if (length < kFixed + 4) return false;
   const size_t titleLength = data[kFixed - 1];
   if (titleLength > BookState::kTitleMax || length != kFixed + titleLength + 4) return false;
-  const uint8_t* crcAt = data + kFixed + titleLength;
-  const uint8_t* q = crcAt;
+  const uint8_t* q = data + kFixed + titleLength;
   if (get32(q) != crc32(data, kFixed + titleLength)) return false;
 
   const uint8_t* p = data + 4;
@@ -89,6 +95,10 @@ bool decodeBookState(const uint8_t* data, size_t length, BookState& out) {
   s.bookSize = get32(p);
   s.firstOpened = get32(p);
   s.lastOpened = get32(p);
+  if (!v1) {
+    s.chapter = static_cast<uint16_t>(p[0] | (p[1] << 8));
+    s.textFormat = p[2];
+  }
   memcpy(s.title, data + kFixed, titleLength);
   s.title[titleLength] = '\0';
   out = s;

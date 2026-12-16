@@ -23,6 +23,7 @@
 #include "ByteReader.h"
 #include "GlyphCache.h"
 #include "BookPager.h"
+#include "ChapterSource.h"
 #include "Screen.h"
 #include "SystemStatus.h"
 
@@ -48,6 +49,12 @@ class ReadingScreen : public Screen {
   // Opens `book` at byte `position`. The Library calls this before opening
   // the screen. `title` must stay valid while the book is open.
   void openBook(ByteReader* book, const char* title, uint32_t position);
+
+  // Opens a book of chapters (an EPUB) at `chapter`, byte `position` in its
+  // text. Page turns then run on into the next / previous chapter (empty
+  // ones are skipped). False if that chapter can't be read.
+  bool openChapters(ChapterSource* chapters, const char* title, int chapter, uint32_t position);
+  int chapter() const { return chapter_; }
 
   // Indent each paragraph's first line (EPUBs: yes, .txt: no). About one
   // "M" wide in the reading font. Set before openBook().
@@ -76,7 +83,11 @@ class ReadingScreen : public Screen {
 
   const SystemStatus& status_;
   GlyphCache* glyphs_ = nullptr;
+  Response changeChapter(bool forward);
+
   ByteReader* book_ = nullptr;
+  ChapterSource* chapters_ = nullptr;  // null for a single-file book (.txt)
+  int chapter_ = 0;
   const char* title_ = "";
   BookPager pager_;
   bool indentParagraphs_ = false;

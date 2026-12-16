@@ -157,6 +157,42 @@ void test_library_order_recent_first_then_a_to_z() {
 void setUp() {}
 void tearDown() {}
 
+
+void test_book_state_chapter_and_old_files() {
+  BookState s;
+  s.position = 1234;
+  s.chapter = 300;  // more than one byte
+  s.textFormat = 1;
+  strcpy(s.title, "Shadow Slave Vol1");
+  uint8_t bytes[kBookStateMaxBytes];
+  const size_t n = encodeBookState(s, bytes);
+  BookState back;
+  TEST_ASSERT_TRUE(decodeBookState(bytes, n, back));
+  TEST_ASSERT_EQUAL(300, back.chapter);
+  TEST_ASSERT_EQUAL(1, back.textFormat);
+  TEST_ASSERT_EQUAL(1234, back.position);
+  TEST_ASSERT_EQUAL_STRING("Shadow Slave Vol1", back.title);
+
+  // A "TBK1" file saved before EPUBs (no chapter, no format) still reads.
+  uint8_t v1[64];
+  size_t m = 0;
+  memcpy(v1, "TBK1", 4);
+  m = 4;
+  const uint32_t fields[4] = {777, 1000, 5, 6};
+  for (uint32_t f : fields)
+    for (int i = 0; i < 4; ++i) v1[m++] = static_cast<uint8_t>(f >> (8 * i));
+  v1[m++] = 2;
+  v1[m++] = 'H';
+  v1[m++] = 'P';
+  const uint32_t crc = tome::crc32(v1, m);
+  for (int i = 0; i < 4; ++i) v1[m++] = static_cast<uint8_t>(crc >> (8 * i));
+  TEST_ASSERT_TRUE(decodeBookState(v1, m, back));
+  TEST_ASSERT_EQUAL(777, back.position);
+  TEST_ASSERT_EQUAL(0, back.chapter);
+  TEST_ASSERT_EQUAL(0, back.textFormat);
+  TEST_ASSERT_EQUAL_STRING("HP", back.title);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_crc32_matches_the_standard_check_value);
@@ -165,6 +201,7 @@ int main() {
   RUN_TEST(test_damaged_book_state_is_rejected);
   RUN_TEST(test_long_title_cut_on_a_character_boundary);
   RUN_TEST(test_percent);
+  RUN_TEST(test_book_state_chapter_and_old_files);
   RUN_TEST(test_recent_books_newest_first_and_capped);
   RUN_TEST(test_recent_books_round_trip_and_damage);
   RUN_TEST(test_library_order_recent_first_then_a_to_z);

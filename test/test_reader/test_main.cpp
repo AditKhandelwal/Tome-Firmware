@@ -217,6 +217,49 @@ void test_zones() {
 void setUp() {}
 void tearDown() {}
 
+
+namespace {
+// Three chapters, the middle one empty; counts loads like an EPUB would.
+class FakeChapters : public tome::ChapterSource {
+ public:
+  std::vector<StringBook> texts{StringBook(std::string(3000, 'a') + " end of one."), StringBook(""),
+                                StringBook("Chapter three starts here.")};
+  int loads = 0;
+  int chapterCount() const override { return static_cast<int>(texts.size()); }
+  ByteReader* loadChapter(int i) override {
+    ++loads;
+    return &texts[i];
+  }
+};
+}  // namespace
+
+void test_pages_run_on_across_chapters() {
+  Fixture f;
+  FakeChapters chapters;
+  TEST_ASSERT_TRUE(f.screen.openChapters(&chapters, "Book", 0, 0));
+  f.screen.onEnter();
+  TEST_ASSERT_EQUAL(0, f.screen.chapter());
+  // Turn forward until the chapter changes: the empty chapter 1 is skipped.
+  int turns = 0;
+  while (f.screen.chapter() == 0 && turns < 200) {
+    f.screen.onEvent(InputEvent::press(Button::Right));
+    ++turns;
+  }
+  TEST_ASSERT_EQUAL(2, f.screen.chapter());
+  TEST_ASSERT_EQUAL(0, f.screen.position());  // its first page
+  // At the very end: nothing happens.
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing, f.screen.onEvent(InputEvent::press(Button::Right)).kind);
+  TEST_ASSERT_EQUAL(2, f.screen.chapter());
+  // Back: chapter 0's LAST page (not its start).
+  f.screen.onEvent(InputEvent::press(Button::Left));
+  TEST_ASSERT_EQUAL(0, f.screen.chapter());
+  TEST_ASSERT_TRUE(f.screen.position() > 2000);
+  // At the very start of the book: nothing happens.
+  while (f.screen.position() > 0) f.screen.onEvent(InputEvent::press(Button::Left));
+  TEST_ASSERT_EQUAL(Response::Kind::Nothing, f.screen.onEvent(InputEvent::press(Button::Left)).kind);
+  TEST_ASSERT_EQUAL(0, f.screen.chapter());
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_first_page_draws_text_and_footer);
@@ -229,5 +272,6 @@ int main() {
   RUN_TEST(test_not_a_menu_and_ignores_clock_ticks);
   RUN_TEST(test_without_a_font_says_so);
   RUN_TEST(test_zones);
+  RUN_TEST(test_pages_run_on_across_chapters);
   return UNITY_END();
 }

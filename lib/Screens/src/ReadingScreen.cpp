@@ -26,7 +26,17 @@ void ReadingScreen::setGlyphs(GlyphCache* glyphs) {
   laidOut_ = false;
 }
 
+bool ReadingScreen::openChapters(ChapterSource* chapters, const char* title, int chapter, uint32_t position) {
+  ByteReader* text = chapters != nullptr ? chapters->loadChapter(chapter) : nullptr;
+  openBook(text, title, position);
+  chapters_ = chapters;
+  chapter_ = chapter;
+  return text != nullptr;
+}
+
 void ReadingScreen::openBook(ByteReader* book, const char* title, uint32_t position) {
+  chapters_ = nullptr;
+  chapter_ = 0;
   book_ = book;
   title_ = title;
   startAt_ = position;
@@ -64,6 +74,7 @@ Response ReadingScreen::turn(bool forward) {
       readFailed_ = true;
       return Response::redraw();  // shows "Can't read this book"
     }
+    if (chapters_ != nullptr) return changeChapter(forward);
     return Response::nothing();  // the start or end of the book
   }
   if (++turnsSinceFull_ >= kFullRefreshEvery) {
@@ -71,6 +82,35 @@ Response ReadingScreen::turn(bool forward) {
     return Response::clean();
   }
   return Response::redraw();
+}
+
+// Off the end (or start) of a chapter: on to the next one's first page (or
+// the previous one's last page). A new chapter gets a clean full refresh.
+Response ReadingScreen::changeChapter(bool forward) {
+  bool loadedOther = false;
+  for (int c = chapter_ + (forward ? 1 : -1); c >= 0 && c < chapters_->chapterCount(); c += forward ? 1 : -1) {
+    ByteReader* text = chapters_->loadChapter(c);
+    loadedOther = true;
+    if (text == nullptr) {
+      readFailed_ = true;
+      return Response::redraw();
+    }
+    if (text->size() == 0) continue;  // nothing to read here
+    book_ = text;
+    chapter_ = c;
+    readFailed_ = !pager_.open(*glyphs_, *text, forward ? 0 : text->size() - 1);
+    turnsSinceFull_ = 0;
+    return Response::clean();
+  }
+  // Ran out: stay where we are (the chapter in memory must be ours again).
+  if (!loadedOther) return Response::nothing();
+  ByteReader* back = chapters_->loadChapter(chapter_);
+  if (back == nullptr) {
+    readFailed_ = true;
+    return Response::redraw();
+  }
+  book_ = back;
+  return Response::nothing();
 }
 
 Response ReadingScreen::onEvent(const InputEvent& event) {
