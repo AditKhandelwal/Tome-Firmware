@@ -175,7 +175,9 @@ bool SdBookshelf::openByName(const char* name) {
     // The EPUB itself: its info and chapters (the .txt reader isn't needed).
     book_.close();
     if (!epub_.open(path)) return false;
-    if (epub_.info().title()[0] != '\0') copyTitle(epub_.info().title(), state_.title, sizeof(state_.title));
+    char shown[BookState::kTitleMax + 1];
+    epub_.shownTitle(path, shown, sizeof(shown));
+    if (shown[0] != '\0') copyTitle(shown, state_.title, sizeof(state_.title));
     if (state_.chapter >= epub_.chapterCount()) state_.chapter = 0, state_.position = 0;
     state_.textFormat = EpubBook::kTextFormat;
   } else {

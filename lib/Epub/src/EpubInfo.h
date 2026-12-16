@@ -53,6 +53,14 @@ class EpubInfo {
   const char* title() const { return title_; }  // "" if the book has none
   const char* author() const { return author_; }  // all creators, ", "-joined
   const char* language() const { return language_; }
+  // The series, if the book names one (Calibre's calibre:series +
+  // series_index, or EPUB 3's belongs-to-collection + group-position):
+  // "Shadow Slave", "3" ("3.0" is shortened). "" if none.
+  const char* series() const { return series_; }
+  const char* seriesIndex() const { return seriesIndex_; }
+  // The title to show: "Shadow Slave 3" when the title is only the series'
+  // name (so every volume would look the same), else the title itself.
+  void displayTitle(char* out, size_t outSize) const;
   int coverZipIndex() const { return cover_; }  // -1: no cover picture
   int tocZipIndex() const { return tocFile_; }  // which file the contents came from, -1 if none
 
@@ -80,6 +88,8 @@ class EpubInfo {
   const char* title_ = "";
   const char* author_ = "";
   const char* language_ = "";
+  const char* series_ = "";
+  const char* seriesIndex_ = "";
   int cover_ = -1;
   int tocFile_ = -1;
   EpubChapter* chapters_ = nullptr;

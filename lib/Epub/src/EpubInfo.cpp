@@ -1,5 +1,7 @@
 #include "EpubInfo.h"
 
+#include <cctype>
+#include <cstdio>
 #include <cstring>
 
 #include "EpubPath.h"
@@ -186,9 +188,29 @@ EpubInfo::Status EpubInfo::readPackage(ZipArchive& zip, Arena& book, Arena& scra
         haveLanguage = language_ != nullptr;
       }
     } else if (xml.nameIs("meta")) {
-      // EPUB 2 cover: <meta name="cover" content="the-item-id"/>
-      if (xml.attribute("name", buf, sizeof(buf)) && strcmp(buf, "cover") == 0) {
-        xml.attribute("content", coverId, sizeof(coverId));
+      char kind[64];
+      if (xml.attribute("name", kind, sizeof(kind))) {
+        // EPUB 2 cover: <meta name="cover" content="the-item-id"/>
+        if (strcmp(kind, "cover") == 0) xml.attribute("content", coverId, sizeof(coverId));
+        // Calibre's series: <meta name="calibre:series" content="..."/> (+ _index)
+        const bool isSeries = strcmp(kind, "calibre:series") == 0;
+        const bool isIndex = strcmp(kind, "calibre:series_index") == 0;
+        if ((isSeries && series_[0] == '\0') || (isIndex && seriesIndex_[0] == '\0')) {
+          if (xml.attribute("content", buf, sizeof(buf)) && buf[0] != '\0') {
+            const char* copy = book.copy(buf, strlen(buf));
+            if (copy != nullptr) (isSeries ? series_ : seriesIndex_) = copy;
+          }
+        }
+      } else if (inMetadata && !xml.selfClosing() && xml.attribute("property", kind, sizeof(kind))) {
+        // EPUB 3: <meta property="belongs-to-collection">Name</meta>, and its
+        // <meta refines="#id" property="group-position">3</meta>.
+        const bool isSeries = strcmp(kind, "belongs-to-collection") == 0 && series_[0] == '\0';
+        const bool isIndex = strcmp(kind, "group-position") == 0 && seriesIndex_[0] == '\0';
+        if (isSeries || isIndex) {
+          const size_t n = collectText(xml, "meta", buf, sizeof(buf));
+          const char* copy = n > 0 ? book.copy(buf, n) : nullptr;
+          if (copy != nullptr) (isSeries ? series_ : seriesIndex_) = copy;
+        }
       }
     } else if (xml.nameIs("item") && itemsRead < itemCount) {
       ManifestItem& it = items[itemsRead++];
@@ -353,6 +375,33 @@ EpubInfo::Status EpubInfo::readToc(ZipArchive& zip, Arena& book, Arena& scratch,
   scratch.release(mark);
   tocFile_ = file;
   return Status::Ok;
+}
+
+void EpubInfo::displayTitle(char* out, size_t outSize) const {
+  if (outSize == 0) return;
+  // The title only names the series (or there's no title): add the volume.
+  bool same = title_[0] == '\0';
+  if (!same && series_[0] != '\0') {
+    size_t i = 0;
+    while (title_[i] != '\0' && series_[i] != '\0' && tolower(static_cast<unsigned char>(title_[i])) ==
+                                                         tolower(static_cast<unsigned char>(series_[i]))) {
+      ++i;
+    }
+    same = title_[i] == '\0' && series_[i] == '\0';
+  }
+  if (!same || series_[0] == '\0' || seriesIndex_[0] == '\0') {
+    snprintf(out, outSize, "%s", title_[0] != '\0' ? title_ : series_);
+    return;
+  }
+  // "3.0" -> "3", "1.50" -> "1.5" (Calibre stores a number).
+  char index[16];
+  snprintf(index, sizeof(index), "%s", seriesIndex_);
+  if (strchr(index, '.') != nullptr) {
+    size_t n = strlen(index);
+    while (n > 0 && index[n - 1] == '0') index[--n] = '\0';
+    if (n > 0 && index[n - 1] == '.') index[--n] = '\0';
+  }
+  snprintf(out, outSize, "%s %s", series_, index);
 }
 
 int EpubInfo::tocEntryForChapter(int chapter) const {

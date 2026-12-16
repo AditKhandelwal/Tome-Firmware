@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "HtmlToText.h"
+#include "TitleFromName.h"
 
 namespace tome {
 
@@ -73,9 +74,16 @@ void EpubBook::close() {
   file_.close();
 }
 
+void EpubBook::shownTitle(const char* path, char* out, size_t outSize) const {
+  info_.displayTitle(out, outSize);
+  if (strcmp(out, info_.title()) != 0) return;  // the series gave the volume
+  const char* slash = strrchr(path, '/');
+  preferFileName(out, outSize, slash != nullptr ? slash + 1 : path, info_.author());
+}
+
 bool EpubBook::readTitle(const char* path, char* out, size_t outSize) {
   const bool ok = openInfo(path);
-  if (ok) snprintf(out, outSize, "%s", info_.title());
+  if (ok) shownTitle(path, out, outSize);
   close();
   return ok;
 }

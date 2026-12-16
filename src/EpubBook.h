@@ -53,6 +53,10 @@ class EpubBook : public ChapterSource {
   // Only the title of the EPUB at `path` (for the Library), without keeping
   // it open. False if it can't be read. Uses the same memory as open().
   bool readTitle(const char* path, char* out, size_t outSize);
+  // The title to show for the open book: the series' volume ("Shadow Slave
+  // 3"), else the file name if it starts with the title and adds more
+  // ("Shadow Slave Vol3"), else the book's own title. "" if none.
+  void shownTitle(const char* path, char* out, size_t outSize) const;
 
  private:
   bool allocate();

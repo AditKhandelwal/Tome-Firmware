@@ -110,6 +110,9 @@ void runEpubInfo(const char* path, SdFileSource& card) {
                     static_cast<unsigned>(book.used()));
       if (s == EpubInfo::Status::Ok) {
         Serial.printf("EPUB title \"%s\" by \"%s\" (%s)\n", info.title(), info.author(), info.language());
+        char shown[128];
+        info.displayTitle(shown, sizeof(shown));
+        Serial.printf("EPUB series \"%s\" #\"%s\" -> shown as \"%s\"\n", info.series(), info.seriesIndex(), shown);
         const int c = info.coverZipIndex();
         Serial.printf("EPUB cover %s (%lu bytes)\n", c >= 0 ? zip.name(c) : "(none)",
                       static_cast<unsigned long>(c >= 0 ? zip.entry(c).size : 0));

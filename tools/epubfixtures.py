@@ -50,6 +50,8 @@ EPUB2_OPF = """<?xml version="1.0" encoding="utf-8"?>
     <dc:creator>A. N. Editor</dc:creator>
     <dc:language>en</dc:language>
     <opf:meta name="cover" content="cover-pic"/>
+    <opf:meta name="calibre:series" content="Austen Novels"/>
+    <opf:meta name="calibre:series_index" content="2.0"/>
   </opf:metadata>
   <opf:manifest>
     <opf:item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>
@@ -115,6 +117,9 @@ EPUB3_OPF = """<?xml version="1.0" encoding="UTF-8"?>
     <dc:creator>Guiltythree</dc:creator>
     <dc:language>en</dc:language>
     <meta name="cover" content="cover-page"/>
+    <meta property="belongs-to-collection" id="c01">Shadow Slave</meta>
+    <meta refines="#c01" property="collection-type">series</meta>
+    <meta refines="#c01" property="group-position">3</meta>
   </metadata>
   <manifest>
     <item id="cover-page" href="EPUB/text/cover.xhtml" media-type="application/xhtml+xml"/>

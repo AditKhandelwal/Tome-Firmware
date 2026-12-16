@@ -153,6 +153,12 @@ void test_epub2_book() {
   Book b(kEpub2, kEpub2Size);
   TEST_ASSERT_EQUAL(EpubInfo::Status::Ok, b.status);
   TEST_ASSERT_EQUAL_STRING("Pride & Prejudice", b.info.title());
+  // Calibre series: a real title of its own stays as it is.
+  TEST_ASSERT_EQUAL_STRING("Austen Novels", b.info.series());
+  TEST_ASSERT_EQUAL_STRING("2.0", b.info.seriesIndex());
+  char shown[64];
+  b.info.displayTitle(shown, sizeof(shown));
+  TEST_ASSERT_EQUAL_STRING("Pride & Prejudice", shown);
   TEST_ASSERT_EQUAL_STRING("Jane Austen, A. N. Editor", b.info.author());
   TEST_ASSERT_EQUAL_STRING("en", b.info.language());
   TEST_ASSERT_EQUAL_STRING("OEBPS/Images/front.jpg", b.zip.name(b.info.coverZipIndex()));
@@ -193,6 +199,12 @@ void test_epub3_book() {
   TEST_ASSERT_EQUAL(EpubInfo::Status::Ok, b.status);
   TEST_ASSERT_EQUAL_STRING("Shadow Slave", b.info.title());
   TEST_ASSERT_EQUAL_STRING("Guiltythree", b.info.author());
+  // EPUB 3 series: the title is only the series' name, so the volume is added.
+  TEST_ASSERT_EQUAL_STRING("Shadow Slave", b.info.series());
+  TEST_ASSERT_EQUAL_STRING("3", b.info.seriesIndex());
+  char shown[64];
+  b.info.displayTitle(shown, sizeof(shown));
+  TEST_ASSERT_EQUAL_STRING("Shadow Slave 3", shown);
   // properties="cover-image" wins over a <meta> that names an HTML page.
   TEST_ASSERT_EQUAL_STRING("EPUB/images/c.png", b.zip.name(b.info.coverZipIndex()));
   TEST_ASSERT_EQUAL(3, b.info.chapterCount());
@@ -218,6 +230,10 @@ void test_bare_book_still_reads() {
   Book b(kBareEpub, kBareEpubSize);
   TEST_ASSERT_EQUAL(EpubInfo::Status::Ok, b.status);
   TEST_ASSERT_EQUAL_STRING("Bare", b.info.title());
+  TEST_ASSERT_EQUAL_STRING("", b.info.series());
+  char shown[64];
+  b.info.displayTitle(shown, sizeof(shown));
+  TEST_ASSERT_EQUAL_STRING("Bare", shown);
   TEST_ASSERT_EQUAL_STRING("", b.info.author());
   TEST_ASSERT_EQUAL_STRING("img/Cover.JPG", b.zip.name(b.info.coverZipIndex()));  // the guess
   TEST_ASSERT_EQUAL(1, b.info.chapterCount());

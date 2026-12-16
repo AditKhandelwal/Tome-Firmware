@@ -10,6 +10,7 @@
 
 #include "BookState.h"
 #include "Bookmarks.h"
+#include "TitleFromName.h"
 #include "Crc32.h"
 #include "RecentBooks.h"
 
@@ -249,6 +250,33 @@ void test_book_state_chapter_and_old_files() {
   TEST_ASSERT_EQUAL_STRING("HP", back.title);
 }
 
+void test_title_from_file_name() {
+  char t[96];
+  strcpy(t, "Shadow Slave");
+  TEST_ASSERT_TRUE(preferFileName(t, sizeof(t), "Shadow Slave Vol3 - Guiltythree.epub", "Guiltythree"));
+  TEST_ASSERT_EQUAL_STRING("Shadow Slave Vol3", t);
+  // Not the author after the dash: kept.
+  strcpy(t, "Shadow Slave");
+  TEST_ASSERT_TRUE(preferFileName(t, sizeof(t), "Shadow Slave Vol3 - Part 2.epub", "Guiltythree"));
+  TEST_ASSERT_EQUAL_STRING("Shadow Slave Vol3 - Part 2", t);
+  // The file name doesn't start with the title: unchanged.
+  strcpy(t, "Harry Potter and the Sorcerer's Stone");
+  TEST_ASSERT_FALSE(preferFileName(t, sizeof(t), "Rowling J.K.  - 1. Harry Potter and the Sorcerers Stone.epub",
+                                   "J.K. Rowling"));
+  TEST_ASSERT_EQUAL_STRING("Harry Potter and the Sorcerer's Stone", t);
+  // Same as the title (any case), or only the author added: unchanged.
+  strcpy(t, "Pride and Prejudice");
+  TEST_ASSERT_FALSE(preferFileName(t, sizeof(t), "pride and prejudice.epub", "Jane Austen"));
+  TEST_ASSERT_FALSE(preferFileName(t, sizeof(t), "Pride and Prejudice - Jane Austen.epub", "Jane Austen, A. N. Editor"));
+  TEST_ASSERT_EQUAL_STRING("Pride and Prejudice", t);
+  // Not at a word break.
+  strcpy(t, "Shadow");
+  TEST_ASSERT_FALSE(preferFileName(t, sizeof(t), "Shadows of Ice.epub", ""));
+  // No title: nothing to compare with.
+  t[0] = '\0';
+  TEST_ASSERT_FALSE(preferFileName(t, sizeof(t), "Anything.epub", ""));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_crc32_matches_the_standard_check_value);
@@ -263,5 +291,6 @@ int main() {
   RUN_TEST(test_recent_books_newest_first_and_capped);
   RUN_TEST(test_recent_books_round_trip_and_damage);
   RUN_TEST(test_library_order_recent_first_then_a_to_z);
+  RUN_TEST(test_title_from_file_name);
   return UNITY_END();
 }
